@@ -1,0 +1,38 @@
+# Run in a shell with Rust, the matching Windows linker and Python 3 on PATH.
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
+$rust = (& rustc --print sysroot)
+if ($LASTEXITCODE -ne 0) { throw 'Rust fehlt.' }
+$homeDir = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
+$target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $PWD 'target' }
+$flags = @(
+    "--remap-path-prefix=$PWD=/source",
+    "--remap-path-prefix=$rust=/rust",
+    "--remap-path-prefix=$env:USERPROFILE=/user",
+    "--remap-path-prefix=$homeDir=/cargo",
+    "--remap-path-prefix=$target=/build"
+)
+$previous = $env:CARGO_ENCODED_RUSTFLAGS
+try {
+    $env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]31
+    cargo fmt --check
+    if ($LASTEXITCODE) { throw 'Formatierung prüfen.' }
+    cargo test --locked --release
+    if ($LASTEXITCODE) { throw 'Rust-Tests fehlgeschlagen.' }
+    cargo clippy --locked --release --all-targets -- -D warnings
+    if ($LASTEXITCODE) { throw 'Clippy fehlgeschlagen.' }
+    cargo build --locked --release
+    if ($LASTEXITCODE) { throw 'Build fehlgeschlagen.' }
+    py -3 scripts/test_privacy.py
+    if ($LASTEXITCODE) { throw 'Datenschutztests fehlgeschlagen.' }
+    $exe = Join-Path $target 'release/DDCFlow-Preview.exe'
+    py -3 scripts/privacy.py --package $exe
+    if ($LASTEXITCODE) { throw 'EXE gesperrt.' }
+    New-Item -ItemType Directory -Force -Path out | Out-Null
+    Copy-Item -LiteralPath $exe -Destination out/DDCFlow-Preview.exe
+    if ((Get-FileHash $exe).Hash -ne (Get-FileHash out/DDCFlow-Preview.exe).Hash) {
+        throw 'Kopie stimmt nicht überein.'
+    }
+} finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $previous
+}
