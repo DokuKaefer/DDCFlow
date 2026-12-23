@@ -21,7 +21,9 @@ mod paint;
 mod pipe;
 mod popup;
 mod programs;
+mod prompt;
 mod shortcut;
+mod startup;
 mod store;
 mod tester;
 mod tray;
@@ -71,16 +73,6 @@ fn px(v: i32, dpi: i32) -> i32 {
 fn child(hwnd: HWND, id: usize) -> HWND {
     unsafe { GetDlgItem(hwnd, id as i32) }
 }
-fn confirm(hwnd: HWND, title: &str, text: &str) -> bool {
-    unsafe {
-        MessageBoxW(
-            hwnd,
-            wide(text).as_ptr(),
-            wide(title).as_ptr(),
-            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
-        ) == IDYES
-    }
-}
 fn menu(hwnd: HWND, labels: &[String]) -> Option<usize> {
     dropdown::pick(hwnd, labels, &[])
 }
@@ -127,11 +119,19 @@ fn sync(a: &mut App) {
         let (w, h) = (r.right * 96 / dpi, r.bottom * 96 / dpi);
         let scene = Scene::compose(a, w, h);
         a.scroll = a.scroll.clamp(0, (scene.bottom + 38 - h).max(0));
-        let dark = scene.colors.dark as i32;
+        let colors = scene.colors;
+        let dark = colors.dark as i32;
         let nodes = scene.nodes.clone();
         let old = CURRENT.replace(scene);
         if old.colors.dark as i32 != dark || old.nodes.is_empty() {
-            DwmSetWindowAttribute(hwnd, 20, (&dark as *const i32).cast(), 4);
+            // Set only the caption and text. Windows keeps its active accent border.
+            for (attr, value) in [
+                (20, dark as u32),
+                (35, paint::bgr(colors.side)),
+                (36, paint::bgr(colors.ink)),
+            ] {
+                DwmSetWindowAttribute(hwnd, attr, (&value as *const u32).cast(), 4);
+            }
         }
         let title = a.t(if a.tester.is_some() {
             "apiTool"
@@ -221,7 +221,7 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
             if ty == 1 {
                 SendMessageW(h, WM_SETFONT, font as usize, 0);
                 if n.action == Act::Field(0)
-                    && nodes.iter().any(|b| b.action == Act::HistoryEntry(2))
+                    && nodes.iter().any(|b| b.action == Act::ClearHistorySearch)
                 {
                     SendMessageW(h, EM_SETCUEBANNER, 1, wide(&n.name).as_ptr() as isize);
                 } else {
@@ -235,7 +235,7 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
             if let Style::Slider(v) = n.style
                 && GetCapture() != h
             {
-                SendMessageW(h, TBM_SETPOS, 0, v as isize);
+                SendMessageW(h, TBM_SETPOS, 0, v.unwrap_or_default() as isize);
             }
             EnableWindow(h, n.enabled as i32);
             let (x, y, w, height) = n.rect;
@@ -443,7 +443,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 let id = GetDlgCtrlID(h) as usize;
                 let value = SendMessageW(h, WM_USER, 0, 0).clamp(0, 100) as u8;
                 if let Some(Act::Slider(k)) = node(id).map(|n| n.action) {
-                    CURRENT.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(value));
+                    CURRENT.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(Some(value)));
                     InvalidateRect(h, null(), 0);
                     if wp & 0xffff == 8 {
                         event(|a| {
@@ -490,12 +490,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             }
             WM_TIMER => event(|a| a.timer()),
             REPLY => event(|a| {
-                let switching = a.monitor_mode.is_some();
-                a.receive();
-                if switching && a.monitor_mode.is_none() {
-                    a.keys();
-                }
-                a.after_reply();
+                a.drain_replies();
                 Ok(true)
             }),
             WM_HOTKEY => event(|a| {
@@ -573,6 +568,12 @@ fn main() {
             w!("DDCFlow.RustPreview.v1")
         };
         let other = FindWindowW(class_name, null());
+        if !sandbox && (args == ["--check-ddc"] || args == ["--import-settings"]) {
+            if !other.is_null() {
+                std::process::exit(2)
+            }
+            std::process::exit(startup::command(&args[0]));
+        }
         if !other.is_null() {
             if tester {
                 ShowWindow(other, SW_RESTORE);

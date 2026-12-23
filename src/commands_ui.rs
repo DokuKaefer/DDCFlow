@@ -47,7 +47,9 @@ pub fn incoming(lp: isize) -> isize {
         } else if a.dialog.is_some() || a.nav_dirty {
             return Err("trayLocked");
         } else {
-            if a.real && (!a.can_write() || !confirm(a.hwnd, a.t("appOpen"), a.t("warn"))) {
+            if args == ["--diagnose"] {
+                a.action(Act::Open)?;
+            } else if a.real && (!a.can_write() || !a.confirm(a.t("appOpen"), a.t("warn"))) {
                 return Err("declined");
             }
             a.cli(&args)?;

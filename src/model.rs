@@ -63,6 +63,7 @@ pub struct App {
     pub page: Page,
     pub tab: usize,
     pub dialog: Option<Dialog>,
+    pub delete_pending: bool,
     pub panels: Vec<ddc::Display>,
     pub selected: usize,
     pub pending: Option<u8>,
@@ -109,9 +110,16 @@ impl App {
     pub fn new(hwnd: HWND, sandbox: bool) -> Self {
         let addr = hwnd as usize;
         let store = store::Store::new(sandbox);
-        let loaded = store.load(false);
+        let real = store.windows();
+        let loaded = store.load(real);
         let locked = loaded.is_err();
-        let cfg = loaded.unwrap_or_else(|_| Config::demo());
+        let cfg = loaded.unwrap_or_else(|_| {
+            if real {
+                Config::default()
+            } else {
+                Config::demo()
+            }
+        });
         let mut m = Self {
             hwnd,
             cfg,
@@ -120,10 +128,15 @@ impl App {
             page: Page::Home,
             tab: 0,
             dialog: None,
-            panels: engine::demo(),
+            delete_pending: false,
+            panels: if real {
+                Self::waiting()
+            } else {
+                engine::demo()
+            },
             selected: 0,
-            pending: Some(15),
-            real: false,
+            pending: (!real).then_some(15),
+            real,
             unlocked: false,
             single: false,
             identifying: false,
@@ -168,6 +181,17 @@ impl App {
             m.notify("storageFailed", true);
         }
         m
+    }
+    pub fn waiting() -> Vec<ddc::Display> {
+        vec![ddc::Display {
+            blocked: true,
+            width: 1,
+            height: 1,
+            ..Default::default()
+        }]
+    }
+    pub fn offline(&self) -> bool {
+        self.real && self.current().id.is_empty()
     }
     pub fn current(&self) -> &ddc::Display {
         &self.panels[self.selected]
@@ -328,6 +352,9 @@ impl App {
         vec![id.to_string()]
     }
     pub fn merge_ports(&mut self) {
+        if self.offline() {
+            return;
+        }
         for i in 0..self.panels.len() {
             let ports = self.ports(i);
             self.cfg
@@ -484,6 +511,7 @@ impl App {
         self.scroll = 0;
         self.nav_dirty = false;
         self.dialog = None;
+        self.delete_pending = false;
         self.staged_groups.clear();
         self.sync_fields = None;
         self.preview = Default::default();
@@ -518,7 +546,7 @@ impl App {
         self.notice_at = Instant::now();
     }
     pub fn can_write(&self) -> bool {
-        (!self.real || self.unlocked) && self.monitor_mode.is_none()
+        (!self.real || self.unlocked && !self.offline()) && self.monitor_mode.is_none()
     }
     pub fn stop_batch(&self) {
         self.worker
@@ -526,7 +554,9 @@ impl App {
             .store(true, std::sync::atomic::Ordering::Release);
     }
     pub fn send(&mut self, job: Job) -> Check<()> {
-        if self.monitor_mode.is_some() && !matches!(job, Job::Scan(_)) {
+        if (self.monitor_mode.is_some() || self.offline())
+            && !matches!(job, Job::Scan(_) | Job::Startup(_))
+        {
             return Err("busyError");
         }
         if matches!(job, Job::Apply(_) | Job::Adjust(..) | Job::Sync(..)) && !self.can_write() {
@@ -546,7 +576,10 @@ impl App {
                 self.progress = Some(0);
             }
         }
-        self.busy |= matches!(job, Job::Scan(_) | Job::Inspect(..) | Job::Test(..));
+        self.busy |= matches!(
+            job,
+            Job::Scan(_) | Job::Startup(_) | Job::Inspect(..) | Job::Test(..)
+        );
         self.worker.send.send(job).map_err(|_| "platformError")?;
         self.jobs += 1;
         Ok(())
@@ -564,7 +597,7 @@ impl App {
         }
         if ask
             && ops.iter().any(|o| o.input.is_some())
-            && !confirm(self.hwnd, self.t("confirm"), self.t("warn"))
+            && !self.confirm(self.t("confirm"), self.t("warn"))
         {
             return Err("declined");
         }
@@ -626,6 +659,21 @@ impl App {
     pub fn receive(&mut self) {
         while let Ok(reply) = self.worker.receive.try_recv() {
             match reply {
+                Reply::ScanFailed => {
+                    self.monitor_mode = None;
+                    self.start_args.clear();
+                    self.unlocked = false;
+                    self.fading.clear();
+                    if self.real {
+                        self.panels = Self::waiting();
+                        self.selected = 0;
+                        self.pending = None;
+                        self.info = Default::default();
+                        self.problems.clear();
+                        self.page = Page::Home;
+                        self.reset();
+                    }
+                }
                 Reply::Panels(list) => {
                     if let Some((new, cfg)) = self.monitor_mode.take()
                         && list
@@ -633,6 +681,9 @@ impl App {
                             .is_some_and(|p| p.id.starts_with("panel-") == new)
                     {
                         self.real = new;
+                        if let Err(k) = self.store.choose(new) {
+                            self.notify(k, true)
+                        }
                         self.cfg = cfg;
                         self.problems.clear();
                         self.locked_save = false;
@@ -641,7 +692,9 @@ impl App {
                         self.single = false;
                         self.fading.clear();
                         self.active_rules.clear();
-                        self.page = Page::Home;
+                        if self.page != Page::Diagnostics {
+                            self.page = Page::Home;
+                        }
                         self.info = Default::default();
                         self.reset();
                     }
@@ -699,10 +752,12 @@ impl App {
                     self.progress = None;
                     self.jobs = self.jobs.saturating_sub(1);
                     self.busy = self.jobs != 0;
-                    self.notify(
-                        k,
-                        !matches!(k, "" | "sent" | "ready" | "retry" | "batchStopped"),
-                    );
+                    if !k.is_empty() || !self.error {
+                        self.notify(
+                            k,
+                            !matches!(k, "" | "sent" | "ready" | "retry" | "batchStopped"),
+                        );
+                    }
                 }
             }
         }

@@ -19,61 +19,126 @@ impl Scene {
             Plain,
             Act::Xml,
         );
-        self.hint((x, 78, w, 27), t("intro"));
-        let mut y = 119;
+        let intro = if a.cfg.profiles.is_empty() {
+            t("intro").into()
+        } else {
+            format!("{} {}", t("intro"), t("favoriteHint"))
+        };
+        let intro_height = if (intro.chars().count() as i32 * 7) > w {
+            44
+        } else {
+            25
+        };
+        self.hint((x, 77, w, intro_height), intro);
+        let mut y = 94 + intro_height;
         for (i, p) in a.cfg.profiles.iter().enumerate() {
-            self.panel((x, y, w, 116));
-            self.sub((x + 20, y + 14, w - 356, 28), a.profile_name(p));
-            let names = a
-                .order()
-                .iter()
-                .filter_map(|&j| {
-                    p.inputs
-                        .get(&a.panels[j].id)
-                        .copied()
-                        .flatten()
-                        .map(|n| format!("{} · {}", a.name(j), a.port(j, n)))
+            let name = a.profile_name(p);
+            let area = w - 275;
+            let mut rows = vec![String::new()];
+            for label in a.order().into_iter().filter_map(|j| {
+                let n = p.inputs.get(&a.panels[j].id).copied().flatten()?;
+                Some(format!("{} · {}", a.name(j), a.port(j, n)))
+            }) {
+                let row = rows.last_mut().unwrap();
+                if !row.is_empty()
+                    && ((row.chars().count() + label.chars().count() + 4) as i32 * 7) > area
+                {
+                    rows.push(label);
+                } else {
+                    if !row.is_empty() {
+                        row.push_str("     ")
+                    }
+                    row.push_str(&label);
+                }
+            }
+            let height = 124 + 22 * (rows.len() as i32 - 1);
+            self.panel((x, y, w, height));
+            let localized = p
+                .shortcut
+                .split('+')
+                .map(|s| match s.to_ascii_lowercase().as_str() {
+                    "ctrl" | "strg" => t("ctrlKey"),
+                    "shift" | "umschalt" => t("shiftKey"),
+                    "alt" => t("altKey"),
+                    _ => s,
                 })
                 .collect::<Vec<_>>()
-                .join("   /   ");
-            self.hint((x + 20, y + 45, w - 40, 25), names);
-            self.words(
-                (x + 20, y + 74, w - 50, 26),
-                &p.shortcut,
-                13,
-                600,
-                self.colors.key,
-            );
+                .join("+");
+            let shortcut = localized.as_str();
+            let badge = if shortcut.is_empty() {
+                0
+            } else {
+                (shortcut.chars().count() as i32 * 7 + 16).min(area / 2)
+            };
+            let nw = (area - badge - 12).max(64);
+            self.sub((x + 21, y + 15, nw, 28), &name);
+            if badge > 0 {
+                let b = x + 31 + (name.chars().count() as i32 * 9).min(nw);
+                self.shapes.push(Shape::Panel(
+                    (b, y + 18, badge, 23),
+                    self.colors.side,
+                    self.colors.edge,
+                    5,
+                ));
+                self.words(
+                    (b + 7, y + 18, badge - 10, 23),
+                    shortcut,
+                    12,
+                    550,
+                    self.colors.ink,
+                );
+            }
+            for (j, text) in rows.iter().enumerate() {
+                self.hint((x + 21, y + 44 + j as i32 * 22, area, 24), text);
+            }
+            let link = t("desktopShortcut");
+            self.button(
+                (
+                    x + 14,
+                    y + height - 49,
+                    (link.chars().count() as i32 * 7 + 39).min(area),
+                    31,
+                ),
+                link,
+                "square-arrow-out-up-right",
+                Flat,
+                Act::Shortcut(i),
+            )
+            .name = format!("{link} · {name}");
+            let mid = y + height / 2 - 18;
             for (n, (icon, label, action)) in [
                 (
-                    "square-arrow-out-up-right",
-                    "desktopShortcut",
-                    Act::Shortcut(i),
+                    "star",
+                    if p.favorite {
+                        "removeFavorite"
+                    } else {
+                        "addFavorite"
+                    },
+                    Act::Favorite(i),
                 ),
-                ("star", "trayFavorite", Act::Favorite(i)),
                 ("pencil", "editProfile", Act::Edit(Dialog::Profile(i))),
             ]
             .into_iter()
             .enumerate()
             {
                 let b = self.button(
-                    (r - 259 + n as i32 * 41, y + 11, 37, 35),
+                    (r - 232 + n as i32 * 47, mid, 36, 36),
                     "",
                     icon,
-                    if n == 1 { Star(p.favorite) } else { Icon },
+                    if n == 0 { Star(p.favorite) } else { Icon },
                     action,
                 );
-                b.name = t(label).into();
+                b.name = format!("{} · {name}", t(label));
             }
             self.button(
-                (r - 133, y + 12, 114, 35),
+                (r - 132, mid, 111, 36),
                 t("apply"),
                 "chevron-right",
                 Plain,
                 Act::Run(i),
             )
             .enabled = a.can_write();
-            y += 128;
+            y += height + 10;
         }
         if a.cfg.profiles.is_empty() {
             self.panel((x, y, w, 194));
@@ -275,62 +340,109 @@ impl Scene {
         );
         self.tabs(a, &["myPlans", "autoRules", "runHistory"], 79);
         let mut y = 134;
-        if w < 696 {
-            y += 45;
+        let date = today().0;
+        let paused = cfg.pause == date;
+        let vacation = cfg.vacation[0] <= date && date <= cfg.vacation[1];
+        let show_pause = !vacation
+            && (paused
+                || !cfg.plans.is_empty()
+                || !cfg.rules.is_empty()
+                || cfg.sync.is_some()
+                || !cfg.login.is_empty()
+                || !cfg.shutdown.is_empty());
+        let extra = if show_pause { 166 } else { 0 };
+        if self
+            .nodes
+            .last()
+            .is_some_and(|n| n.rect.0 + n.rect.2 + 10 > r - 260 - extra)
+        {
+            y += 47
         }
         self.button(
-            (r - 242, y - 55, 106, 36),
+            (r - 258 - extra, y - 55, 112, 36),
             t("location"),
             "map-pin",
             Plain,
             Act::Edit(Dialog::Location),
         );
         self.button(
-            (r - 129, y - 55, 129, 36),
+            (r - 139 - extra, y - 55, 139, 36),
             t("vacation"),
-            "history",
+            "tree-palm",
             Plain,
             Act::Edit(Dialog::Vacation),
         );
+        if show_pause {
+            self.button(
+                (r - 158, y - 55, 158, 36),
+                t(if paused { "resume" } else { "pauseDay" }),
+                if paused { "play" } else { "pause" },
+                Plain,
+                Act::Toggle("pause"),
+            );
+        }
         match a.tab {
             0 => {
-                let upcoming = a.upcoming();
-                self.panel((x, y, w, 82));
-                self.glyph((x + 18, y + 21, 28, 40), "clock", self.colors.key);
-                self.words(
-                    (x + 58, y + 10, w - 260, 25),
-                    t(if cfg.plans.is_empty() {
-                        "noPlans"
-                    } else {
-                        "upNext"
-                    }),
-                    13,
-                    500,
-                    self.colors.muted,
-                );
-                self.sub(
-                    (x + 58, y + 34, w - 265, 32),
-                    upcoming
-                        .as_ref()
-                        .map(|(_, text)| text.as_str())
-                        .unwrap_or_else(|| t("noUpcoming")),
-                );
-                self.button(
-                    (r - 194, y + 22, 174, 36),
-                    t(if cfg.pause == today().0 {
-                        "resume"
-                    } else {
-                        "pauseDay"
-                    }),
-                    if cfg.pause == today().0 {
-                        "play"
-                    } else {
-                        "pause"
-                    },
-                    Plain,
-                    Act::Toggle("pause"),
-                );
-                y += 97;
+                if cfg.plans.is_empty() {
+                    self.panel((x, y, w, 194));
+                    self.shapes.push(Shape::Glyph(
+                        (x + w / 2 - 22, y + 26, 44, 43),
+                        "calendar-clock",
+                        34,
+                        self.colors.key,
+                    ));
+                    self.shapes.push(Shape::Text(
+                        (x + 22, y + 75, w - 44, 32),
+                        t("noPlans").into(),
+                        18,
+                        600,
+                        self.colors.ink,
+                        DT_CENTER,
+                    ));
+                    self.shapes.push(Shape::Text(
+                        (x + 30, y + 119, w - 60, 48),
+                        t("emptyPlansHint").into(),
+                        14,
+                        400,
+                        self.colors.muted,
+                        DT_CENTER,
+                    ));
+                    y += 208;
+                } else {
+                    let upcoming = a.upcoming();
+                    self.shapes.push(Shape::Panel(
+                        (x, y, w, 74),
+                        self.colors.soft,
+                        self.colors.edge,
+                        14,
+                    ));
+                    self.shapes.push(Shape::Glyph(
+                        (x + 19, y + 17, 28, 40),
+                        "clock",
+                        22,
+                        self.colors.key,
+                    ));
+                    self.hint((x + 60, y + 9, w - 274, 22), t("upNext"));
+                    self.sub(
+                        (x + 60, y + 28, w - 274, 32),
+                        upcoming
+                            .as_ref()
+                            .map(|(_, text)| text.as_str())
+                            .unwrap_or_else(|| t("noUpcoming")),
+                    );
+                    if let Some((i, _)) = upcoming
+                        && i < cfg.plans.len()
+                    {
+                        self.button(
+                            (r - 190, y + 20, 170, 34),
+                            t("skipOnce"),
+                            "skip-forward",
+                            Plain,
+                            Act::Skip(i),
+                        );
+                    }
+                    y += 90;
+                }
                 for (i, p) in cfg.plans.iter().enumerate() {
                     self.panel((x, y, w, 95));
                     let time = if p.sun == 0 {
@@ -366,20 +478,41 @@ impl Scene {
                         col,
                     );
                     self.hint((x + 19, y + 49, 144, 31), days);
-                    self.glyph(
-                        (x + 163, y + 28, 28, 36),
+                    self.shapes.push(Shape::Panel(
+                        (x + 145, y + 20, 1, 55),
+                        self.colors.edge,
+                        self.colors.edge,
+                        0,
+                    ));
+                    self.shapes.push(Shape::Panel(
+                        (x + 163, y + 28, 38, 38),
+                        self.colors.soft,
+                        self.colors.soft,
+                        10,
+                    ));
+                    self.shapes.push(Shape::Glyph(
+                        (x + 163, y + 28, 38, 38),
                         if !p.profile.is_empty() {
                             "layers"
-                        } else if p.levels[2].is_some() {
-                            "volume-2"
-                        } else {
+                        } else if p.levels[0].is_some() {
                             "sun"
+                        } else if p.levels[1].is_some() {
+                            "contrast"
+                        } else {
+                            "volume-2"
                         },
+                        19,
                         self.colors.key,
-                    );
-                    self.words((x + 202, y + 13, w - 522, 27), &p.name, 15, 600, col);
+                    ));
+                    let area = w - 356 - if p.skip { 110 } else { 0 };
+                    self.words((x + 216, y + 15, area, 27), &p.name, 15, 600, col);
                     let detail = if !p.profile.is_empty() {
-                        a.profile_label(&p.profile)
+                        let mut text =
+                            format!("{} · {}", t("planProfile"), a.profile_label(&p.profile));
+                        if p.ask {
+                            text.push_str(&format!(" · {}", t("askFirst")))
+                        }
+                        text
                     } else {
                         let changes = p
                             .levels
@@ -390,28 +523,44 @@ impl Scene {
                             .join(" · ");
                         format!("{} · {changes}", a.target_name(&p.target))
                     };
-                    self.hint((x + 202, y + 41, w - 523, 43), detail);
+                    let valid = a.schedule_ready(p);
+                    let ended = !p.date.is_empty() && (p.date <= p.fired || p.date < date);
+                    if !valid || ended {
+                        self.words(
+                            (x + 216, y + 44, area, 28),
+                            t(if ended { "ended" } else { "missingTarget" }),
+                            13,
+                            500,
+                            self.colors.warn,
+                        );
+                    } else {
+                        self.hint((x + 216, y + 44, area, 42), detail);
+                    }
+                    if p.skip {
+                        self.button(
+                            (r - 243, y + 29, 103, 36),
+                            t("resume"),
+                            "",
+                            Plain,
+                            Act::Skip(i),
+                        );
+                    }
                     self.button(
-                        (r - 312, y + 29, 156, 36),
-                        t(if p.skip { "resume" } else { "skipOnce" }),
+                        (r - 123, y + 29, 36, 36),
                         "",
-                        Plain,
-                        Act::Skip(i),
-                    );
-                    self.button(
-                        (r - 147, y + 29, 62, 36),
-                        t("edit"),
-                        "",
-                        Plain,
+                        "pencil",
+                        Icon,
                         Act::Edit(Dialog::Schedule(i)),
-                    );
+                    )
+                    .name = format!("{} · {}", t("edit"), p.name);
                     self.button(
                         (r - 75, y + 29, 55, 36),
                         &p.name,
                         "",
-                        Toggle(p.enabled),
+                        Toggle(p.enabled && !ended),
                         Act::Enable(i),
-                    );
+                    )
+                    .enabled = !ended && (p.enabled || valid);
                     y += 108;
                 }
                 self.hint((x, y, w, 46), t("scheduleHint"));
@@ -648,7 +797,7 @@ impl Scene {
         }
         self.line(x + 20, 282, w - 40);
         self.words(
-            (x + 21, 289, w - 42, 33),
+            (x + 21, 289, w - 276, 33),
             format!(
                 "DDC/CI   ·   {}      {}  {}/4      {}  {}",
                 t(if d.blocked {
@@ -675,7 +824,34 @@ impl Scene {
                     .replace("{done}", &info.values.len().to_string())
                     .replace("{total}", &total.to_string())
             };
-            self.hint((r - 232, 289, 208, 33), status);
+            let done = if active { info.values.len() } else { 0 };
+            self.hint((r - 245, 289, 224, 33), status);
+            self.shapes
+                .push(Shape::Panel((x + 21, 319, w - 42, 4), c.edge, c.edge, 2));
+            if total > 0 && done > 0 {
+                self.shapes.push(Shape::Panel(
+                    (
+                        x + 21,
+                        319,
+                        (w - 42) * done.min(total) as i32 / total as i32,
+                        4,
+                    ),
+                    c.key,
+                    c.key,
+                    2,
+                ));
+            }
+        } else if active && !info.values.is_empty() {
+            let valid = info.values.values().flatten().count();
+            self.words(
+                (r - 212, 289, 189, 33),
+                t("responseCount")
+                    .replace("{valid}", &valid.to_string())
+                    .replace("{total}", &info.values.len().to_string()),
+                13,
+                500,
+                if valid > 0 { c.key } else { c.warn },
+            );
         }
         let cell = (w - 35) / 5;
         for (i, (key, n)) in [
@@ -858,9 +1034,15 @@ impl Scene {
                 "userFolderHint"
             }),
         );
-        self.hint((x + 21, 535, w - 295, 23), t("configFile"));
+        self.shapes.push(Shape::Panel(
+            (x + 21, 523, w - 42, 62),
+            self.colors.bg,
+            self.colors.edge,
+            8,
+        ));
+        self.hint((x + 32, 530, w - 315, 23), t("configFile"));
         self.text(
-            (x + 21, 557, w - 295, 22),
+            (x + 32, 551, w - 315, 22),
             if a.real {
                 "windows.json"
             } else {
@@ -868,26 +1050,33 @@ impl Scene {
             },
         );
         self.button(
-            (r - 268, 538, 247, 38),
+            (r - 278, 535, 247, 38),
             t("openConfig"),
             "folder-open",
             Plain,
             Act::Folder,
         );
-        self.panel((x, 617, w, 136));
+        self.panel((x, 617, w, 197));
         self.heading(a, 617, "languageHelp");
-        self.hint((x + 21, 681, w - 210, 60), t("languageTip"));
+        self.hint((x + 21, 681, w - 42, 59), t("languageTip"));
         self.button(
-            (r - 168, 689, 147, 36),
+            (x + 21, 754, 219, 36),
+            t("openLanguages"),
+            "folder-open",
+            Plain,
+            Act::LanguageFolder,
+        );
+        self.button(
+            (x + 252, 754, 160, 36),
             t("reloadLanguages"),
             "refresh-cw",
             Plain,
             Act::Reload,
         );
-        self.panel((x, 771, w, 191));
-        self.heading(a, 771, "mode");
+        self.panel((x, 832, w, 191));
+        self.heading(a, 832, "mode");
         self.text(
-            (x + 21, 839, w - 296, 36),
+            (x + 21, 900, w - 296, 36),
             t(if !a.real {
                 "sandboxHint"
             } else if a.unlocked {
@@ -897,7 +1086,7 @@ impl Scene {
             }),
         );
         self.button(
-            (r - 281, 839, 260, 36),
+            (r - 281, 900, 260, 36),
             t(if a.real { "simulation" } else { "firstStep" }),
             "",
             Plain,
@@ -905,25 +1094,25 @@ impl Scene {
         );
         if a.real {
             self.button(
-                (r - 281, 893, 260, 36),
+                (r - 281, 954, 260, 36),
                 t(if a.unlocked { "readonly" } else { "unlock" }),
                 "",
                 Plain,
                 Act::Unlock,
             );
-            self.hint((x + 21, 885, w - 322, 61), t("unlockHint"));
+            self.hint((x + 21, 946, w - 322, 61), t("unlockHint"));
         } else {
-            self.button((r - 281, 892, 260, 36), t("scenario"), "", Drop, Act::Test);
+            self.button((r - 281, 953, 260, 36), t("scenario"), "", Drop, Act::Test);
             self.button(
-                (x + 21, 892, 216, 36),
+                (x + 21, 953, 216, 36),
                 t(if a.single { "allScreens" } else { "single" }),
                 "",
                 Plain,
                 Act::ViewOne,
             );
         }
-        self.panel((x, 980, w, 308));
-        self.heading(a, 980, "win");
+        self.panel((x, 1041, w, 308));
+        self.heading(a, 1041, "win");
         for (i, (key, value)) in [
             ("direct", cfg.confirm),
             ("hide", cfg.hide),
@@ -933,47 +1122,54 @@ impl Scene {
         .into_iter()
         .enumerate()
         {
-            self.toggle(a, 1048 + 45 * i as i32, key, value, Act::Toggle(key));
+            self.toggle(a, 1109 + 45 * i as i32, key, value, Act::Toggle(key));
         }
         self.button(
-            (x + 21, 1235, 154, 36),
+            (x + 21, 1296, 154, 36),
             t("inTray"),
             "panel-bottom",
             Plain,
             Act::Hide,
         );
-        self.button((r - 161, 1235, 140, 36), t("appQuit"), "", Plain, Act::Quit);
-        self.panel((x, 1306, w, 279));
-        self.heading(a, 1306, "integrations");
-        self.toggle(a, 1372, "localApi", cfg.api, Act::Toggle("localApi"));
-        self.hint((x + 21, 1409, w - 42, 46), t("apiHint"));
+        self.button((r - 161, 1296, 140, 36), t("appQuit"), "", Plain, Act::Quit);
+        self.panel((x, 1367, w, 279));
+        self.heading(a, 1367, "integrations");
+        self.toggle(a, 1433, "localApi", cfg.api, Act::Toggle("localApi"));
+        self.hint((x + 21, 1470, w - 42, 46), t("apiHint"));
         self.button(
-            (x + 21, 1460, 184, 36),
+            (x + 21, 1521, 184, 36),
             t("apiOpen"),
-            "",
+            "plug",
             Plain,
             Act::LaunchApi,
         );
-        self.hint((x + 222, 1460, w - 243, 36), t("pipeAddress"));
-        self.hint((x + 21, 1506, w - 42, 66), t("deckHint"));
-        self.panel((x, 1603, w, 201));
-        self.heading(a, 1603, "backups");
-        self.hint((x + 21, 1668, w - 42, 60), t("backupHint"));
+        self.hint((x + 222, 1521, w - 243, 36), t("pipeAddress"));
+        self.hint((x + 21, 1567, w - 42, 66), t("deckHint"));
+        self.panel((x, 1664, w, 201));
+        self.heading(a, 1664, "backups");
+        self.hint((x + 21, 1729, w - 42, 60), t("backupHint"));
         self.button(
-            (x + 21, 1743, 204, 37),
+            (x + 21, 1804, 204, 37),
             t("backupExport"),
             "download",
             Plain,
             Act::Export,
         );
         self.button(
-            (x + 239, 1743, 204, 37),
+            (x + 239, 1804, 204, 37),
             t("backupImport"),
             "upload",
             Plain,
             Act::Import,
         );
-        self.bottom = 1804;
+        self.button(
+            (x + 457, 1804, w - 478, 37),
+            t("openBackups"),
+            "folder-open",
+            Plain,
+            Act::BackupFolder,
+        );
+        self.bottom = 1865;
     }
     pub fn news(&mut self, a: &App) {
         let t = |k: &str| a.t(k);
@@ -986,7 +1182,7 @@ impl Scene {
             "",
             "x",
             Icon,
-            Act::HistoryEntry(2),
+            Act::ClearHistorySearch,
         )
         .name = t("clearSearch").into();
         let filter = a.field(0).trim().to_lowercase();
@@ -996,6 +1192,11 @@ impl Scene {
         for (i, (version, title, labels)) in [
             (
                 env!("CARGO_PKG_VERSION"),
+                "newsLocal",
+                &["newsWindow", "newsLayouts", "newsMigration", "newsMode"][..],
+            ),
+            (
+                "0.3.0",
                 "newsTitle",
                 &[
                     "newsLook",
@@ -1020,7 +1221,7 @@ impl Scene {
             }
             let expanded = !filter.is_empty() || (a.field(i + 1) == "1") != (i == 0);
             let height = if expanded {
-                115 + labels.len() as i32 * 58 + if i == 0 { 70 } else { 34 }
+                115 + labels.len() as i32 * 58 + if labels.len() > 2 { 70 } else { 34 }
             } else {
                 97
             };
@@ -1071,7 +1272,7 @@ impl Scene {
                 let mut row = y + 106;
                 for (j, key) in labels.iter().enumerate() {
                     if j == 0 || j == 2 {
-                        let improved = i == 0 && j == 0;
+                        let improved = labels.len() > 2 && j == 0;
                         self.glyph(
                             (left + 20, row, 20, 29),
                             if improved { "settings" } else { "plus" },

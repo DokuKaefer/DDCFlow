@@ -4,6 +4,10 @@ use super::*;
 use std::{collections::BTreeMap, sync::LazyLock};
 use windows_sys::Win32::Graphics::GdiPlus::*;
 type Figure = Vec<Vec<(f32, f32)>>;
+#[cfg(test)]
+pub fn has_icon(name: &str) -> bool {
+    name.is_empty() || ICONS.contains_key(name)
+}
 static ICONS: LazyLock<BTreeMap<&str, Figure>> = LazyLock::new(|| {
     include_str!("icons.txt")
         .lines()

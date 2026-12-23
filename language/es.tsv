@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.0.exe --profile "Laptop" o DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.1.exe --profile "Laptop" o DDCFlow-Rust-0.3.1.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -786,3 +786,12 @@ menuLocale10	español
 menuLocale11	sueco
 menuLocale34	esloveno
 menuLocale16	búlgaro
+deletePlan	¿Eliminar la programación?
+proceed	Confirmar
+newsLocal	Perfiles y monitores de Windows
+newsMode	DDCFlow recuerda el modo. Los monitores de Windows se abren en modo de solo lectura. Actualizar también comprueba las entradas.
+newsWindow	La barra de título y los avisos siguen el tema. Al eliminar, Atrás vuelve al borrador.
+newsLayouts	Los accesos directos aparecen debajo de las entradas del perfil. Omite la próxima ejecución desde la vista general.
+newsMigration	Importa perfiles de DDCFlow, favoritos, grupos y ajustes. El archivo de origen se conserva.
+openBackups	Abrir copias
+responseCount	{valid} de {total} respuestas

@@ -31,8 +31,7 @@ impl App {
             if id.is_empty() || !self.cfg.profiles.iter().any(|p| p.id == id) {
                 return Err("apiGone");
             }
-            if !confirm(
-                self.hwnd,
+            if !self.confirm(
                 self.t("apply"),
                 &self
                     .t("apiConfirm")

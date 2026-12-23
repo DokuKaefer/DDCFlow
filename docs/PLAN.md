@@ -4,7 +4,7 @@
 
 Aktuell gilt ausschließlich lokale Entwicklung. Das separate private GitHub-Repository bleibt leer. Kein Push, kein Tag, kein Release und keine Änderung der Sichtbarkeit. Für jede spätere Übertragung braucht es eine ausdrückliche Freigabe. Der Repositoryname kann später geändert werden.
 
-- Nur im geprüften Projektordner arbeiten. Fremde Arbeitsverzeichnisse und deren Git-Daten bleiben unverändert. Keine Übernahme von Git-Objekten, lokalen Berichten oder Einstellungen.
+- Nur im geprüften Projektordner arbeiten. Fremde Arbeitsverzeichnisse und deren Git-Daten bleiben unverändert. Keine Übernahme von Git-Objekten oder lokalen Berichten. Eine ausdrücklich beauftragte Übernahme von Einstellungen bleibt im privaten Konfigurationsordner der Vorschau. Vorher die Zieldaten sichern, anschließend Zuordnungen und unveränderte Quelle prüfen.
 - Beiträge für Leser schreiben, die DDCFlow zum ersten Mal sehen. Kommentare erläutern den Code, seine Wirkung und seine Grenzen. Keine Projektvergleiche, historischen Versionsverweise oder privaten Entstehungsnotizen. Erforderliche Lizenz- und Urheberhinweise erhalten.
 - Vor jedem Commit effektiven Autor und Committer einschließlich Umgebungsvariablen und Signaturen prüfen. Ausschließlich DokuKaefer und die bestätigte Noreply-Adresse verwenden. Keine globalen Änderungen.
 - Dateien einzeln vormerken und den vollständigen Git-Index inhaltlich und mit dem lokalen Prüfer kontrollieren. Keine persönlichen Namen, Mailadressen, Benutzer- oder Rechnernamen, privaten Pfade, Zugangsdaten, echten Gerätekennungen, EDID-Datensätze, Profile, Koordinaten, Sicherungen oder Protokolle einchecken. Ausschließlich erfundene Testdaten. Funde nur maskiert melden.
@@ -18,7 +18,7 @@ Die Windows-App hat eine native Rust-Oberfläche. Anthrazit, türkise Akzente, d
 
 1. Monitorübersicht mit Schnellwechsel, Identifikation, Eingang und drei Reglern. Die Darstellung folgt den Windows-Koordinaten und skaliert mit dem Fenster.
 2. Profile, Eingänge, Steuerung, Automatisierung, Diagnose, Einstellungen und Changelog in vier Sprachen. Unbestätigte Bearbeitung und Navigation dürfen keine Gerätebefehle auslösen.
-3. Tests mit virtuellen Geräten. Windows-Geräte ausschließlich nach Auswahl einlesen. Änderungen erfordern eine eigene Freigabe. Keine Hardwaretests ohne Auftrag.
+3. Tests mit virtuellen Geräten. Windows-Geräte ausschließlich nach Auswahl einlesen. Die Betriebsart darf gespeichert werden. Die Schreibfreigabe gilt nur für die Sitzung. Änderungen erfordern eine eigene Freigabe. Keine Hardwaretests ohne Auftrag.
 4. Tastatur, Infobereich, Skalen, Bildschirmhinweise, Zeitpläne, Import und Schnittstellen einzeln prüfen. Den Teststand und offene Punkte in [INTERNAL.md](INTERNAL.md) festhalten.
 5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung sind Geräte- und Kompatibilitätstests, Paketprüfung, Barrierefreiheit und vollständige Lizenzunterlagen erforderlich.
 
@@ -26,5 +26,5 @@ Die Windows-App hat eine native Rust-Oberfläche. Anthrazit, türkise Akzente, d
 
 * Nur synthetische Daten in Ansichten, Tests, Beispielen und Git. Seriendaten, Beschriftungen aus Nutzerprofilen und lokale Pfade dürfen auch in Commitnachrichten und Paketmetadaten nicht vorkommen.
 * Für die lokale Vorschau werden die EXE, das App-Archiv und das separate Zusatzmodul mit dem Paketprüfer kontrolliert. Prüfsummen, lokale Bilder und Binärdateien liegen ausschließlich im ignorierten Ausgabeordner.
-* Gerätewechsel und realen Betrieb erst nach ausdrücklichem Auftrag testen. Die Freigabe zum lokalen Commit umfasst weder Geräteschreibtests noch eine externe Sicherung.
+* Die genehmigte Geräteprüfung umfasst ausschließlich das Auslesen. Keine Kennungen oder Messwerte in Berichte, Screenshots oder Git übernehmen. Die Freigabe zum lokalen Commit umfasst weder Geräteschreibtests noch eine externe Sicherung.
 * Vor einer späteren Installation die gleichzeitige Nutzung mit anderen Programmen, Dateizuordnungen und Autostart prüfen. Vor einer Verteilung Installations- und Deinstallationswege, Sprachwahl und den vollständigen Inhalt der Pakete testen.

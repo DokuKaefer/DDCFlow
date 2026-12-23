@@ -16,11 +16,23 @@ use std::{
 pub type Values = BTreeMap<u8, Option<(u32, u32)>>;
 pub enum Job {
     Scan(bool),
+    Startup(Vec<String>),
     Apply(Vec<Update>),
     Adjust(Vec<String>, usize, i16, Option<[u8; 2]>),
     Sync(String, Vec<String>),
     Inspect(String, Option<u8>, bool),
     Test(String, Scenario),
+}
+impl Job {
+    pub fn startup(cfg: &workspace::Config) -> Self {
+        Self::Startup(
+            cfg.devices
+                .iter()
+                .filter(|(_, device)| !device.ports.is_empty())
+                .map(|(id, _)| id.clone())
+                .collect(),
+        )
+    }
 }
 #[derive(Default, Clone)]
 pub struct Diagnostics {
@@ -30,6 +42,7 @@ pub struct Diagnostics {
 }
 pub enum Reply {
     Panels(Vec<ddc::Display>),
+    ScanFailed,
     Adjusted(bool),
     Feedback(String, Option<ddc::DdcFailure>),
     Report(Diagnostics),
@@ -64,13 +77,7 @@ pub fn demo() -> Vec<ddc::Display> {
     }
     panels
 }
-fn private_key(value: &str) -> String {
-    // Opaque local key, not an authentication mechanism. Detect collisions on every scan.
-    let hash = value.bytes().fold(0xcbf29ce484222325u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-    });
-    format!("panel-{hash:016x}")
-}
+use monitor_core::migration::private_key;
 struct Session {
     real: bool,
     panels: Vec<ddc::Display>,
@@ -90,7 +97,7 @@ impl Session {
             feedback: vec![],
         }
     }
-    fn scan(&mut self, real: bool) -> Result<(), &'static str> {
+    fn scan(&mut self, real: bool, known: &[String]) -> Result<(), &'static str> {
         if !real {
             if self.real {
                 *self = Self::new();
@@ -98,7 +105,7 @@ impl Session {
             return Ok(());
         }
         let before = ddc::layout_key();
-        let mut list = ddc::scan(ddc::Mode::Full).map_err(|_| "scanFailed")?;
+        let mut list = ddc::scan_cached(ddc::Mode::Full, known).map_err(|_| "scanFailed")?;
         if before != ddc::layout_key() || list.is_empty() {
             return Err("scanFailed");
         }
@@ -297,6 +304,24 @@ impl Session {
             self.change(changes)
         }
     }
+    fn refresh_values(&mut self, report: &Diagnostics) {
+        if let Some(d) = self.panels.iter_mut().find(|p| p.id == report.id) {
+            if let Some(Some((v @ 1..=255, _))) = report.values.get(&0x60) {
+                d.input = Some(*v);
+            }
+            for (code, slot) in [
+                (0x10, &mut d.brightness),
+                (0x12, &mut d.contrast),
+                (0x62, &mut d.volume),
+            ] {
+                if let Some(Some((v, max @ 1..=65535))) = report.values.get(&code)
+                    && v <= max
+                {
+                    *slot = Some(((v * 100 + max / 2) / max) as u8);
+                }
+            }
+        }
+    }
     fn inspect(
         &self,
         id: String,
@@ -313,7 +338,8 @@ impl Session {
             ..Default::default()
         };
         if self.real {
-            let first = ddc::inspect_display(key.clone(), code).map_err(|_| "readError")?;
+            let reader = ddc::Reader::open(&key).map_err(|_| "readError")?;
+            let first = reader.inspect(code);
             info.codes = first.advertised;
             for (n, result) in first.readings {
                 info.values.insert(n, result.ok());
@@ -340,8 +366,7 @@ impl Session {
                     if !progress(&info, total) {
                         return Err("batchStopped");
                     }
-                    let more =
-                        ddc::inspect_display(key.clone(), Some(n)).map_err(|_| "readError")?;
+                    let more = reader.inspect(Some(n));
                     for (k, result) in more.readings {
                         info.values.insert(k, result.ok());
                     }
@@ -440,8 +465,10 @@ impl Worker {
             let mut session = Session::new();
             for job in jobs {
                 let adjusting = matches!(job, Job::Adjust(..));
+                let scanning = matches!(job, Job::Scan(_) | Job::Startup(_));
                 let status = match job {
-                    Job::Scan(real) => session.scan(real).map(|_| ""),
+                    Job::Scan(real) => session.scan(real, &[]).map(|_| ""),
+                    Job::Startup(ids) => session.scan(true, &ids).map(|_| ""),
                     Job::Apply(ops) => session.change(ops).map(|_| "sent"),
                     Job::Adjust(ids, i, d, t) => session.adjust(ids, i, d, t).map(|_| ""),
                     Job::Sync(source, targets) => session.synchronize(source, targets).map(|_| ""),
@@ -454,12 +481,20 @@ impl Worker {
                             !cancelled.load(Ordering::Acquire)
                         })
                         .map(|report| {
+                            if session.real {
+                                session.refresh_values(&report)
+                            }
                             let _ = results.send(Reply::Report(report));
                             ""
                         }),
                     Job::Test(id, s) => session.test(id, s),
                 };
-                if results.send(Reply::Panels(session.panels.clone())).is_err() {
+                let reply = if scanning && status.is_err() {
+                    Reply::ScanFailed
+                } else {
+                    Reply::Panels(session.panels.clone())
+                };
+                if results.send(reply).is_err() {
                     break;
                 }
                 for (id, result) in session.feedback.drain(..) {
@@ -482,6 +517,27 @@ impl Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn inspect_updates_supported_readings_only() {
+        let mut s = Session::new();
+        let initial = s.panels[0].clone();
+        let d = Diagnostics {
+            id: initial.id,
+            values: [
+                (16, Some((5, 20))),
+                (18, Some((30, 0))),
+                (98, None),
+                (96, Some((17, 255))),
+            ]
+            .into(),
+            ..Default::default()
+        };
+        s.refresh_values(&d);
+        assert_eq!(s.panels[0].brightness, Some(25));
+        assert_eq!(s.panels[0].contrast, initial.contrast);
+        assert_eq!(s.panels[0].volume, initial.volume);
+        assert_eq!(s.panels[0].input, Some(17));
+    }
     #[test]
     fn no_partial_change_if_missing() {
         let mut s = Session::new();

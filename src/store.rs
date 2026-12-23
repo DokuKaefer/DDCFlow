@@ -57,6 +57,74 @@ impl Store {
             "simulator.json"
         })
     }
+    pub fn windows(&self) -> bool {
+        !self.sandbox && self.dir().join(".windows").is_file()
+    }
+    pub fn choose(&self, real: bool) -> Check<()> {
+        if self.sandbox || real == self.windows() {
+            return Ok(());
+        }
+        let marker = self.dir().join(".windows");
+        if real {
+            write(&marker, b"1", false)
+        } else {
+            fs::remove_file(marker)
+        }
+        .map_err(|_| "storageWriteError")
+    }
+    pub fn import_settings(&self) -> Check<Config> {
+        if self.sandbox {
+            return Err("unavailable");
+        }
+        let root = std::env::var_os("APPDATA")
+            .map(PathBuf::from)
+            .ok_or("importReadError")?;
+        let source = root.join("DDCFlow").join("settings.json");
+        let bytes = limited(&source, 8)?;
+        let value = serde_json::from_slice(bytes.strip_prefix(&[239, 187, 191]).unwrap_or(&bytes))
+            .map_err(|_| "backupInvalid")?;
+        let mut cfg = monitor_core::migration::convert(value)?;
+        if let Ok(earlier) = self.load(true) {
+            cfg.history = earlier.history;
+        }
+        cfg.last_version = env!("CARGO_PKG_VERSION").into();
+        self.adopt(&cfg)?;
+        Ok(cfg)
+    }
+    fn adopt(&self, cfg: &Config) -> Check<()> {
+        cfg.check()?;
+        let root = self
+            .dir()
+            .join("backups")
+            .join(format!("before-import-{}", unique()));
+        let mut previous = None;
+        for file in ["simulator.json", "windows.json", ".windows", ".portable"] {
+            let path = self.dir().join(file);
+            if path.try_exists().map_err(|_| "backupFailed")? {
+                let bytes = limited(&path, 8)?;
+                let dest = root.join(file);
+                write(&dest, &bytes, false).map_err(|_| "backupFailed")?;
+                if limited(&dest, 8)? != bytes {
+                    return Err("backupFailed");
+                }
+                if file == "windows.json" {
+                    previous = Some(bytes)
+                }
+            }
+        }
+        self.save(cfg, true)?;
+        if self.load(true).as_ref() != Ok(cfg) || self.choose(true).is_err() {
+            let dest = self.file(true);
+            if let Some(old) = previous {
+                write(&dest, &old, true)
+            } else {
+                fs::remove_file(dest)
+            }
+            .map_err(|_| "storageWriteError")?;
+            return Err("storageWriteError");
+        }
+        Ok(())
+    }
     pub fn load(&self, real: bool) -> Check<Config> {
         let p = self.file(real);
         if self.sandbox || !p.exists() {
@@ -111,6 +179,7 @@ impl Store {
             }
             self.save(cfg, real)?;
             self.save(&other, !real)?;
+            self.choose(real)?;
             let marker = self.local.join(".portable");
             if self.portable {
                 write(&marker, b"1", false)
@@ -124,13 +193,14 @@ impl Store {
         }
         result
     }
-    pub fn open(&self) -> Check<()> {
+    pub fn open(&self, folder: &str) -> Check<()> {
         if self.sandbox {
             return Err("unavailable");
         }
-        fs::create_dir_all(self.dir()).map_err(|_| "storageFailed")?;
+        let dir = self.dir().join(folder);
+        fs::create_dir_all(&dir).map_err(|_| "storageFailed")?;
         std::process::Command::new("explorer.exe")
-            .arg(self.dir())
+            .arg(dir)
             .spawn()
             .map_err(|_| "storageFailed")?;
         Ok(())
@@ -210,4 +280,43 @@ pub fn system_dark() -> bool {
         .and_then(|k| k.get_value::<u32, _>("AppsUseLightTheme"))
         .unwrap_or(0)
         == 0
+}
+
+#[test]
+fn import_preserves_both_files_before_switching_mode() {
+    let tmp = tempfile::tempdir().unwrap();
+    let store = Store {
+        local: tmp.path().join("local"),
+        roaming: tmp.path().join("roaming"),
+        portable: false,
+        sandbox: false,
+    };
+    store.save(&Config::demo(), false).unwrap();
+    store.save(&Config::default(), true).unwrap();
+    let previous = [false, true].map(|mode| fs::read(store.file(mode)).unwrap());
+    let mut invalid = Config::default();
+    invalid.version += 1;
+    assert!(store.adopt(&invalid).is_err());
+    assert!(!store.windows());
+    let next = Config {
+        lang: "fr".into(),
+        ..Config::default()
+    };
+    store.adopt(&next).unwrap();
+    let backup = fs::read_dir(store.dir().join("backups"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert_eq!(
+        fs::read(backup.join("simulator.json")).unwrap(),
+        previous[0]
+    );
+    assert_eq!(fs::read(backup.join("windows.json")).unwrap(), previous[1]);
+    assert_eq!(fs::read(store.file(false)).unwrap(), previous[0]);
+    assert_eq!(store.load(true).unwrap(), next);
+    assert!(store.windows());
+    store.choose(false).unwrap();
+    assert!(!store.windows());
 }

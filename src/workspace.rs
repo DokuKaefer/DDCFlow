@@ -104,6 +104,7 @@ pub struct Config {
     pub theme: String,
     pub confirm: bool,
     pub hide: bool,
+    pub pinned: bool,
     pub api: bool,
     pub profiles: Vec<Profile>,
     pub devices: Map<String, Personalize>,
@@ -144,6 +145,7 @@ impl Default for Config {
             theme: "dark".into(),
             confirm: true,
             hide: false,
+            pinned: false,
             api: false,
             profiles: vec![],
             devices: Map::new(),
@@ -384,7 +386,7 @@ impl Config {
                 || (!p.date.is_empty() && !valid_date(&p.date))
                 || !(-1..=1).contains(&p.sun)
                 || !(-720..=720).contains(&p.offset)
-                || p.fade > 240
+                || p.fade > 720
                 || p.levels.iter().flatten().any(|n| *n > 100)
                 || (p.profile.is_empty() && !p.levels.iter().any(Option::is_some))
             {
@@ -414,7 +416,11 @@ impl Config {
         if value["version"] != 1 || !value["profiles"].is_array() || !value["devices"].is_object() {
             return Err("backupInvalid");
         }
-        let mut cfg: Self = serde_json::from_value(value).map_err(|_| "backupInvalid")?;
+        let mut cfg: Self = if crate::migration::compatible(&value) {
+            crate::migration::convert(value)?
+        } else {
+            serde_json::from_value(value).map_err(|_| "backupInvalid")?
+        };
         cfg.check()?;
         cfg.api = false;
         cfg.shortcuts = false;

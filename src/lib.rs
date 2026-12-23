@@ -29,6 +29,7 @@ impl Source {
     }
 }
 pub mod commands;
+pub mod migration;
 pub mod workspace;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

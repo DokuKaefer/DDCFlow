@@ -2,11 +2,11 @@
 
 ## Grenzen
 
-Dieses Projekt hat eine eigene lokale Historie. Arbeite im geprüften Projektordner. Andere Projekte sind nur mögliche Lesereferenzen. Kopiere weder Git-Objekte noch lokale Daten, Einstellungen oder Entwicklungsberichte. Keine automatische Veröffentlichung. Private Sicherung nur nach Auftrag und den Prüfungen in docs/PLAN.md.
+Dieses Projekt hat eine eigene lokale Historie. Arbeite im geprüften Projektordner. Andere Projekte sind nur mögliche Lesereferenzen. Kopiere weder Git-Objekte noch lokale Daten, Einstellungen oder Entwicklungsberichte in das Repository. Für eine ausdrücklich beauftragte lokale Übernahme die Quelle nur lesen und die getrennten Zieldaten vorab sichern. Keine automatische Veröffentlichung. Private Sicherung nur nach Auftrag und den Prüfungen in docs/PLAN.md.
 
 ## Produkt und Quelltext
 
-* Die Vorschau startet in der Simulation. Tests ausschließlich mit erfundenen Geräten durchführen, solange keine Hardwaretests ausdrücklich beauftragt sind. Gerätezugriff, globale Kürzel, Autostart und lokale Schnittstelle nur nach bewusster Auswahl im Programm. Keine fremden Instanzen beenden.
+* Die Vorschau startet ohne Auswahl in der Simulation. Nach der Wahl von Windows-Monitoren startet sie im Lesemodus. Tests ausschließlich mit erfundenen Geräten durchführen, solange keine Hardwaretests ausdrücklich beauftragt sind. Gerätezugriff, globale Kürzel, Autostart und lokale Schnittstelle nur nach bewusster Auswahl im Programm. Keine fremden Instanzen beenden.
 * Halte den Kern in Rust unabhängig von der Fensterbibliothek und frei von unsicherem Code. Die Oberfläche sendet Änderungen nur nach einer bewussten Bedienhandlung. Navigation, Anzeige und Sprachwechsel bleiben ohne Schreibzugriff. Langsame Arbeit gehört in die Warteschlange.
 * Neue Texte samt Beschriftungen für Hilfstechniken in allen Dateien unter `language/` ergänzen. Platzhalter und Schlüssel synchron halten. Bedienelemente per Tastatur und in beiden Sprachen kontrollieren.
 * Jede sichtbare Änderung unter Unreleased in `CHANGELOG.md` erklären. Pflege Bedienhinweise in `README.md`. Technik, Messungen und Teststand gehören in `docs/INTERNAL.md`. Für Bildschirmfotos ausschließlich erfundene Daten verwenden.

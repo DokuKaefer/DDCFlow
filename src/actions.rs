@@ -26,7 +26,7 @@ impl App {
     fn permit_leave(&self) -> bool {
         !self.nav_dirty
             || matches!(self.page, Page::Diagnostics | Page::News) && self.dialog.is_none()
-            || confirm(self.hwnd, self.t("discard"), self.t("missing"))
+            || self.confirm(self.t("discard"), self.t("missing"))
     }
     fn save(&mut self) -> Check<()> {
         let mut cfg = self.cfg.clone();
@@ -54,35 +54,56 @@ impl App {
         self.reset();
         Ok(())
     }
+    pub fn deletion(&self) -> Option<(&'static str, String, bool)> {
+        let c = &self.cfg;
+        let dependent = |id: &str| c.plans.iter().any(|p| p.profile == id || p.target == id);
+        Some(match self.dialog? {
+            Dialog::Profile(i) => {
+                let p = c.profiles.get(i)?;
+                ("askDelete", self.profile_name(p), dependent(&p.id))
+            }
+            Dialog::Schedule(i) => ("deletePlan", c.plans.get(i)?.name.clone(), false),
+            Dialog::Group(i) => {
+                let g = c.groups.get(i)?;
+                ("deleteGroup", g.name.clone(), dependent(&g.id))
+            }
+            Dialog::Rule(i) => ("deleteRule", c.rules.get(i)?.program.clone(), false),
+            _ => return None,
+        })
+    }
     fn delete(&mut self) -> Check<()> {
+        if !self.delete_pending || self.deletion().is_none() {
+            return Err("invalidChange");
+        }
         let mut cfg = self.cfg.clone();
-        let name = match self.dialog {
-            Some(Dialog::Profile(i)) => {
-                let p = cfg.profiles.remove(i);
-                if cfg.uses(&p.id) {
-                    return Err("groupUsed");
-                }
-                self.profile_name(&p)
+        let removed = match self.dialog {
+            Some(Dialog::Profile(i)) => Some(cfg.profiles.remove(i).id),
+            Some(Dialog::Group(i)) => Some(cfg.groups.remove(i).id),
+            Some(Dialog::Rule(i)) => {
+                cfg.rules.remove(i);
+                None
             }
-            Some(Dialog::Group(i)) => {
-                let g = cfg.groups.remove(i);
-                if cfg.uses(&g.id) {
-                    return Err("groupUsed");
-                }
-                g.name
+            Some(Dialog::Schedule(i)) => {
+                cfg.plans.remove(i);
+                None
             }
-            Some(Dialog::Rule(i)) => cfg.rules.remove(i).program,
-            Some(Dialog::Schedule(i)) => cfg.plans.remove(i).name,
             _ => return Err("invalidChange"),
         };
-        if confirm(
-            self.hwnd,
-            self.t("delete"),
-            &format!("{} · {}?", name, self.t("delete")),
-        ) {
-            self.persist(cfg)?;
-            self.reset();
+        if let Some(id) = removed {
+            // Preserve a disabled plan's missing destination until the user assigns a new one.
+            let mut plans = std::mem::take(&mut cfg.plans);
+            if cfg.uses(&id) {
+                return Err("groupUsed");
+            }
+            for p in &mut plans {
+                if p.profile == id || p.target == id {
+                    p.enabled = false;
+                }
+            }
+            cfg.plans = plans;
         }
+        self.persist(cfg)?;
+        self.reset();
         Ok(())
     }
     pub fn set_level(&mut self, k: usize, v: u8) -> Check<()> {
@@ -143,7 +164,7 @@ impl App {
                 if self.locked_save {
                     return Err("storageFailed");
                 }
-                if confirm(self.hwnd, self.t("portable"), self.t("storageTransfer")) {
+                if self.confirm(self.t("portable"), self.t("storageTransfer")) {
                     self.store.switch(&c, self.real)?;
                     self.languages = lang::Languages::load(&self.store, false).unwrap_or_default();
                     self.notify("storageSaved", false);
@@ -174,15 +195,29 @@ impl App {
     }
     pub fn action(&mut self, act: Act) -> Check<()> {
         use Act::*;
+        if self.delete_pending && !matches!(act, Cancel | ConfirmRemove | Quit | Hide | Open) {
+            return Err("invalidChange");
+        }
+        if self.offline() && !matches!(act, Quit | Hide | Open | Mode | Refresh) {
+            return Err("scanFailed");
+        }
         if self.monitor_mode.is_some() && !matches!(act, Quit | Hide | Open) {
             return Err("busyError");
         }
-        if matches!(act, Nav(_) | Tab(_) | Select(_) | Edit(_) | Refresh | Quit)
-            && !self.permit_leave()
+        if matches!(
+            act,
+            Nav(_) | ModeSettings | Mode | Tab(_) | Select(_) | Edit(_) | Refresh | Quit
+        ) && !self.permit_leave()
         {
             return Ok(());
         }
         match act {
+            ModeSettings => {
+                self.page = Page::Settings;
+                self.tab = 0;
+                self.reset();
+                self.scroll = 805;
+            }
             Nav(page) => {
                 self.page = page;
                 self.tab = 0;
@@ -266,6 +301,10 @@ impl App {
                     self.cfg.groups.len() + self.staged_groups.len(),
                 ));
             }
+            Cancel if self.delete_pending => {
+                self.delete_pending = false;
+                self.scroll = 0;
+            }
             Cancel if self.tester.is_some() => self.action(Quit)?,
             Cancel => {
                 if let Some(fields) = self.sync_fields.take() {
@@ -281,7 +320,12 @@ impl App {
                 self.nav_dirty = true;
             }
             Save => self.save()?,
-            Remove => self.delete()?,
+            Remove => {
+                self.deletion().ok_or("invalidChange")?;
+                self.delete_pending = true;
+                self.scroll = 0;
+            }
+            ConfirmRemove => self.delete()?,
             Field(_) | Name | Slider(_) => {}
             Toggle(k) => self.flag(k)?,
             Set(k, i) => {
@@ -344,14 +388,13 @@ impl App {
                 );
             }
             Mapping(i) => self.choose_mapping(i)?,
+            ClearHistorySearch => {
+                self.put(0, "");
+                self.scroll = 0;
+            }
             HistoryEntry(i) => {
-                if i == 2 {
-                    self.put(0, "");
-                    self.scroll = 0;
-                } else {
-                    let open = self.field(i + 1) == "1";
-                    self.put(i + 1, if open { "0" } else { "1" });
-                }
+                let open = self.field(i + 1) == "1";
+                self.put(i + 1, if open { "0" } else { "1" });
             }
             StopBatch => self.stop_batch(),
             Reveal => self.reveal = !self.reveal,
@@ -390,9 +433,7 @@ impl App {
                     return Err("busyError");
                 }
                 let next = !self.real;
-                let mut c = self.store.load(next)?;
-                c.lang = self.cfg.lang.clone();
-                c.theme = self.cfg.theme.clone();
+                let c = self.store.load(next)?;
                 self.send(Job::Scan(next))?;
                 self.monitor_mode = Some((next, c));
                 self.fading.clear();
@@ -406,8 +447,7 @@ impl App {
                     return Err("busyError");
                 }
                 if self.unlocked
-                    || confirm(
-                        self.hwnd,
+                    || self.confirm(
                         self.t("unlock"),
                         &format!("{}\n\n{}", self.t("unlockHint"), self.t("warn")),
                     )
@@ -442,7 +482,15 @@ impl App {
                 self.store.backup(&self.cfg)?;
                 self.notify("backupDone", false);
             }
-            Folder => self.store.open()?,
+            Folder => self.store.open("")?,
+            LanguageFolder => {
+                if self.store.sandbox {
+                    return Err("unavailable");
+                }
+                self.languages = lang::Languages::load(&self.store, true)?;
+                self.store.open("language")?;
+            }
+            BackupFolder => self.store.open("backups")?,
             Import | Xml => {
                 if self.store.sandbox {
                     return Err("unavailable");
@@ -460,8 +508,11 @@ impl App {
             OsdSetting(duration) => self.osd_setting(duration)?,
             Enable(i) | Skip(i) => {
                 let mut c = self.cfg.clone();
-                let p = &mut c.plans[i];
+                let p = c.plans.get_mut(i).ok_or("planInvalid")?;
                 if matches!(act, Enable(_)) {
+                    if !p.enabled && !self.schedule_ready(p) {
+                        return Err("missingTarget");
+                    }
                     p.enabled = !p.enabled
                 } else {
                     p.skip = !p.skip

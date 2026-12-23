@@ -32,6 +32,7 @@ impl App {
     }
     pub fn edit(&mut self, d: Dialog) {
         self.dialog = Some(d);
+        self.delete_pending = false;
         self.fields.clear();
         self.scroll = 0;
         match d {
@@ -185,6 +186,9 @@ impl App {
                     return Err("duplicate");
                 }
                 for (j, m) in self.panels.iter().enumerate() {
+                    if m.blocked {
+                        continue;
+                    }
                     let v = f(j + 1).parse::<u8>().ok().filter(|n| *n != 0);
                     p.inputs.insert(m.id.clone(), v);
                 }
@@ -239,6 +243,9 @@ impl App {
                     fade: f(12).parse().map_err(|_| "planInvalid")?,
                     ..Default::default()
                 };
+                if p.enabled && !self.schedule_ready(&p) {
+                    return Err("missingTarget");
+                }
                 if p.sun != 0 && cfg.location.is_none() {
                     return Err("needLocation");
                 }

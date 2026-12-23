@@ -37,6 +37,53 @@ impl Scene {
             Import => ("importTitle", false),
             Api => ("apiTool", false),
         };
+        if a.delete_pending
+            && let Some((ask, name, dependent)) = a.deletion()
+        {
+            let w = (self.w - 32).min(490);
+            let x = (self.w - w) / 2;
+            let h = if dependent { 267 } else { 202 };
+            let y = ((self.h - h) / 2).max(16);
+            self.panel((x, y, w, h));
+            self.words(
+                (x + 25, y + 17, w - 85, 37),
+                t(title),
+                19,
+                650,
+                self.colors.ink,
+            );
+            self.button((x + w - 60, y + 16, 35, 35), "", "x", Icon, Act::Cancel)
+                .name = t("cancel").into();
+            self.words(
+                (x + 25, y + 66, w - 50, 55),
+                format!("{} · {}", t(ask), name),
+                16,
+                600,
+                self.colors.ink,
+            );
+            if dependent {
+                self.hint((x + 25, y + 119, w - 50, 59), t("planDependency"));
+            }
+            self.button(
+                (x + w - 259, y + h - 61, 101, 36),
+                t("back"),
+                "",
+                Plain,
+                Act::Cancel,
+            );
+            self.button(
+                (x + w - 148, y + h - 61, 123, 36),
+                t("delete"),
+                "trash-2",
+                Danger,
+                Act::ConfirmRemove,
+            );
+            for n in &mut self.nodes {
+                n.surface = self.colors.panel
+            }
+            self.bottom = y + h;
+            return;
+        }
         let w = (self.w - 32).min(if matches!(d, Group(_) | Sync | Restore | Import | Api) {
             840
         } else if matches!(d, Profile(_)) {
@@ -122,7 +169,7 @@ impl Scene {
                     self.diagram(a, (left, y, fw, 273), false);
                     y += 294;
                 } else {
-                    for i in a.order() {
+                    for i in a.order().into_iter().filter(|&j| !a.panels[j].blocked) {
                         self.text((left, y, 164, 37), a.name(i));
                         let n = a.field(i + 1).parse::<u8>().unwrap_or_default();
                         self.button(
@@ -148,8 +195,8 @@ impl Scene {
                         Flat,
                         Act::ClearShortcut,
                     );
-                    self.hint((left, y + 102, fw, 33), t("hotkeyHelp"));
-                    y += 139;
+                    self.hint((left, y + 107, fw, 44), t("hotkeyHelp"));
+                    y += 150;
                     self.button(
                         (left, y, fw, 35),
                         t("trayFavorite"),

@@ -23,12 +23,12 @@ Der aktuelle Stand verwendet Win32, GDI und GDI+ über die Microsoft-Bindings. D
 
 ## Architektur und Grenzen
 
-* Der Kern in `src/lib.rs`, `workspace.rs` und `commands.rs` verbietet unsicheren Code. Er prüft Werte, Konfiguration, Termine, Kürzel, Befehle und XML. Die Windows-Schicht hält Gerätezugriffe, Shell-Funktionen und Benutzeroberfläche getrennt.
+* Der Kern in `src/lib.rs`, `workspace.rs`, `migration.rs` und `commands.rs` verbietet unsicheren Code. Er prüft Werte, Konfiguration, Termine, Kürzel, Befehle und XML. Die Windows-Schicht hält Gerätezugriffe, Shell-Funktionen und Benutzeroberfläche getrennt.
 * `engine.rs` serialisiert Geräteaufträge. Unterschiedliche Geräte können parallel antworten. Vor dem Schreiben prüft das Backend Gerätekennung und Topologie. Ein physisches Gerät kann trotz Vorprüfung getrennt werden. Mehrere Schreibvorgänge sind keine atomare Transaktion. Bei Teilfehlern werden erfolgreiche Monitore getrennt aktualisiert.
 * Bei einem ungültigen oder fehlgeschlagenen Leseversuch vor einer Pegeländerung folgen höchstens zwei Wiederholungen mit 60 und 120 ms Pause. Schreibaufträge werden nicht automatisch wiederholt. Ein einzelner Treiberaufruf lässt sich nicht abbrechen. Die Diagnose prüft die Abbruchanforderung vor der nächsten Zusatzabfrage.
-* Die Sitzung startet in der Simulation. Der Lesemodus benutzt die Windows-Gerätefunktionen erst nach Auswahl. Der Schreibzugriff erfordert eine Freigabe in der laufenden Sitzung. Ein Windows-Anmeldestart kann damit kein Profil auf physischen Geräten auslösen. Abmeldeaktionen hängen vom verfügbaren Zeitfenster des Betriebssystems ab.
+* Ohne Auswahl startet die Simulation. Die Datei `.windows` im Konfigurationsordner merkt die Wahl des Lesemodus. Der Start wartet auf die Windows-Abfrage, bevor er Aufrufparameter verarbeitet. Bei Fehlern gibt es einen eigenen Zustand mit Wiederholung und Rückkehr zur Simulation. Der Schreibzugriff erfordert eine Freigabe in der laufenden Sitzung. Ein Windows-Anmeldestart kann damit kein Profil auf physischen Geräten auslösen. Abmeldeaktionen hängen vom verfügbaren Zeitfenster des Betriebssystems ab.
 * Die lokale Zuordnung nutzt opake Schlüssel. Die ursprüngliche Gerätekennung bleibt in der Sitzung. Die Schlüssel sind keine Anonymisierung. Konfigurationsdateien und Backups bleiben privat. Eine Konfigurationssicherung gehört ausschließlich in die dafür vorgesehene Importfunktion.
-* `view.rs`, `pages.rs`, `dialogs.rs` und `controls.rs` erzeugen die Darstellung. `paint.rs` und `vector.rs` zeichnen sie samt Untergrund der Kindfenster. `dropdown.rs` und `popup.rs` implementieren Auswahllisten und Infobereich. Vier TSV-Dateien liefern die integrierten Texte. Zusätzliche JSON-Dateien werden auf Sprachkürzel, Größe, Schlüssel, Steuerzeichen und Platzhalter geprüft.
+* `view.rs`, `pages.rs`, `dialogs.rs` und `controls.rs` erzeugen die Darstellung. `paint.rs` und `vector.rs` zeichnen sie samt Untergrund der Kindfenster. `dropdown.rs`, `popup.rs` und `prompt.rs` implementieren Auswahllisten, Infobereich und Rückfragen. Die Fenstergestaltung setzt ausschließlich Hell-Dunkel-Modus, Titel- und Textfarbe. Den Rahmen steuert Windows. Vier TSV-Dateien liefern die integrierten Texte. Zusätzliche JSON-Dateien werden auf Sprachkürzel, Größe, Schlüssel, Steuerzeichen und Platzhalter geprüft.
 * `pipe.rs` stellt auf Wunsch eine Windows Named Pipe bereit. Der separate API-Test kommuniziert über diese Schnittstelle. Der Simulationsmodus des Testfensters arbeitet nur mit Testdaten. Die Stream-Deck-Anbindung in `deck.rs` empfängt [native WebSocket-Ereignisse](https://docs.elgato.com/streamdeck/sdk/v1/references/websocket/plugin/) ausschließlich über eine Verbindung zu Loopback. Halten blättert durch die Profile, kurzes Drücken fordert eine bestehende Zuordnung an. Ein positiver API-Bescheid bestätigt die Annahme der Anfrage.
 
 ## Reproduzieren
@@ -38,10 +38,28 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 ```powershell
 ./scripts/build.ps1
 py -3 scripts/package.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.0.exe out/DDCFlow-Rust-0.3.0.zip out/DDCFlow-Rust-0.3.0-StreamDeck.zip
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.1.exe out/DDCFlow-Rust-0.3.1.zip out/DDCFlow-Rust-0.3.1-StreamDeck.zip
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
+
+## Verifikation der Vorschau 0.3.1
+
+* Formatierung, Clippy mit Warnungen als Fehler, optimierter Build, 17 Kerntests, 48 Windows-Tests und acht Tests der Datenschutzprüfung bestanden. Der separate Kerntest wurde ebenfalls ausgeführt. Beide ZIP-Dateien wurden nach dem Erstellen inhaltlich abgeglichen. Der lokale Elgato-Prüfer akzeptiert das entpackte Modul.
+* Bei der direkten Übernahme wird zuerst die gesamte Eingabe geprüft. Alle Verweise auf denselben Monitor erhalten denselben lokalen Schlüssel. Die Sicherung enthält bytegetreue Kopien der vorhandenen Konfigurationsdateien. Erst danach wird die neue Windows-Datei atomar ersetzt und erneut eingelesen. In der Vorschau bleiben die Simulation und der lokale Verlauf erhalten. Profilkürzel werden übernommen, die Registrierung und die lokale Schnittstelle bleiben bei der direkten Übernahme ausgeschaltet.
+* Der Test der Übernahme verglich die unveränderte Quelle und Simulation, den Inhalt der Sicherung, die Gerätezuordnungen, Profile, Eingänge, Favoriten, Gruppen und Bedienoptionen. In diesem Bericht stehen keine privaten Daten. Synthetische Fälle decken auch Zeitpläne, Regeln, Symbole, ungültige Zuordnungen und den sicheren Import über die Vorschau ab.
+* Die lokale EXE wurde im Windows-Lesemodus gestartet. Alle sieben Bereiche, das Laden der Profile, die gesperrten Profilaktionen und „Alle auslesen“ im Diagnosefenster wurden geprüft. Der separate Leseaufruf `--check-ddc` verwendet denselben Hintergrunddienst. Er ermittelt Monitore über Windows, liest die vier Grundwerte und ergänzt geeignete gemeldete VCP-Funktionen. Die Anzahl erfolgreicher Antworten ist keine Bewertung der Plausibilität einzelner Gerätewerte.
+* Die EXE wurde außerdem in einer isolierten Simulation über ihre Fenster und Bedienelemente geprüft. Dazu gehörten das Anheften der Schnellsteuerung, Abbrechen und Bestätigen beim Verwerfen, Löschen und Rückkehr zum Profilentwurf. Die lokalen Fensteraufnahmen enthalten ausschließlich simulierte Daten. Die Titelleiste war dunkel. Der vom Desktop Window Manager gezeichnete Außenrand ist in der Fensteraufnahme nicht verlässlich erkennbar.
+
+| Bereich | Prüfstand |
+| --- | --- |
+| Windows-Start, DDC/CI-Lesen, Profilübernahme | Funktionsfähig im lokalen Lesetest |
+| Navigation, Profilbearbeitung, Rückfragen, Infobereich | Funktionsfähig in der Vorschau |
+| Eingangswechsel, Regler, Gerätefehler, Anpassung über Regeln und Zeitpläne | Nur simuliert geprüft. Keine echten Schreibbefehle |
+| XML-Import, lokale API, Stream-Deck-Tasten | Mit Testdaten geprüft. Physisches Stream Deck offen |
+| Installation, Deinstallation, Autostart, globale Eingabe, Hotplug und DPI-Wechsel | Offen |
+
+Die lokale Ausgabe umfasst EXE und ZIP-Dateien. Die Freigabe zur Übernahme und zum Auslesen umfasst weder Installationen noch Schreibtests an Monitoren. Die grafische Prüfung belegt keine vollständige Pixelgleichheit für alle Farbschemata, Skalierungen und Windows-Versionen.
 
 ## Verifikation der Vorschau 0.3.0
 

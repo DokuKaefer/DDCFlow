@@ -270,22 +270,27 @@ pub struct Inspection {
     pub readings: Vec<Reading>,
 }
 
-pub fn inspect_display(id: String, code: Option<u8>) -> Result<Inspection, String> {
-    let panel = enumerate()?
-        .into_iter()
-        .find(|p| p.info.id == id && !p.info.blocked)
-        .ok_or("disconnected")?;
-    let advertised = if code.is_none() {
-        vcp_list(&panel.capabilities_text())
-    } else {
-        vec![]
-    };
-    let codes = code.map_or_else(|| vec![0x10, 0x12, 0x60, 0x62], |n| vec![n]);
-    // Read VCP only. Never probe arbitrary unrequested vendor controls.
-    Ok(Inspection {
-        advertised,
-        readings: codes.into_iter().map(|n| (n, panel.read(n))).collect(),
-    })
+pub struct Reader(Physical);
+impl Reader {
+    pub fn open(id: &str) -> Result<Self, String> {
+        enumerate()?
+            .into_iter()
+            .find(|p| p.info.id == id && !p.info.blocked)
+            .map(Self)
+            .ok_or_else(|| "disconnected".into())
+    }
+    pub fn inspect(&self, code: Option<u8>) -> Inspection {
+        let advertised = if code.is_none() {
+            vcp_list(&self.0.capabilities_text())
+        } else {
+            vec![]
+        };
+        let codes = code.map_or_else(|| vec![0x10, 0x12, 0x60, 0x62], |n| vec![n]);
+        Inspection {
+            advertised,
+            readings: codes.into_iter().map(|n| (n, self.0.read(n))).collect(),
+        }
+    }
 }
 
 #[test]
@@ -681,9 +686,21 @@ pub enum Mode {
     Full,
 }
 pub fn scan(mode: Mode) -> Result<Vec<Display>, String> {
+    scan_cached(mode, &[])
+}
+pub fn scan_cached(mode: Mode, known: &[String]) -> Result<Vec<Display>, String> {
     let jobs = enumerate()?
         .into_iter()
-        .map(|m| std::thread::spawn(move || m.query(mode)))
+        .map(|m| {
+            let mode = if !known.is_empty()
+                && known.contains(&monitor_core::migration::private_key(&m.info.id))
+            {
+                Mode::Quick
+            } else {
+                mode
+            };
+            std::thread::spawn(move || m.query(mode))
+        })
         .collect::<Vec<_>>();
     jobs.into_iter()
         .map(|t| t.join().map_err(|_| "DDC/CI".to_string()))

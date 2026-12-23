@@ -373,9 +373,9 @@ impl Canvas {
             Edit => return,
             Static => self.text(full, &n.value, 13, c.ink, 400, DT_LEFT),
             Slider(v) => {
-                let x = 7.5 + (w - 15) as f32 * v as f32 / 100.;
+                let x = 7.5 + (w - 15) as f32 * v.unwrap_or_default() as f32 / 100.;
                 let mid = h / 2;
-                let color = if n.enabled { c.key } else { c.muted };
+                let color = if v.is_some() { c.key } else { c.muted };
                 let l = self.layer();
                 l.rounded((0, mid - 2, w, 5), 3, Some(c.edge), None, None);
                 l.rounded((0, mid - 2, x.ceil() as i32, 5), 3, Some(color), None, None);
@@ -494,6 +494,8 @@ impl Canvas {
             _ => {
                 let (fill, stroke, mut fg) = match n.style {
                     Flat => (base, base, c.key),
+                    Danger if c.dark => (0xff9191, 0xff9191, 0x391418),
+                    Danger => (0xaf3038, 0xaf3038, 0xffffff),
                     Muted if n.action == Act::Remove => {
                         (base, base, if c.dark { 0xff9191 } else { 0x9b2828 })
                     }
@@ -539,6 +541,12 @@ impl Canvas {
                     if open {
                         self.frame(full, 8, c.key);
                     }
+                } else if matches!(n.action, Act::Shortcut(_)) {
+                    self.glyph((5, 0, 17, h), n.icon, 14, fg);
+                    self.text((28, 0, w - 32, h), &n.value, 13, fg, 550, DT_LEFT);
+                } else if n.icon == "chevron-right" && matches!(n.action, Act::Run(_)) {
+                    self.text((5, 0, w - 29, h), &n.value, 13, fg, 550, DT_CENTER);
+                    self.glyph((w - 31, 0, 20, h), n.icon, 15, fg);
                 } else if n.value.is_empty() {
                     self.glyph(
                         full,
@@ -596,6 +604,8 @@ fn render_into(hwnd: HWND, id: usize, target: HDC) {
             };
             let surface = if dropdown::is(hwnd) {
                 &dropdown::VIEW
+            } else if prompt::is(if id == 0 { hwnd } else { GetParent(hwnd) }) {
+                &prompt::VIEW
             } else if popup::is(if id == 0 { hwnd } else { GetParent(hwnd) }) {
                 &popup::VIEW
             } else {
@@ -824,6 +834,12 @@ fn render_synthetic_views() {
             &format!("{lang}-error"),
         );
         a.problems.clear();
+        let question = prompt::scene(
+            &a,
+            a.t("unlock"),
+            &format!("{}\n\n{}", a.t("unlockHint"), a.t("warn")),
+        );
+        snapshot(&question, 490, &format!("{lang}-confirm"));
         snapshot(&popup::scene(&a), 430, &format!("{lang}-tray"));
         a.cfg.plans.push(workspace::Schedule {
             name: "Studio".into(),
@@ -905,6 +921,14 @@ fn render_synthetic_views() {
                 1120,
                 &format!("{lang}-{name}"),
             );
+            if name == "editor" {
+                a.action(Act::Remove).unwrap();
+                snapshot(
+                    &Scene::compose(&a, 1120, 756),
+                    1120,
+                    &format!("{lang}-delete"),
+                );
+            }
             a.reset();
         }
     }

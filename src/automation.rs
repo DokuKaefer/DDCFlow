@@ -31,8 +31,20 @@ fn due(
     time == Some(minute)
 }
 impl App {
+    pub fn schedule_ready(&self, p: &workspace::Schedule) -> bool {
+        if !p.profile.is_empty() {
+            return self.cfg.profiles.iter().any(|v| v.id == p.profile);
+        }
+        p.target.is_empty()
+            || self.cfg.groups.iter().any(|g| g.id == p.target)
+            || self.cfg.devices.contains_key(&p.target)
+            || self.panels.iter().any(|m| m.id == p.target)
+    }
     pub fn upcoming(&self) -> Option<(usize, String)> {
         let (date, time, weekday, day, zone) = today();
+        if self.cfg.vacation[0] <= date && date <= self.cfg.vacation[1] {
+            return Some((usize::MAX, self.t("vacation").into()));
+        }
         if self.cfg.pause == date {
             return Some((usize::MAX, self.t("pausedToday").into()));
         }
@@ -40,7 +52,7 @@ impl App {
             .plans
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.enabled && !p.skip)
+            .filter(|(_, p)| p.enabled && !p.skip && self.schedule_ready(p))
             .filter_map(|(i, p)| {
                 let mut offset = 0;
                 let clock = |delta: u16| {
@@ -105,6 +117,15 @@ impl App {
             .map(|(_, i, v)| (i, v))
     }
     pub fn start(&mut self) {
+        if self.real {
+            if let Err(k) = self.send(engine::Job::startup(&self.cfg)) {
+                self.notify(k, true)
+            }
+            return;
+        }
+        self.finish_start();
+    }
+    pub fn finish_start(&mut self) {
         self.keys();
         self.update_api();
         if self.cfg.show_changes
@@ -155,7 +176,7 @@ impl App {
         }
     }
     pub fn update_api(&mut self) {
-        if self.store.sandbox || !self.cfg.api || self.monitor_mode.is_some() {
+        if self.store.sandbox || !self.cfg.api || self.monitor_mode.is_some() || self.offline() {
             self.api.stop();
             return;
         }
@@ -183,6 +204,24 @@ impl App {
             self.notify(k, true)
         }
     }
+    pub fn drain_replies(&mut self) -> bool {
+        let bootstrap = self.offline();
+        let switching = self.monitor_mode.is_some();
+        let before = self.jobs;
+        self.receive();
+        if bootstrap && !self.offline() && !switching {
+            self.finish_start();
+        } else if switching && self.monitor_mode.is_none() || self.offline() {
+            self.keys();
+        }
+        let changed = before != self.jobs
+            || bootstrap != self.offline()
+            || switching != self.monitor_mode.is_some();
+        if changed {
+            self.after_reply();
+        }
+        changed
+    }
     pub fn after_reply(&mut self) {
         self.update_api();
     }
@@ -206,7 +245,7 @@ impl App {
             let ops = commands::profile_plan(plan);
             if p.ask {
                 let stamp = today();
-                if !confirm(self.hwnd, &p.name, self.t("warn")) || today().1 != stamp.1 {
+                if !self.confirm(&p.name, self.t("warn")) || today().1 != stamp.1 {
                     return Err("skipped");
                 }
             }
@@ -321,16 +360,7 @@ impl App {
         self.tick = self.tick.wrapping_add(1);
         let mut changed = self.expire();
         if self.jobs > 0 {
-            let before = self.jobs;
-            let switching = self.monitor_mode.is_some();
-            self.receive();
-            if self.jobs != before {
-                changed = true;
-                self.after_reply();
-                if switching {
-                    self.keys();
-                }
-            }
+            changed |= self.drain_replies();
         }
         if let Some(result) = self.api.result()
             && self.dialog == Some(Dialog::Api)

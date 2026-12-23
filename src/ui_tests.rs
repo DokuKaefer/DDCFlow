@@ -15,6 +15,7 @@ fn check_page(a: &App) {
         let s = Scene::compose(a, w, h);
         assert!(s.nodes.len() >= 2);
         for n in &s.nodes {
+            assert!(vector::has_icon(n.icon), "missing icon {}", n.icon);
             let (x, _, width, height) = n.rect;
             assert!(
                 x >= 0 && width > 0 && height > 0 && x + width <= w,
@@ -27,6 +28,9 @@ fn check_page(a: &App) {
             assert!(!n.value.contains('{'), "{:?} {:?}", a.page, n.action);
         }
         for shape in &s.shapes {
+            if let view::Shape::Glyph(_, k, ..) = shape {
+                assert!(vector::has_icon(k), "missing icon {k}");
+            }
             if let view::Shape::Text(_, val, ..) = shape {
                 assert_ne!(val, "…", "{:?} {}", a.page, a.tab);
             }
@@ -438,6 +442,68 @@ fn template_preview_and_save_only_use_shared_inputs() {
             .profiles
             .iter()
             .all(|p| p.inputs.len() == 3 && !p.inputs.contains_key("demo-3"))
+    );
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn confirmation_keeps_the_draft_until_a_second_deliberate_action() {
+    for language in ["de", "en", "fr", "es"] {
+        let mut a = simulated();
+        a.cfg.lang = language.into();
+        let initial = a.cfg.clone();
+        a.action(Act::Edit(Dialog::Profile(0))).unwrap();
+        a.put(0, "Draft");
+        assert!(a.action(Act::ConfirmRemove).is_err());
+        a.action(Act::Remove).unwrap();
+        check_page(&a);
+        assert_eq!(a.cfg, initial);
+        assert!(a.action(Act::Save).is_err());
+        a.action(Act::Cancel).unwrap();
+        assert_eq!(a.field(0), "Draft");
+        assert_eq!(a.cfg, initial);
+        a.action(Act::Remove).unwrap();
+        a.action(Act::ConfirmRemove).unwrap();
+        assert_eq!(a.cfg.profiles.len(), 2);
+        assert!(a.dialog.is_none());
+        assert_eq!(a.jobs, 0);
+    }
+}
+#[test]
+fn dependent_plans_stop_without_falling_back_to_all_monitors() {
+    let mut a = simulated();
+    a.cfg.plans.push(workspace::Schedule {
+        name: "Test".into(),
+        enabled: true,
+        time: "09:00".into(),
+        days: 127,
+        profile: "notebook".into(),
+        ..Default::default()
+    });
+    a.action(Act::Edit(Dialog::Profile(0))).unwrap();
+    a.action(Act::Remove).unwrap();
+    assert!(a.deletion().unwrap().2);
+    a.action(Act::ConfirmRemove).unwrap();
+    assert!(!a.cfg.plans[0].enabled);
+    assert_eq!(a.cfg.plans[0].profile, "notebook");
+}
+#[test]
+fn windows_wait_screen_never_contains_demo_devices_or_enables_writes() {
+    let mut a = simulated();
+    a.real = true;
+    a.panels = App::waiting();
+    a.cfg = Config::default();
+    a.merge_ports();
+    assert!(a.cfg.devices.is_empty());
+    assert!(!a.can_write());
+    assert!(a.cli(&["--diagnose".into()]).is_err());
+    assert!(a.action(Act::Unlock).is_err());
+    let scene = Scene::compose(&a, 1120, 756);
+    assert!(
+        scene
+            .nodes
+            .iter()
+            .all(|n| !n.enabled || matches!(n.action, Act::Refresh | Act::Mode))
     );
     assert_eq!(a.jobs, 0);
 }

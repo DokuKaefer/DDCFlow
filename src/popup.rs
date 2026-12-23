@@ -42,12 +42,16 @@ pub fn scene(a: &App) -> Scene {
     s.shapes.push(Shape::Dot(261, 27, 0x15b981));
     s.words(
         (271, 10, 78, 34),
-        t("connected").replace("{count}", &a.panels.len().to_string()),
+        t("connected").replace(
+            "{count}",
+            &if a.offline() { 0 } else { a.panels.len() }.to_string(),
+        ),
         12,
         400,
         c.muted,
     );
-    let pin = PIN.get();
+    let pin = a.cfg.pinned;
+    PIN.set(pin);
     s.button(
         (345, 12, 31, 31),
         "",
@@ -152,14 +156,8 @@ pub fn scene(a: &App) -> Scene {
                 let v = engine::levels(a.current())[i];
                 s.glyph((14, y, 20, 32), ["sun", "contrast", "volume-2"][i], c.muted);
                 s.button((40, y, 85, 32), t(key), "", Static, Act::Name);
-                s.button(
-                    (128, y, 234, 32),
-                    t(key),
-                    "",
-                    Slider(v.unwrap_or(0)),
-                    Act::Slider(i),
-                )
-                .enabled = a.can_write() && !a.current().blocked && v.is_some() && !locked;
+                s.button((128, y, 234, 32), t(key), "", Slider(v), Act::Slider(i))
+                    .enabled = a.can_write() && !a.current().blocked && v.is_some() && !locked;
                 s.shapes.push(Shape::Text(
                     (366, y, 48, 32),
                     v.map(|n| format!("{n} %")).unwrap_or("—".into()),
@@ -284,6 +282,9 @@ fn hide() {
     }
 }
 pub fn show(a: &mut App, index: Option<usize>) -> Check<()> {
+    if a.offline() || a.monitor_mode.is_some() {
+        return a.action(Act::Open);
+    }
     let selected = index.unwrap_or(a.selected);
     let d = a.panels.get(selected).ok_or("monitorMissing")?;
     DEVICE.set((d.id.clone(), None));
@@ -432,7 +433,11 @@ fn execute(a: &mut App, act: Act) -> Check<bool> {
             }
         }
         Act::Cancel => CONFIRM.set(None),
-        Act::Toggle("pin") => PIN.set(!PIN.get()),
+        Act::Toggle("pin") => {
+            let mut cfg = a.cfg.clone();
+            cfg.pinned = !cfg.pinned;
+            a.persist(cfg)?;
+        }
         Act::Nav(page) => {
             hide();
             a.action(act)?;
@@ -503,7 +508,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
                 let id = GetDlgCtrlID(track) as usize;
                 let value = SendMessageW(track, WM_USER, 0, 0).clamp(0, 100) as u8;
                 if let Some(Act::Slider(k)) = node_at(id).map(|n| n.action) {
-                    VIEW.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(value));
+                    VIEW.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(Some(value)));
                     InvalidateRect(track, null(), 0);
                     if wp & 0xffff == 8 {
                         event(|a| {

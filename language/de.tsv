@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.0.exe --profile "Notebook" und DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.1.exe --profile "Notebook" und DDCFlow-Rust-0.3.1.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -786,3 +786,12 @@ menuLocale10	Spanisch
 menuLocale11	Schwedisch
 menuLocale34	Slowenisch
 menuLocale16	Bulgarisch
+deletePlan	Zeitplan löschen?
+proceed	Bestätigen
+newsLocal	Eigene Profile und Windows-Monitore
+newsMode	DDCFlow merkt sich die Betriebsart. Windows-Monitore starten im Lesemodus. „Neu einlesen“ prüft auch die Anschlüsse.
+newsWindow	Titelleiste und Rückfragen folgen dem Farbschema. Beim Löschen bringt dich „Zurück“ wieder zu deinem Entwurf.
+newsLayouts	Desktoplinks stehen unter den Profileingängen. Den nächsten Termin kannst du direkt in der Übersicht überspringen.
+newsMigration	Du kannst vorhandene DDCFlow-Profile, Favoriten, Monitorgruppen und Einstellungen übernehmen. Die Quelldatei bleibt erhalten.
+openBackups	Sicherungen öffnen
+responseCount	{valid} von {total} Antworten

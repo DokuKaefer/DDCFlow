@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.0.exe --profile "Laptop" or DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.1.exe --profile "Laptop" or DDCFlow-Rust-0.3.1.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -786,3 +786,12 @@ menuLocale10	Spanish
 menuLocale11	Swedish
 menuLocale34	Slovenian
 menuLocale16	Bulgarian
+deletePlan	Delete schedule?
+proceed	Confirm
+newsLocal	Personal profiles and Windows monitors
+newsMode	DDCFlow remembers your mode. Windows monitors start in read-only mode. Refresh also checks ports.
+newsWindow	The title bar and prompts follow the theme. When deleting, Back returns to your draft.
+newsLayouts	Desktop links appear below profile inputs. Skip the next scheduled action directly in the overview.
+newsMigration	Import your DDCFlow profiles, favorites, monitor groups and settings. The source file stays intact.
+openBackups	Open backups
+responseCount	{valid} of {total} responses

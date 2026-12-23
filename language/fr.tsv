@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.0.exe --profile "Laptop" ou DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.1.exe --profile "Laptop" ou DDCFlow-Rust-0.3.1.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -786,3 +786,12 @@ menuLocale10	espagnol
 menuLocale11	suédois
 menuLocale34	slovène
 menuLocale16	bulgare
+deletePlan	Supprimer la planification ?
+proceed	Confirmer
+newsLocal	Profils et moniteurs Windows
+newsMode	DDCFlow mémorise le mode. Les écrans Windows démarrent en lecture seule. Actualiser vérifie aussi les entrées.
+newsWindow	La barre de titre et les confirmations suivent le thème. Lors de la suppression, Retour restaure votre brouillon.
+newsLayouts	Les raccourcis du bureau figurent sous les entrées du profil. Ignorez la prochaine exécution depuis la vue d’ensemble.
+newsMigration	Importez vos profils DDCFlow, favoris, groupes et paramètres. Le fichier source reste intact.
+openBackups	Voir les sauvegardes
+responseCount	{valid} réponses sur {total}

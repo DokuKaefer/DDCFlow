@@ -1,0 +1,175 @@
+//! Modal question using the same palette, focus ring and controls as the editor.
+use super::*;
+use view::{Colors, Style::*};
+thread_local! {
+    static WINDOW:Cell<HWND>=const{Cell::new(null_mut())};
+    static ANSWER:Cell<Option<bool>>=const{Cell::new(None)};
+    pub static VIEW:RefCell<Scene>=RefCell::new(Scene::default());
+}
+pub fn is(h: HWND) -> bool {
+    !h.is_null() && WINDOW.get() == h
+}
+pub fn scene(a: &App, title: &str, text: &str) -> Scene {
+    let mut c = Colors::new(a.dark());
+    c.bg = c.panel;
+    let lines = text
+        .lines()
+        .map(|line| line.chars().count().max(1).div_ceil(53))
+        .sum::<usize>();
+    let h = 160 + lines.clamp(2, 12) as i32 * 21;
+    let mut s = Scene {
+        w: 490,
+        h,
+        colors: c,
+        ..Default::default()
+    };
+    s.panel((0, 0, s.w, h));
+    s.words((25, 16, 437, 45), title, 19, 650, c.ink);
+    s.text((25, 65, 440, h - 142), text);
+    s.button(
+        (212, h - 60, 117, 36),
+        a.t("cancel"),
+        "",
+        Plain,
+        Act::Cancel,
+    );
+    s.button(
+        (339, h - 60, 126, 36),
+        a.t("proceed"),
+        "check",
+        Primary,
+        Act::Save,
+    );
+    for n in &mut s.nodes {
+        n.surface = c.panel
+    }
+    s
+}
+unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize {
+    unsafe {
+        match msg {
+            WM_CLOSE => ANSWER.set(Some(false)),
+            WM_COMMAND if (wp >> 16) == BN_CLICKED as usize && lp != 0 => ANSWER.set(Some(wp == 2)),
+            WM_PAINT => paint::render(h, 0),
+            WM_ERASEBKGND => return 1,
+            _ => return DefWindowProcW(h, msg, wp, lp),
+        }
+    }
+    0
+}
+impl App {
+    pub fn confirm(&self, title: &str, text: &str) -> bool {
+        if self.hwnd.is_null() || !WINDOW.get().is_null() {
+            return false;
+        }
+        let s = scene(self, title, text);
+        unsafe {
+            let parent = self.hwnd;
+            let instance = GetModuleHandleW(null());
+            let class = WNDCLASSW {
+                lpfnWndProc: Some(proc),
+                hInstance: instance,
+                hCursor: LoadCursorW(null_mut(), IDC_ARROW),
+                lpszClassName: w!("DDCFlow.RustPreview.Confirm"),
+                ..Default::default()
+            };
+            RegisterClassW(&class);
+            let mut r = RECT::default();
+            GetWindowRect(parent, &mut r);
+            let mut monitor = MONITORINFO {
+                cbSize: size_of::<MONITORINFO>() as u32,
+                ..Default::default()
+            };
+            if GetMonitorInfoW(
+                MonitorFromWindow(parent, MONITOR_DEFAULTTONEAREST),
+                &mut monitor,
+            ) == 0
+            {
+                return false;
+            }
+            let area = monitor.rcWork;
+            if IsIconic(parent) != 0 || IsWindowVisible(parent) == 0 {
+                r = area
+            }
+            let dpi = GetDpiForWindow(parent).max(96) as i32;
+            let (w, h) = (px(s.w, dpi), px(s.h, dpi));
+            let x = ((r.left + r.right - w) / 2)
+                .min(area.right - w)
+                .max(area.left);
+            let y = ((r.top + r.bottom - h) / 2)
+                .min(area.bottom - h)
+                .max(area.top);
+            let win = CreateWindowExW(
+                WS_EX_TOOLWINDOW,
+                class.lpszClassName,
+                wide(title).as_ptr(),
+                WS_POPUP | WS_CLIPCHILDREN,
+                x,
+                y,
+                w,
+                h,
+                parent,
+                null_mut(),
+                instance,
+                null(),
+            );
+            if win.is_null() {
+                return false;
+            }
+            let prev = GetFocus();
+            WINDOW.set(win);
+            ANSWER.set(None);
+            let nodes = s.nodes.clone();
+            VIEW.set(s);
+            let corner = px(26, dpi);
+            let region = CreateRoundRectRgn(0, 0, w + 1, h + 1, corner, corner);
+            if SetWindowRgn(win, region, 0) == 0 {
+                DeleteObject(region);
+            }
+            install(win, dpi, &Scene::default(), &nodes, FONT.get().0);
+            EnableWindow(parent, 0);
+            ShowWindow(win, SW_SHOW);
+            SetForegroundWindow(win);
+            SetFocus(child(win, 1));
+            let mut msg = MSG::default();
+            while ANSWER.get().is_none() {
+                match GetMessageW(&mut msg, win, 0, 0) {
+                    -1 => break,
+                    0 => {
+                        PostQuitMessage(msg.wParam as i32);
+                        break;
+                    }
+                    _ => {}
+                }
+                if msg.message == WM_KEYDOWN {
+                    match msg.wParam as u16 {
+                        VK_ESCAPE => break,
+                        VK_TAB | VK_LEFT | VK_RIGHT => {
+                            SetFocus(child(win, if GetFocus() == child(win, 1) { 2 } else { 1 }));
+                            continue;
+                        }
+                        VK_RETURN => {
+                            if msg.lParam & (1 << 30) == 0 {
+                                ANSWER.set(Some(GetFocus() == child(win, 2)))
+                            }
+                            continue;
+                        }
+                        _ => {}
+                    }
+                }
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            EnableWindow(parent, 1);
+            DestroyWindow(win);
+            WINDOW.set(null_mut());
+            VIEW.set(Scene::default());
+            HOVER.set(0);
+            if IsWindowVisible(parent) != 0 {
+                SetActiveWindow(parent);
+                SetFocus(prev);
+            }
+            ANSWER.take() == Some(true)
+        }
+    }
+}

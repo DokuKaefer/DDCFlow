@@ -52,6 +52,7 @@ pub enum Act {
     Cancel,
     Save,
     Remove,
+    ConfirmRemove,
     Field(usize),
     Toggle(&'static str),
     Set(&'static str, usize),
@@ -62,6 +63,7 @@ pub enum Act {
     RemovePort(u8),
     StopBatch,
     HistoryEntry(usize),
+    ClearHistorySearch,
     Mapping(usize),
     Reload,
     NewSyncGroup,
@@ -79,6 +81,7 @@ pub enum Act {
     Copy,
     More,
     Mode,
+    ModeSettings,
     Unlock,
     Test,
     ViewOne,
@@ -86,6 +89,8 @@ pub enum Act {
     Import,
     Xml,
     Folder,
+    LanguageFolder,
+    BackupFolder,
     Osd,
     Enable(usize),
     Skip(usize),
@@ -105,6 +110,7 @@ pub enum Style {
     Primary,
     Flat,
     Muted,
+    Danger,
     Nav(bool),
     Tab(bool),
     Tile(usize, bool),
@@ -115,7 +121,7 @@ pub enum Style {
     Section(bool),
     Device(bool),
     Position(bool),
-    Slider(u8),
+    Slider(Option<u8>),
     Edit,
     Drop,
     Icon,
@@ -310,7 +316,7 @@ impl Scene {
                     "osd" => "panel-top",
                     "myPlans" => "calendar-days",
                     "autoRules" => "sliders-horizontal",
-                    _ => "rotate-ccw-clock",
+                    _ => "history",
                 },
                 Style::Section(a.tab == i),
                 Act::Tab(i),
@@ -371,25 +377,40 @@ impl Scene {
         ));
         v.hint(
             (37, height - 114, side - 48, 29),
-            t("connected").replace("{count}", &a.panels.len().to_string()),
+            t("connected").replace(
+                "{count}",
+                &if a.offline() { 0 } else { a.panels.len() }.to_string(),
+            ),
         );
-        if a.real {
+        if !a.real && !a.store.sandbox {
+            v.button(
+                (14, height - 86, side - 29, 28),
+                t("real"),
+                "monitor",
+                Style::Flat,
+                Act::Mode,
+            );
+        } else if a.real {
             v.button(
                 (14, height - 86, side - 29, 28),
                 t(if a.unlocked { "activeMode" } else { "readonly" }),
                 "",
                 Style::Flat,
-                Act::Nav(Page::Settings),
+                Act::ModeSettings,
             );
         }
         v.button(
             (14, height - 54, side - 29, 48),
-            format!(
-                "{}\n{} · {}",
-                t("changelog"),
-                env!("CARGO_PKG_VERSION"),
-                if a.real { t("real") } else { t("demo") }
-            ),
+            if a.real {
+                format!("{}\n{}", t("changelog"), env!("CARGO_PKG_VERSION"))
+            } else {
+                format!(
+                    "{}\n{} · {}",
+                    t("changelog"),
+                    env!("CARGO_PKG_VERSION"),
+                    t("demo")
+                )
+            },
             PAGES[7].2,
             Style::History,
             Act::Nav(Page::News),
@@ -399,6 +420,33 @@ impl Scene {
         {
             let title = PAGES.iter().find(|p| p.0 == a.page).unwrap().1;
             v.words((x, 25, w, 38), t(title), 27, 650, c.ink);
+            if a.offline() {
+                v.panel((x, 90, w, 142));
+                v.sub(
+                    (x + 22, 108, w - 44, 32),
+                    t(if a.busy { "reading" } else { "scanFailed" }),
+                );
+                if !a.busy {
+                    v.button(
+                        (x + 22, 165, 160, 36),
+                        t("refresh"),
+                        "refresh-cw",
+                        Style::Primary,
+                        Act::Refresh,
+                    );
+                    v.button(
+                        (x + 200, 165, 152, 36),
+                        t("simulation"),
+                        "",
+                        Style::Plain,
+                        Act::Mode,
+                    );
+                }
+                for n in &mut v.nodes {
+                    n.enabled = matches!(n.action, Act::Refresh | Act::Mode)
+                }
+                return v;
+            }
             match a.page {
                 Page::Home => v.home(a),
                 Page::Profiles => v.profiles(a),
@@ -755,7 +803,7 @@ impl Scene {
                 (split + 137, yy, r - split - 196, 34),
                 t(LEVELS[i]),
                 "",
-                Style::Slider(value.unwrap_or_default()),
+                Style::Slider(value),
                 Act::Slider(i),
             )
             .enabled = value.is_some() && !d.blocked && a.can_write();
