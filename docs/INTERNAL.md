@@ -33,15 +33,34 @@ Der aktuelle Stand verwendet Win32, GDI und GDI+ über die Microsoft-Bindings. D
 
 ## Reproduzieren
 
-Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker unter Windows 11 x64. Benötigt werden Cargo, rustfmt, Clippy und der Python-3-Launcher. In einer entsprechenden PowerShell im Projektordner ausführen.
+Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker unter Windows 11 x64. Benötigt werden Cargo, rustfmt, Clippy und der Python-3-Launcher. Für die Ressourcen muss windres im Suchpfad liegen. Für das Setup wird NSIS 3.13 über DDCFLOW_NSIS oder den Suchpfad benötigt. In einer entsprechenden PowerShell im Projektordner ausführen.
 
 ```powershell
 ./scripts/build.ps1
-py -3 scripts/package.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.1.exe out/DDCFlow-Rust-0.3.1.zip out/DDCFlow-Rust-0.3.1-StreamDeck.zip
+py -3 scripts/package.py --setup
+py -3 scripts/test_setup.py
+py -3 scripts/test_deck.py
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.2.exe out/DDCFlow-Rust-0.3.2.zip out/DDCFlow-Rust-0.3.2-StreamDeck.zip out/DDCFlow-Rust-0.3.2-Setup-x64.exe out/DDCFlow-Rust-0.3.2-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
+
+## Windows-Setup und Fensterrahmen
+
+* Der Unicode-Assistent nutzt NSIS 3.13 und MUI2. Die Installation verwendet einen eigenen Programmordner und getrennte Einträge für Deinstallation und Anmeldung. Die NSIS-Routinen und Einrichtungstexte basieren auf dem DDCFlow-Setup von DokuKaefer. Die benötigten NSIS-Hinweise liegen unter licenses/NSIS.txt.
+* Der Paketprüfer baut den lokalen Assistenten erneut und verlangt bytegleiche Ausgabe. Er prüft Blockgrenzen, Prüfsumme, eingebettete Hilfsprogramme, Dialogressourcen, das rekonstruierte Deinstallationsprogramm und alle Einzeldateien. Nur der NSIS-Starter und seine Module sind 32-Bit. Das Anwendungsprogramm ist x64. Komprimierte oder abweichende Pakete werden zurückgewiesen.
+* Der Testassistent erhält einen eigenen zufälligen Registrierungsschlüssel und temporäre Ordner im Projekt. Startmenü, Desktop und Run-Einträge sind im Test umgeleitet. Die Abschlussseite startet keine installierte App. Im Test werden ausschließlich eigene Testdateien entfernt.
+* Der Rahmen folgt WM_ACTIVATE über die Windows-Fensterverwaltung. Die Titelleiste hat eine eigene Farbe. Die Layoutprüfung läuft in der Gerätewarteschlange und vergleicht aktive Windows-Pfade. Ein unverändertes Layout löst keine zusätzliche DDC-Abfrage aus.
+
+## Verifikation der Vorschau 0.3.2
+
+* Unter Windows 11 x64 bestanden die Formatprüfung, 17 Kerntests, 54 Tests der Windows-Anwendung, der separate Kerntest, Clippy mit Warnungen als Fehler, der optimierte Build und acht Datenschutztests. Der Paketprüfer verglich den Inhalt beider Archive, des Setups und der Deinstallation. Die vier Prüfsummen wurden unabhängig mit den Dateien abgeglichen.
+* Fünf isolierte Setup-Tests umfassen den Assistenten in vier Sprachen einschließlich Zurück und Weiter, eine Erstinstallation, Aktualisierung, Reparatur, Verschieben, Ablehnung einer älteren Version, belegte Zielordner, fremde Startoptionen, gesperrte Programmdateien, portable Daten, Deinstallation und manipulierte Pakete. Bei einem frühen Durchlauf blieb der Deinstaller selbst zurück. Das Entfernen wartet nun auf die Freigabe der Dateien. Der Wiederholungstest hält die Datei vorübergehend geöffnet.
+* Native Fenster mit Testdaten und die synthetische Browseransicht wurden lokal verglichen. Neben der Übersicht wurden Eingänge, Profile samt Editor, Steuerung, Automatisierung, Diagnose, Einstellungen, Changelog und Infobereich verglichen. Für die Layouttests wurden vier Fensterbreiten und vier Sprachen verwendet. Das laufende Fenster wurde mit getrennten Entwürfen für zwei Monitorkarten sowie mit Speichern, Abbrechen, Löschrückfrage und der angehefteten Schnellsteuerung geprüft.
+* Am sichtbaren Simulationsfenster wurden Aktivierung und Deaktivierung über Fensternachrichten ausgelöst. Die vier Kanten hatten aktiv jeweils einen blauen Pixel und wechselten beim Deaktivieren zur Systemfarbe. Die Messung gilt für die getestete Skalierung. Die abgerundeten Außenecken wurden für lokale Bilder ausgespart. Die Titelleiste wird von Windows gezeichnet.
+* Die freigegebene Geräteprüfung bestand aus dem Auslesen und dem Abgleich der Konfiguration. Der Start fand die vorhandenen Profile, die Profilaktionen blieben gesperrt und die ausführliche Diagnose lieferte Antworten. Die Quelldatei und beide Zieldateien waren nach der Prüfung unverändert. Ein Wechsel der Monitoranordnung wurde mit simulierten Nachrichten und getrennten Testkanälen geprüft.
+* Der lokale Elgato-Prüfer akzeptierte das entpackte Modul. Ein lokaler WebSocket-Test mit dem Paket und der Simulation prüfte Anmeldung, Tastenzuordnung, erneute Anzeige, langen und kurzen Tastendruck, verschwundene Tasten und eine fehlende Zuordnung. Kein externer Dienst und keine reale Profilaktivierung.
+* Offen bleiben eine echte Installation im Benutzerkonto, Windows 10, unterschiedliche DPI-Stufen am laufenden System, physisches Ab- und Anstecken, An- und Abmeldung, globale Eingabegeräte und Tasten am Stream Deck. Die Simulation deckt Schreibbefehle ab. An realen Monitoren wurde ausschließlich gelesen. Der Sichtvergleich belegt keine vollständige Pixelgleichheit.
 
 ## Verifikation der Vorschau 0.3.1
 

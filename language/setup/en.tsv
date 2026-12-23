@@ -1,0 +1,30 @@
+CloseApp	Please quit DDCFlow Rust from the system tray, close the API tester and try again.
+Platform	DDCFlow Rust requires 64-bit Windows.
+CancelSetup	Cancel DDCFlow Rust setup?
+WelcomeTitle	Install DDCFlow Rust {version}
+WelcomeInfo	This wizard sets up DDCFlow Rust for your Windows account.\n\nChoose where to install the app, whether to create a desktop shortcut and whether to start DDCFlow Rust at sign-in.\n\nIf DDCFlow Rust is running, quit it from the system tray before updating.
+DirectorySubtitle	Where would you like to install DDCFlow Rust?
+NewLocation	The default folder requires no administrator rights. You can also choose another folder you can write to.
+InstallingInfo	Setting up DDCFlow Rust for your Windows account.
+FinishTitle	DDCFlow Rust {version} is installed
+FinishInfo	You can open DDCFlow Rust from the Start menu and change the sign-in option at any time in Settings.
+UpdateLocation	DDCFlow Rust {previous} was found. Keep the current folder to update to {version} or choose another folder to move the app. Your settings are preserved.
+RepairLocation	DDCFlow Rust {version} is already installed. Reinstall it in the same folder or choose a new location.
+NewerVersion	DDCFlow Rust {previous} is newer than this installer. Please use a more recent version.
+Occupied	Choose an empty folder for DDCFlow Rust to preserve existing files.
+PortableMove	Your settings are in the program folder. Update in place or switch DDCFlow Rust to user storage first.
+NotWritable	You cannot write to this location. Choose a writable folder such as the default per-user folder.
+InstallFailed	Installation could not finish. Check write permissions and try again.
+OptionsTitle	Installation options
+OptionsSubtitle	These choices apply to your Windows account.
+DesktopOption	Create a desktop shortcut
+DesktopInfo	Open DDCFlow Rust from the desktop. It is always available in the Start menu.
+StartupOption	Start DDCFlow Rust when I sign in to Windows
+StartupInfo	DDCFlow Rust starts in the system tray. You can change this later in Settings.
+InstallTarget	DDCFlow Rust {version} will be installed in this folder.
+RepairTarget	DDCFlow Rust {version} will be reinstalled in this folder.
+UpdateTarget	DDCFlow Rust {previous} will be updated to {version} in this folder.
+MoveTarget	DDCFlow Rust {previous} will be updated to {version} and moved here. Recreate any profile shortcuts after the move.
+ShortcutConflict	A different desktop shortcut already has this name. Rename it or clear the desktop shortcut checkbox.
+StartConflict	A different Start menu shortcut is already named DDCFlow Rust. Rename it and run setup again.
+OptionsFailed	The shortcut or sign-in option could not be saved. Check your settings and run setup again.

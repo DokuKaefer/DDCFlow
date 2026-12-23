@@ -92,7 +92,12 @@ impl Scene {
             620
         });
         let x = self.x + (self.w - w) / 2;
-        let top = if d == Sync || self.h < 720 {
+        let top = if let Profile(i) = d {
+            let count =
+                a.panels.iter().filter(|d| !d.blocked).count() + a.offline_assignments(i).len();
+            ((self.h - 406 - count as i32 * 48 - if a.field(100).is_empty() { 0 } else { 32 }) / 2)
+                .max(16)
+        } else if d == Sync || self.h < 720 {
             18
         } else if matches!(d, Group(_)) {
             ((self.h - 549) / 2).max(16)
@@ -177,7 +182,11 @@ impl Scene {
                             if n == 0 {
                                 t("keep").into()
                             } else {
-                                a.port(i, n)
+                                if a.ports(i).contains(&n) {
+                                    a.describe(i, n, false)
+                                } else {
+                                    format!("{} · {}", a.standard(n), t("unavailable"))
+                                }
                             },
                             "",
                             Drop,
@@ -185,18 +194,59 @@ impl Scene {
                         );
                         y += 48;
                     }
+                    if let Profile(i) = d {
+                        for (j, (id, _)) in a.offline_assignments(i).into_iter().enumerate() {
+                            if a.field(1000 + j) == "1" {
+                                continue;
+                            }
+                            let title = a
+                                .cfg
+                                .devices
+                                .get(&id)
+                                .map(|d| d.name.as_str())
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or_else(|| t("monitor"));
+                            self.hint(
+                                (left, y, fw - 120, 36),
+                                format!("{} · {}", title, t("offline")),
+                            );
+                            self.button(
+                                (r - 115, y, 115, 36),
+                                t("remove"),
+                                "",
+                                Flat,
+                                Act::ForgetInput(j),
+                            );
+                            y += 48;
+                        }
+                    }
                     self.text((left, y + 5, fw, 24), t("key"));
                     self.glyph((left, y + 33, 20, 38), "keyboard", self.colors.ink);
                     self.entry((left + 28, y + 33, fw - 28, 38), a, 100, t("key"));
-                    self.button(
-                        (left, y + 74, 178, 28),
-                        t("reset"),
-                        "x",
-                        Flat,
-                        Act::ClearShortcut,
+                    self.nodes.last_mut().unwrap().cue = t("press").into();
+                    if !a.field(100).is_empty() {
+                        self.button(
+                            (left, y + 74, 178, 28),
+                            t("reset"),
+                            "x",
+                            Flat,
+                            Act::ClearShortcut,
+                        );
+                        y += 32;
+                    }
+                    let hh = if paint::label_width(t("hotkeyHelp"), 12, 400) > fw {
+                        40
+                    } else {
+                        25
+                    };
+                    self.words(
+                        (left, y + 77, fw, hh),
+                        t("hotkeyHelp"),
+                        12,
+                        400,
+                        self.colors.muted,
                     );
-                    self.hint((left, y + 107, fw, 44), t("hotkeyHelp"));
-                    y += 150;
+                    y += 81 + hh;
                     self.button(
                         (left, y, fw, 35),
                         t("trayFavorite"),

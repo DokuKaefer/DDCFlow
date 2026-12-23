@@ -1,6 +1,42 @@
 use super::*;
 use view::*;
 type Box2 = Rect;
+// Match the unscaled Segoe UI text used by the layout at 96 DPI.
+pub fn label_width(text: &str, size: i32, weight: i32) -> i32 {
+    let utf = wide(text);
+    let mut bounds = SIZE::default();
+    // SAFETY: the memory DC is private, with its previous font restored before deletion.
+    unsafe {
+        let dc = CreateCompatibleDC(null_mut());
+        let semi = (500..650).contains(&weight);
+        let font = CreateFontW(
+            -size,
+            0,
+            0,
+            0,
+            if semi { 400 } else { weight },
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET as u32,
+            0,
+            0,
+            CLEARTYPE_QUALITY as u32,
+            0,
+            if semi {
+                w!("Segoe UI Semibold")
+            } else {
+                w!("Segoe UI")
+            },
+        );
+        let prev = SelectObject(dc, font);
+        GetTextExtentPoint32W(dc, utf.as_ptr(), (utf.len() - 1) as i32, &mut bounds);
+        SelectObject(dc, prev);
+        DeleteObject(font);
+        DeleteDC(dc);
+    }
+    bounds.cx
+}
 fn dimensions(hwnd: HWND) -> (i32, i32, i32) {
     unsafe {
         let mut r = RECT::default();
@@ -119,7 +155,7 @@ impl Canvas {
                 DT_NOPREFIX
                     | DT_END_ELLIPSIS
                     | align
-                    | if h >= 42 && s.chars().count() as i32 * size / 2 > w {
+                    | if h >= 34 && (s.contains('\n') || s.chars().count() as i32 * size / 2 > w) {
                         DT_WORDBREAK
                     } else {
                         DT_VCENTER | DT_SINGLELINE
@@ -194,7 +230,18 @@ impl Canvas {
             let mode = SetStretchBltMode(dc, HALFTONE);
             StretchBlt(dc, 0, 0, w, h, small, 0, 0, sw, sh, SRCCOPY);
             SetStretchBltMode(dc, mode);
-            PatBlt(small, 0, 0, sw, sh, BLACKNESS);
+            let shade = CreateSolidBrush(bgr(if s.colors.dark { 0x15181d } else { 0x000000 }));
+            FillRect(
+                small,
+                &RECT {
+                    left: 0,
+                    top: 0,
+                    right: sw,
+                    bottom: sh,
+                },
+                shade,
+            );
+            DeleteObject(shade);
             GdiAlphaBlend(
                 dc,
                 0,
@@ -209,7 +256,7 @@ impl Canvas {
                 BLENDFUNCTION {
                     BlendOp: 0,
                     BlendFlags: 0,
-                    SourceConstantAlpha: if s.colors.dark { 113 } else { 70 },
+                    SourceConstantAlpha: if s.colors.dark { 65 } else { 70 },
                     AlphaFormat: 0,
                 },
             );
@@ -455,14 +502,18 @@ impl Canvas {
                 self.glyph((0, 0, 20, h), n.icon, 15, c.key);
                 self.text((24, 0, w - 25, h), &n.value, 12, c.key, 600, DT_LEFT);
             }
-            History => {
+            History(active) => {
+                if active || hover {
+                    self.fill(full, 8, if active { c.soft } else { c.panel });
+                }
+                let ink = if active { c.key } else { c.muted };
                 let mut lines = n.value.lines();
-                self.glyph((7, 0, 22, h), n.icon, 16, c.muted);
+                self.glyph((7, 0, 22, h), n.icon, 16, ink);
                 self.text(
                     (36, 3, w - 47, 21),
                     lines.next().unwrap_or(""),
                     13,
-                    c.ink,
+                    if active { c.key } else { c.ink },
                     550,
                     DT_LEFT,
                 );
@@ -470,11 +521,11 @@ impl Canvas {
                     (36, 22, w - 40, 19),
                     lines.next().unwrap_or(""),
                     12,
-                    c.muted,
+                    ink,
                     400,
                     DT_LEFT,
                 );
-                self.glyph((w - 23, 0, 21, h), "chevron-right", 11, c.muted);
+                self.glyph((w - 23, 0, 21, h), "chevron-right", 11, ink);
             }
             Nav(active) => {
                 let fg = if active { c.key } else { c.muted };
@@ -541,6 +592,10 @@ impl Canvas {
                     if open {
                         self.frame(full, 8, c.key);
                     }
+                } else if n.icon == "arrow-up-right" && matches!(n.action, Act::Nav(Page::Profiles))
+                {
+                    self.text((0, 0, w - 20, h), &n.value, 12, fg, 600, DT_RIGHT);
+                    self.glyph((w - 19, 0, 15, h), n.icon, 13, fg);
                 } else if matches!(n.action, Act::Shortcut(_)) {
                     self.glyph((5, 0, 17, h), n.icon, 14, fg);
                     self.text((28, 0, w - 32, h), &n.value, 13, fg, 550, DT_LEFT);
@@ -628,6 +683,10 @@ fn render_into(hwnd: HWND, id: usize, target: HDC) {
 }
 
 pub fn icon(instance: HINSTANCE) -> HICON {
+    let resource = unsafe { LoadIconW(instance, std::ptr::without_provenance(1)) };
+    if !resource.is_null() {
+        return resource;
+    }
     let mut image = [0u32; 32 * 32];
     for y in 0..32i32 {
         for x in 0..32i32 {
@@ -752,9 +811,13 @@ fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
                     };
                     control.text(
                         (0, 0, px(w, dpi), px(n.rect.3, dpi)),
-                        &text,
+                        if text.is_empty() { &n.cue } else { &text },
                         px(14, dpi),
-                        scene.colors.ink,
+                        if text.is_empty() {
+                            scene.colors.muted
+                        } else {
+                            scene.colors.ink
+                        },
                         400,
                         DT_LEFT,
                     );
@@ -767,7 +830,19 @@ fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
             SetViewportOrgEx(dc, x, y, null_mut());
             let control = Canvas { dc, w, h, dpi: 96 };
             if n.style == Style::Edit {
-                control.text((0, 0, w, h), &n.value, 14, scene.colors.ink, 400, DT_LEFT);
+                let empty = n.value.is_empty();
+                control.text(
+                    (0, 0, w, h),
+                    if empty { &n.cue } else { &n.value },
+                    14,
+                    if empty {
+                        scene.colors.muted
+                    } else {
+                        scene.colors.ink
+                    },
+                    400,
+                    DT_LEFT,
+                );
             } else {
                 control.draw(n, scene.colors, null_mut(), usize::MAX);
             }

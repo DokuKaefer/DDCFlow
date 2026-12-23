@@ -51,6 +51,8 @@ use windows_sys::{
     },
     core::w,
 };
+const SHOWN: u32 = WM_APP + 16;
+const PROBE: u32 = WM_APP + 15;
 const FILTER: u32 = WM_APP + 14;
 const REPLY: u32 = WM_APP + 1;
 const ICON: u32 = WM_APP + 2;
@@ -124,7 +126,7 @@ fn sync(a: &mut App) {
         let nodes = scene.nodes.clone();
         let old = CURRENT.replace(scene);
         if old.colors.dark as i32 != dark || old.nodes.is_empty() {
-            // Set only the caption and text. Windows keeps its active accent border.
+            frame_color(hwnd, GetActiveWindow() == hwnd);
             for (attr, value) in [
                 (20, dark as u32),
                 (35, paint::bgr(colors.side)),
@@ -212,7 +214,7 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
                 if ty != 1 {
                     SetWindowSubclass(h, Some(control), id, 0);
                 } else {
-                    SendMessageW(h, EM_SETLIMITTEXT, 256, 0);
+                    SetWindowSubclass(h, Some(input_control), id, 0);
                 }
                 if ty == 3 {
                     SendMessageW(h, TBM_SETRANGE, 0, 100 << 16);
@@ -220,13 +222,16 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
             }
             if ty == 1 {
                 SendMessageW(h, WM_SETFONT, font as usize, 0);
-                if n.action == Act::Field(0)
-                    && nodes.iter().any(|b| b.action == Act::ClearHistorySearch)
-                {
-                    SendMessageW(h, EM_SETCUEBANNER, 1, wide(&n.name).as_ptr() as isize);
-                } else {
-                    SendMessageW(h, EM_SETCUEBANNER, 0, w!("") as isize);
-                }
+                SendMessageW(
+                    h,
+                    EM_SETLIMITTEXT,
+                    if nodes.iter().any(|v| matches!(v.action, Act::SourceMore(_))) {
+                        64
+                    } else {
+                        256
+                    },
+                    0,
+                );
             }
             let text = if ty == 1 { &n.value } else { &n.name };
             if content(h) != *text {
@@ -316,6 +321,48 @@ fn navigate_tab(hwnd: HWND, back: bool) {
         SetFocus(child(hwnd, id));
     }
 }
+// Paint placeholders after the native edit control so the value remains empty
+// for selection, clipboard, accessibility and draft collection.
+unsafe extern "system" fn input_control(
+    hwnd: HWND,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+    id: usize,
+    _: usize,
+) -> isize {
+    unsafe {
+        let result = DefSubclassProc(hwnd, msg, wp, lp);
+        if msg == WM_PAINT
+            && GetWindowTextLengthW(hwnd) == 0
+            && GetFocus() != hwnd
+            && let Some(n) = node(id)
+            && !n.cue.is_empty()
+        {
+            let dc = GetDC(hwnd);
+            if !dc.is_null() {
+                let old = SaveDC(dc);
+                let mut r = RECT::default();
+                GetClientRect(hwnd, &mut r);
+                SelectObject(dc, FONT.get().0);
+                SetBkMode(dc, TRANSPARENT as i32);
+                SetTextColor(dc, paint::bgr(CURRENT.with_borrow(|s| s.colors.muted)));
+                DrawTextW(
+                    dc,
+                    wide(&n.cue).as_ptr(),
+                    -1,
+                    &mut r,
+                    DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX,
+                );
+                RestoreDC(dc, old);
+                ReleaseDC(hwnd, dc);
+            }
+        } else if matches!(msg, WM_KILLFOCUS | WM_SETFOCUS) {
+            InvalidateRect(hwnd, null(), 1);
+        }
+        result
+    }
+}
 unsafe extern "system" fn control(
     hwnd: HWND,
     msg: u32,
@@ -380,9 +427,55 @@ unsafe extern "system" fn control(
         DefSubclassProc(hwnd, msg, wp, lp)
     }
 }
+// DWM draws the native one-pixel frame independently of the caption.
+// Restore the system's inactive color on focus loss.
+fn frame_color(hwnd: HWND, active: bool) -> bool {
+    let value = if active {
+        paint::bgr(0x0078d7)
+    } else {
+        0xffffffff
+    };
+    unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            windows_sys::Win32::Graphics::Dwm::DWMWA_BORDER_COLOR as u32,
+            (&value as *const u32).cast(),
+            size_of::<u32>() as u32,
+        ) >= 0
+    }
+}
+
 unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
+            WM_SHOWWINDOW if wp != 0 => {
+                PostMessageW(hwnd, SHOWN, 0, 0);
+                return DefWindowProcW(hwnd, msg, wp, lp);
+            }
+            SHOWN => event(|a| {
+                a.acknowledge_update();
+                Ok(true)
+            }),
+            WM_DISPLAYCHANGE | PROBE => {
+                APP.with_borrow_mut(|app| {
+                    if let Some(a) = app {
+                        a.probe_layout = true;
+                    }
+                });
+                return 0;
+            }
+            WM_ACTIVATE => {
+                if wp & 0xffff != WA_INACTIVE as usize {
+                    PostMessageW(hwnd, PROBE, 0, 0);
+                }
+                let result = DefWindowProcW(hwnd, msg, wp, lp);
+                frame_color(hwnd, wp & 0xffff != WA_INACTIVE as usize);
+                return result;
+            }
+            WM_DWMCOMPOSITIONCHANGED | WM_THEMECHANGED => {
+                frame_color(hwnd, GetActiveWindow() == hwnd);
+                return DefWindowProcW(hwnd, msg, wp, lp);
+            }
             WM_PAINT => {
                 paint::render(hwnd, 0);
                 return 0;
@@ -402,13 +495,22 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             }
             WM_COMMAND if lp != 0 && wp >> 16 == EN_CHANGE as usize => {
                 if APP.with_borrow(|a| {
-                    a.as_ref()
-                        .is_some_and(|a| a.page == Page::News && a.dialog.is_none())
+                    a.as_ref().is_some_and(|a| {
+                        matches!(a.page, Page::News | Page::Inputs) && a.dialog.is_none()
+                            || matches!(a.dialog, Some(Dialog::Profile(_)))
+                    })
                 }) {
                     PostMessageW(hwnd, FILTER, 0, 0);
                 }
             }
             FILTER => event(|a| {
+                if matches!(a.dialog, Some(Dialog::Profile(_))) {
+                    return Ok(true);
+                }
+                if a.page == Page::Inputs && a.dialog.is_none() {
+                    a.source_changed();
+                    return Ok(true);
+                }
                 if a.page != Page::News || a.dialog.is_some() {
                     return Ok(false);
                 }

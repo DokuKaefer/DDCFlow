@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.1.exe --profile "Laptop" o DDCFlow-Rust-0.3.1.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.2.exe --profile "Laptop" o DDCFlow-Rust-0.3.2.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -440,7 +440,7 @@ startDate	Desde
 startHint	Se inicia en la bandeja del sistema.
 storage	Almacenamiento
 storageBackedUp	Ubicación cambiada. Se han guardado copias de los archivos anteriores en la nueva carpeta.
-storageBackup	Antes de sustituir los archivos de destino, DDCFlow los guardará en una subcarpeta backup-…
+storageBackup	Antes de sustituir los archivos de destino, DDCFlow los guarda en «backups».
 storageChanged	La ubicación ha cambiado fuera de DDCFlow. Reinicia la aplicación.
 storageConflict	El destino ya contiene ajustes. Cárgalos o transfiere los ajustes y perfiles actuales. Los archivos originales se conservarán.
 storageDestination	Nueva ubicación
@@ -795,3 +795,13 @@ newsLayouts	Los accesos directos aparecen debajo de las entradas del perfil. Omi
 newsMigration	Importa perfiles de DDCFlow, favoritos, grupos y ajustes. El archivo de origen se conserva.
 openBackups	Abrir copias
 responseCount	{valid} de {total} respuestas
+loginConflict	Otra copia se inicia con Windows. Desactiva primero el inicio en esa copia.
+newsInstaller	Instalación y marco de ventana
+newsFrame	En Windows 11, la ventana activa tiene un borde azul fino. La barra de título sigue el tema.
+newsAutorun	Al cambiar los ajustes se conserva el inicio automático de otras copias.
+newsSetup	El instalador añade DDCFlow a Inicio. El acceso directo y el inicio automático son opcionales.
+newsHotplug	Si cambia la disposición, DDCFlow vuelve a leer los monitores tras la edición y bloquea los controles.
+newsInputs	En Entradas puedes editar varias pantallas en paralelo y guardar o descartar cada tarjeta por separado.
+newsStore	Al cambiar de carpeta, carga los ajustes existentes o copia los actuales con una copia de seguridad.
+newsProfiles	Las flechas indican cada entrada. Puedes quitar del perfil las pantallas desconectadas una a una.
+newsPlugin	Stream Deck recupera el nombre del perfil al volver a mostrar la tecla.

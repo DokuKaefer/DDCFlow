@@ -95,24 +95,33 @@ def checked_zip(path, files, names):
         sys.exit(privacy.report(hits))
 
 
+NOTICES = ["LICENSE", "README.md", "CHANGELOG.md", "licenses/Dependencies.md",
+              "licenses/Lucide.txt", "licenses/Rust-MIT.txt", "licenses/windows-link-0.2.1-MIT.txt",
+              "licenses/windows-sys-0.61.2-MIT.txt"]
+
+
 def main():
     names = privacy.local_names()
     binary = OUT / (NAME + ".exe")
     exe = binary.read_bytes()
     if privacy.package(binary.name, exe, names):
         sys.exit("EXE gesperrt [maskiert]")
-    notice = ["LICENSE", "README.md", "CHANGELOG.md", "licenses/Dependencies.md",
-              "licenses/Lucide.txt", "licenses/Rust-MIT.txt", "licenses/windows-link-0.2.1-MIT.txt",
-              "licenses/windows-sys-0.61.2-MIT.txt"]
-    portable = {binary.name: exe, **{k: (ROOT / k).read_bytes() for k in notice}}
+    portable = {binary.name: exe, **{k: (ROOT / k).read_bytes() for k in NOTICES}}
     plugin = deck(exe)
-    for k in notice:
+    for k in NOTICES:
         if k not in ("README.md", "CHANGELOG.md"):
             plugin[UUID + ".sdPlugin/" + k] = portable[k]
     app_zip, deck_zip = OUT / (NAME + ".zip"), OUT / (NAME + "-StreamDeck.zip")
     checked_zip(app_zip, portable, names)
     checked_zip(deck_zip, plugin, names)
-    sums = "".join(f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (binary, app_zip, deck_zip))
+    artifacts = [binary, app_zip, deck_zip]
+    if sys.argv[1:] == ["--setup"]:
+        from installer import build_checked
+        artifacts.append(build_checked(names))
+        print("Setup and uninstaller verified.")
+    elif sys.argv[1:]:
+        sys.exit("Unknown package option")
+    sums = "".join(f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in artifacts)
     (OUT / (NAME + "-SHA256SUMS.txt")).write_text(sums, "ascii", newline="\n")
     print("EXE und zwei ZIP-Dateien abgeglichen. Lokale Paketprüfung bestanden.")
 

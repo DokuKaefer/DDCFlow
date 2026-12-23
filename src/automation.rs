@@ -128,6 +128,29 @@ impl App {
     pub fn finish_start(&mut self) {
         self.keys();
         self.update_api();
+        if unsafe { IsWindowVisible(self.hwnd) != 0 } {
+            self.acknowledge_update();
+        }
+        let args = std::mem::take(&mut self.start_args);
+        if let Err(k) = self.cli(&args) {
+            self.notify(k, true);
+        }
+        if self.run_login
+            && !self.cfg.login.is_empty()
+            && let Err(k) = self.activate(&self.cfg.login.clone())
+        {
+            self.notify(k, true);
+        }
+    }
+    pub fn acknowledge_update(&mut self) {
+        if self.offline()
+            || self.tester.is_some()
+            || self.store.sandbox
+            || self.dialog.is_some()
+            || self.nav_dirty
+        {
+            return;
+        }
         if self.cfg.show_changes
             && !self.cfg.last_version.is_empty()
             && self.cfg.last_version != env!("CARGO_PKG_VERSION")
@@ -139,16 +162,6 @@ impl App {
             if self.store.save(&self.cfg, self.real).is_err() {
                 self.notify("storageWriteError", true);
             }
-        }
-        let args = std::mem::take(&mut self.start_args);
-        if let Err(k) = self.cli(&args) {
-            self.notify(k, true);
-        }
-        if self.run_login
-            && !self.cfg.login.is_empty()
-            && let Err(k) = self.activate(&self.cfg.login.clone())
-        {
-            self.notify(k, true);
         }
     }
     pub fn keys(&mut self) {
@@ -356,12 +369,50 @@ impl App {
         self.store.save(&self.cfg, self.real)?;
         Ok(true)
     }
+    pub fn layout_idle(&self) -> bool {
+        self.jobs == 0
+            && self.monitor_mode.is_none()
+            && self.dialog.is_none()
+            && !self.nav_dirty
+            && !self.identifying
+            && !popup::editing()
+            && self
+                .pending
+                .is_none_or(|n| self.current().input == Some(n.into()))
+    }
+
+    fn check_layout(&mut self) -> Check<bool> {
+        if !self.real || self.store.sandbox || self.tester.is_some() || !self.layout_idle() {
+            return Ok(false);
+        }
+        let requested = std::mem::take(&mut self.probe_layout);
+        if self.layout_dirty || (requested && self.offline()) {
+            self.send(engine::Job::startup(&self.cfg))?;
+            self.layout_dirty = false;
+            self.refreshing = true;
+            return Ok(true);
+        }
+        if requested
+            || (self.tick.is_multiple_of(5)
+                && (unsafe { IsWindowVisible(self.hwnd) != 0 && IsIconic(self.hwnd) == 0 }
+                    || popup::visible()
+                    || self.cfg.devices.values().any(|d| d.symbols.contains(&true))))
+        {
+            self.worker
+                .send
+                .send(engine::Job::CheckLayout)
+                .map_err(|_| "platformError")?;
+        }
+        Ok(false)
+    }
+
     pub fn timer(&mut self) -> Check<bool> {
         self.tick = self.tick.wrapping_add(1);
         let mut changed = self.expire();
         if self.jobs > 0 {
             changed |= self.drain_replies();
         }
+        changed |= self.check_layout()?;
         if let Some(result) = self.api.result()
             && self.dialog == Some(Dialog::Api)
         {

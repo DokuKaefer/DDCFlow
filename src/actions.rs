@@ -164,10 +164,31 @@ impl App {
                 if self.locked_save {
                     return Err("storageFailed");
                 }
-                if self.confirm(self.t("portable"), self.t("storageTransfer")) {
-                    self.store.switch(&c, self.real)?;
+                if self.jobs != 0 {
+                    return Err("busyError");
+                }
+                let target = self.store.destination();
+                let can_load = target.file(self.real).is_file();
+                let conflict = can_load || target.file(!self.real).is_file();
+                if let Some(load) = self.storage_choice(target.dir(), conflict, can_load) {
+                    self.cfg = self.store.switch(&c, self.real, load)?;
                     self.languages = lang::Languages::load(&self.store, false).unwrap_or_default();
-                    self.notify("storageSaved", false);
+                    if load {
+                        self.unlocked = false;
+                        self.fading.clear();
+                        self.active_rules.clear();
+                        self.keys();
+                        self.update_api();
+                        self.merge_ports();
+                    }
+                    self.notify(
+                        if !load && conflict {
+                            "storageBackedUp"
+                        } else {
+                            "storageSaved"
+                        },
+                        false,
+                    );
                 }
                 return Ok(());
             }
@@ -201,7 +222,7 @@ impl App {
         if self.offline() && !matches!(act, Quit | Hide | Open | Mode | Refresh) {
             return Err("scanFailed");
         }
-        if self.monitor_mode.is_some() && !matches!(act, Quit | Hide | Open) {
+        if (self.monitor_mode.is_some() || self.refreshing) && !matches!(act, Quit | Hide | Open) {
             return Err("busyError");
         }
         if matches!(
@@ -216,7 +237,7 @@ impl App {
                 self.page = Page::Settings;
                 self.tab = 0;
                 self.reset();
-                self.scroll = 805;
+                self.scroll = 1645;
             }
             Nav(page) => {
                 self.page = page;
@@ -241,6 +262,7 @@ impl App {
                 }
                 self.reset();
                 self.send(Job::Scan(self.real))?;
+                self.layout_dirty = false;
             }
             Identify => {
                 if self.real {
@@ -315,6 +337,16 @@ impl App {
                     self.reset();
                 }
             }
+            ForgetInput(j) => {
+                let Some(Dialog::Profile(i)) = self.dialog else {
+                    return Err("invalidChange");
+                };
+                if j >= self.offline_assignments(i).len() {
+                    return Err("invalidChange");
+                }
+                self.put(1000 + j, 1);
+                self.nav_dirty = true;
+            }
             ClearShortcut => {
                 self.put(100, "");
                 self.nav_dirty = true;
@@ -348,9 +380,12 @@ impl App {
                     self.nav_dirty = true;
                 }
             }
-            AddPort => self.input_save(true)?,
-            RemovePort(n) => self.remove_port(n)?,
-            CommitInputs => self.input_save(false)?,
+            SourceMore(i)
+            | SourceSerial(i)
+            | SourceCancel(i)
+            | AddPort(i)
+            | RemovePort(i, _)
+            | CommitInputs(i) => self.source_action(i, act)?,
             Hide => {
                 if !tray::ready() {
                     return Err("trayError");
@@ -435,6 +470,7 @@ impl App {
                 let next = !self.real;
                 let c = self.store.load(next)?;
                 self.send(Job::Scan(next))?;
+                self.layout_dirty = false;
                 self.monitor_mode = Some((next, c));
                 self.fading.clear();
                 self.api.stop();
@@ -444,6 +480,9 @@ impl App {
                     return Err("unavailable");
                 }
                 if self.jobs != 0 {
+                    return Err("busyError");
+                }
+                if self.layout_dirty {
                     return Err("busyError");
                 }
                 if self.unlocked

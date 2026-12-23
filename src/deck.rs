@@ -181,6 +181,22 @@ pub fn run(args: &[String]) -> Option<()> {
         .enable_all()
         .build()
         .ok()?;
+    let simulated = args.first().is_some_and(|s| s == "--sandbox").then(|| {
+        let list = monitor_core::workspace::Config::demo()
+            .profiles
+            .into_iter()
+            .map(|p| json!({"id":p.id,"name":crate::lang::t("en",&p.id)}))
+            .collect::<Vec<_>>();
+        json!({"profiles":list})
+    });
+    let exchange = |r| {
+        if let Some(data) = &simulated {
+            return Some(crate::pipe::respond(r, data, &[], |_| true));
+        }
+        rt.block_on(api_client::exchange(PIPE, r))
+            .ok()
+            .filter(|v| v["ok"] == true)
+    };
     let mut presses = BTreeMap::new();
     while let Some(v) = ws.read() {
         if v["action"] != ACTION {
@@ -194,6 +210,17 @@ pub fn run(args: &[String]) -> Option<()> {
         };
         let profile = v["payload"]["settings"]["profile"].as_str().unwrap_or("");
         match v["event"].as_str() {
+            Some("willAppear" | "didReceiveSettings") if !profile.is_empty() => {
+                if let Some(available) = exchange(Request::Profiles {})
+                    && let Some(p) = available["profiles"]
+                        .as_array()
+                        .and_then(|list| list.iter().find(|p| p["id"] == profile))
+                    && let Some(name) = p["name"].as_str()
+                {
+                    let title = name.chars().take(32).collect::<String>();
+                    ws.post(command(key, "setTitle", json!({"title":title,"target":0})))?;
+                }
+            }
             Some("keyDown") if presses.len() < 128 => {
                 presses.insert(key.to_owned(), Instant::now());
             }
@@ -205,11 +232,7 @@ pub fn run(args: &[String]) -> Option<()> {
                     continue;
                 };
                 let held = start.elapsed() >= Duration::from_millis(750);
-                let messages = release(key, profile, held, |r| {
-                    rt.block_on(api_client::exchange(PIPE, r))
-                        .ok()
-                        .filter(|v| v["ok"] == true)
-                });
+                let messages = release(key, profile, held, exchange);
                 if let Some(list) = messages {
                     for message in list {
                         ws.post(message)?;

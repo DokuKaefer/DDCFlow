@@ -4,6 +4,11 @@
 
 ### Added
 
+* Das Setup für Windows x64 installiert DDCFlow Rust mit eigenem Startmenüeintrag. Du kannst einen Ordner wählen, eine Desktopverknüpfung und den Autostart einrichten, die Installation reparieren oder verschieben. Bei der Deinstallation bleiben deine Daten erhalten.
+* Unter **Eingänge** bearbeitest du die Monitore nebeneinander. Du kannst Änderungen je Karte speichern oder verwerfen und die Seriennummer auf Wunsch einblenden.
+* Nicht verbundene Monitore kannst du im Profil erkennen und ihre Zuordnung einzeln entfernen.
+* Beim Wechsel des Speicherorts kannst du eine vorhandene Konfiguration am Ziel laden oder die aktuellen Einstellungen mit vorheriger Sicherung übertragen.
+
 * Mit `--import-settings` übernimmst du vorhandene DDCFlow-Einstellungen, Profile, Favoriten und Monitorgruppen. Vorher sichert die Vorschau ihre eigenen Konfigurationsdateien. Die Quelle bleibt unverändert.
 * Über **Windows-Monitore** in der Seitenleiste kannst du direkt aus der Simulation zum Einlesen wechseln. **Nur lesen** bringt dich zur Betriebsart.
 * Während der Diagnose siehst du den Fortschritt und anschließend die Anzahl der Antworten. `--check-ddc` prüft deine Monitore ohne Änderungen.
@@ -24,6 +29,11 @@
 
 ### Changed
 
+* Das aktive Fenster hat unter Windows 11 einen dünnen blauen Rand und eine zum Farbschema passende Titelleiste. Die EXE zeigt im Explorer das App-Symbol und die Version.
+* Pfeile in Profilkarten verbinden Monitor und Eingang. Der Profileditor zeigt die Aktion zum Entfernen eines Kürzels nur bei einer Belegung.
+* In den Einstellungen findest du die Sicherung direkt unter der Speicherverwaltung. Die Schnellsteuerung und die Reiter der Automatisierung haben angepasste Abstände und Symbole.
+* Bei einer geänderten Monitoranordnung liest DDCFlow die Geräte nach Abschluss der Bearbeitung neu ein. Die Steuerung muss anschließend erneut freigegeben werden.
+
 * Auf Windows 11 passt sich die Titelleiste dem Farbschema an. Der schmale Windows-Rand bleibt erhalten.
 * Löschbestätigungen erscheinen im Editor. Mit **Zurück** bleiben deine Eingaben erhalten. Zugehörige Zeitpläne werden beim Löschen deaktiviert. Auch andere Rückfragen verwenden das Farbschema der App.
 * Profilkarten zeigen den Desktoplink direkt unter den Eingängen und das Tastenkürzel am Namen. Der nächste Termin lässt sich direkt in der Übersicht überspringen.
@@ -32,6 +42,11 @@
 * Auswahllisten, Menüsymbole und die Monitorübersicht folgen dem gewählten Farbschema. Die Listen unterstützen Tastatur und Mausrad.
 
 ### Fixed
+
+* Bei mehreren Bildschirmen wird zunächst der Windows-Hauptmonitor ausgewählt.
+* Autostart-Einträge einer anderen Programmkopie bleiben beim Ändern der Einstellungen erhalten.
+* Beim Start im Infobereich bleibt der Hinweis auf die neue Version bis zum Öffnen des Fensters erhalten.
+* Bereits belegte Stream-Deck-Tasten zeigen beim erneuten Einblenden wieder den Profilnamen, wenn die lokale API erreichbar ist.
 
 * Die Vorschau merkt sich deine Betriebsart. Im Windows-Modus erscheinen nach dem Neustart echte Geräte und Profile. Die Steuerung startet gesperrt. Schlägt die Abfrage fehl, kannst du sie erneut versuchen.
 * Bekannte Monitore starten schneller. DDCFlow fragt die aktuellen Werte beim Start und die vollständige Anschlussliste bei **Neu einlesen** ab.

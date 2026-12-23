@@ -3,7 +3,7 @@ use super::*;
 use view::{Colors, Style::*};
 thread_local! {
     static WINDOW:Cell<HWND>=const{Cell::new(null_mut())};
-    static ANSWER:Cell<Option<bool>>=const{Cell::new(None)};
+    static ANSWER:Cell<Option<usize>>=const{Cell::new(None)};
     pub static VIEW:RefCell<Scene>=RefCell::new(Scene::default());
 }
 pub fn is(h: HWND) -> bool {
@@ -48,8 +48,10 @@ pub fn scene(a: &App, title: &str, text: &str) -> Scene {
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
-            WM_CLOSE => ANSWER.set(Some(false)),
-            WM_COMMAND if (wp >> 16) == BN_CLICKED as usize && lp != 0 => ANSWER.set(Some(wp == 2)),
+            WM_CLOSE => ANSWER.set(Some(1)),
+            WM_COMMAND if (wp >> 16) == BN_CLICKED as usize && lp != 0 => {
+                ANSWER.set(Some(wp & 0xffff))
+            }
             WM_PAINT => paint::render(h, 0),
             WM_ERASEBKGND => return 1,
             _ => return DefWindowProcW(h, msg, wp, lp),
@@ -59,10 +61,59 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
 }
 impl App {
     pub fn confirm(&self, title: &str, text: &str) -> bool {
-        if self.hwnd.is_null() || !WINDOW.get().is_null() {
-            return false;
+        self.ask(title, scene(self, title, text)) == 2
+    }
+    pub fn storage_choice(
+        &self,
+        folder: &std::path::Path,
+        conflict: bool,
+        can_load: bool,
+    ) -> Option<bool> {
+        let title = self.t(if self.store.portable {
+            "switchUser"
+        } else {
+            "switchPortable"
+        });
+        let mut text = format!(
+            "{}\n{}\n\n{}",
+            self.t("storageDestination"),
+            folder.display(),
+            self.t(if conflict {
+                "storageConflict"
+            } else {
+                "storageTransfer"
+            })
+        );
+        if conflict {
+            text.push_str("\n\n");
+            text.push_str(self.t("storageBackup"));
         }
-        let s = scene(self, title, text);
+        let mut s = scene(self, title, &text);
+        s.nodes[0].rect.0 = 20;
+        s.nodes[0].rect.2 = 100;
+        s.nodes[1].rect = (285, s.h - 60, 185, 36);
+        s.nodes[1].value = self.t("takeCurrent").into();
+        s.nodes[1].name = self.t("takeCurrent").into();
+        if can_load {
+            s.button(
+                (128, s.h - 60, 149, 36),
+                self.t("useExisting"),
+                "",
+                Plain,
+                Act::Open,
+            );
+            s.nodes.swap(1, 2);
+        }
+        match (can_load, self.ask(title, s)) {
+            (true, 2) => Some(true),
+            (true, 3) | (false, 2) => Some(false),
+            _ => None,
+        }
+    }
+    fn ask(&self, title: &str, s: Scene) -> usize {
+        if self.hwnd.is_null() || !WINDOW.get().is_null() {
+            return 1;
+        }
         unsafe {
             let parent = self.hwnd;
             let instance = GetModuleHandleW(null());
@@ -85,7 +136,7 @@ impl App {
                 &mut monitor,
             ) == 0
             {
-                return false;
+                return 1;
             }
             let area = monitor.rcWork;
             if IsIconic(parent) != 0 || IsWindowVisible(parent) == 0 {
@@ -114,7 +165,7 @@ impl App {
                 null(),
             );
             if win.is_null() {
-                return false;
+                return 1;
             }
             let prev = GetFocus();
             WINDOW.set(win);
@@ -145,12 +196,21 @@ impl App {
                     match msg.wParam as u16 {
                         VK_ESCAPE => break,
                         VK_TAB | VK_LEFT | VK_RIGHT => {
-                            SetFocus(child(win, if GetFocus() == child(win, 1) { 2 } else { 1 }));
+                            let back = msg.wParam as u16 == VK_LEFT
+                                || (msg.wParam as u16 == VK_TAB
+                                    && GetKeyState(VK_SHIFT as i32) < 0);
+                            let delta = if back { nodes.len() - 1 } else { 1 };
+                            let pos = nodes
+                                .iter()
+                                .enumerate()
+                                .position(|(i, _)| GetFocus() == child(win, i + 1))
+                                .unwrap_or(0);
+                            SetFocus(child(win, (pos + delta) % nodes.len() + 1));
                             continue;
                         }
                         VK_RETURN => {
                             if msg.lParam & (1 << 30) == 0 {
-                                ANSWER.set(Some(GetFocus() == child(win, 2)))
+                                ANSWER.set(Some(GetDlgCtrlID(GetFocus()) as usize))
                             }
                             continue;
                         }
@@ -169,7 +229,7 @@ impl App {
                 SetActiveWindow(parent);
                 SetFocus(prev);
             }
-            ANSWER.take() == Some(true)
+            ANSWER.take().unwrap_or(1)
         }
     }
 }

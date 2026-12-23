@@ -10,6 +10,13 @@ thread_local! {
  static PIN:Cell<bool>=const{Cell::new(false)};
  pub static VIEW:RefCell<Scene>=RefCell::new(Scene::default());
 }
+pub fn visible() -> bool {
+    let h = WINDOW.get();
+    !h.is_null() && unsafe { IsWindowVisible(h) } != 0
+}
+pub fn editing() -> bool {
+    visible() && (EDITING.get() || CONFIRM.with_borrow(Option::is_some))
+}
 pub fn is(h: HWND) -> bool {
     !h.is_null() && h == WINDOW.get()
 }
@@ -152,7 +159,7 @@ pub fn scene(a: &App) -> Scene {
         } else {
             let step = if scheduled { 32 } else { 38 };
             for (i, key) in LEVELS.iter().enumerate() {
-                let y = top + if scheduled { 43 } else { 50 } + i as i32 * step;
+                let y = top + if scheduled { 43 } else { 49 } + i as i32 * step;
                 let v = engine::levels(a.current())[i];
                 s.glyph((14, y, 20, 32), ["sun", "contrast", "volume-2"][i], c.muted);
                 s.button((40, y, 85, 32), t(key), "", Static, Act::Name);
@@ -167,7 +174,7 @@ pub fn scene(a: &App) -> Scene {
                     DT_RIGHT,
                 ));
             }
-            let y = if scheduled { 236 } else { 229 };
+            let y = if scheduled { 236 } else { 227 };
             s.glyph((14, y, 20, 36), "cable", c.muted);
             s.words((40, y, 84, 36), t("trayInput"), 13, 400, c.ink);
             let input = a
@@ -182,7 +189,7 @@ pub fn scene(a: &App) -> Scene {
                 && a.pending.map(u32::from) != a.current().input
                 && !locked;
             s.nodes.last_mut().unwrap().name = t("switch").into();
-            s.line(16, 281, 398);
+            s.line(16, 278, 398);
             let all = a
                 .cfg
                 .profiles
@@ -202,12 +209,12 @@ pub fn scene(a: &App) -> Scene {
                     Act::Nav(Page::Profiles),
                 );
             } else {
-                s.glyph((14, 283, 20, 33), "star-filled", 0xffc561);
-                s.words((37, 283, 134, 33), t("favorites"), 13, 600, c.ink);
+                s.glyph((14, 281, 20, 33), "star-filled", 0xffc561);
+                s.words((37, 281, 134, 33), t("favorites"), 13, 600, c.ink);
                 s.button(
-                    (297, 284, 117, 31),
-                    format!("{} ↗", t("allProfiles")),
-                    "",
+                    (301, 282, 113, 31),
+                    t("allProfiles"),
+                    "arrow-up-right",
                     Flat,
                     Act::Nav(Page::Profiles),
                 );
@@ -225,7 +232,7 @@ pub fn scene(a: &App) -> Scene {
                 let width = 405 / fav.len() as i32;
                 for (j, (i, p)) in fav.iter().enumerate() {
                     s.button(
-                        (16 + width * j as i32, 319, width - 7, 34),
+                        (16 + width * j as i32, 317, width - 7, 34),
                         a.profile_name(p),
                         "layers",
                         Plain,

@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.1.exe --profile "Laptop" ou DDCFlow-Rust-0.3.1.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.2.exe --profile "Laptop" ou DDCFlow-Rust-0.3.2.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -440,7 +440,7 @@ startDate	Du
 startHint	Démarre dans la zone de notification.
 storage	Stockage
 storageBackedUp	Emplacement modifié. Les fichiers précédents ont été sauvegardés dans le nouveau dossier.
-storageBackup	DDCFlow sauvegardera les fichiers de destination dans un sous-dossier backup-… avant de les remplacer.
+storageBackup	DDCFlow sauvegarde les fichiers de destination dans « backups » avant de les remplacer.
 storageChanged	L’emplacement a changé en dehors de DDCFlow. Redémarrez l’application.
 storageConflict	La destination contient déjà des réglages. Chargez-les ou transférez vos réglages et profils actuels. Les fichiers sources resteront en place.
 storageDestination	Nouvel emplacement
@@ -795,3 +795,13 @@ newsLayouts	Les raccourcis du bureau figurent sous les entrées du profil. Ignor
 newsMigration	Importez vos profils DDCFlow, favoris, groupes et paramètres. Le fichier source reste intact.
 openBackups	Voir les sauvegardes
 responseCount	{valid} réponses sur {total}
+loginConflict	Une autre copie se lance à la connexion. Désactive d’abord ce réglage dans cette copie.
+newsInstaller	Installation et cadre de fenêtre
+newsFrame	Sous Windows 11, la fenêtre active a un fin contour bleu. La barre de titre suit le thème.
+newsAutorun	Les réglages préservent le démarrage automatique des autres copies.
+newsSetup	Le programme d’installation ajoute DDCFlow au menu Démarrer. Le raccourci et le démarrage automatique sont facultatifs.
+newsHotplug	Si la disposition change, DDCFlow relit les écrans après la modification et verrouille les commandes.
+newsInputs	Dans Entrées, modifie plusieurs écrans côte à côte et enregistre ou annule chaque carte séparément.
+newsStore	En changeant de dossier, charge les réglages existants ou transfère les réglages actuels avec sauvegarde.
+newsProfiles	Les flèches indiquent chaque entrée. Retire les écrans déconnectés un à un du profil.
+newsPlugin	Stream Deck réaffiche le nom du profil quand la touche réapparaît.

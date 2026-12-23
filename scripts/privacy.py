@@ -91,16 +91,22 @@ def inspect_bytes(data, names, binary=False):
 
 
 def check_exe(data, names):
-    hits = inspect_bytes(data, names, True)
+    return inspect_bytes(data, names, True) | pe_metadata(data)
+
+
+def pe_metadata(data, nsis=False):
+    hits = set()
+    machine = b"\x4c\x01" if nsis else b"\x64\x86"
+    directory = 96 if nsis else 112
     pe = struct.unpack_from("<I", data, 60)[0]
-    if data[:2] != b"MZ" or data[pe:pe+6] != b"PE\0\0\x64\x86":
+    if data[:2] != b"MZ" or data[pe:pe+6] != b"PE\0\0" + machine:
         return hits | {"format"}
     count = struct.unpack_from("<H", data, pe+6)[0]
     table = pe+24+struct.unpack_from("<H", data, pe+20)[0]
     if not count or table + count*40 > len(data):
         return hits | {"format"}
     sections = [data[i:i+8] for i in range(table, table+count*40, 40)]
-    if (any(data[pe+12:pe+20]) or any(data[pe+24+112+6*8:pe+24+112+7*8])
+    if (any(data[pe+12:pe+20]) or any(data[pe+24+directory+6*8:pe+24+directory+7*8])
             or b"RSDS" in data or b"NB10" in data or any(s.startswith((b".debug", b".zdebug")) for s in sections)):
         hits.add("debug")
     return hits
@@ -116,6 +122,9 @@ def package(name, data, names):
             for entry in archive.infolist():
                 if not entry.is_dir():
                     hits |= package(entry.filename, archive.read(entry), names)
+    elif suffix == ".exe" and name.endswith("-Setup-x64.exe"):
+        from installer import verify_setup
+        hits |= verify_setup(name, data, names)
     elif suffix == ".exe":
         hits |= check_exe(data, names)
         if b"NullsoftInst" in data or b"Inno Setup Setup Data" in data:

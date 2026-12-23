@@ -21,7 +21,11 @@ try {
     if ($LASTEXITCODE) { throw 'Rust-Tests fehlgeschlagen.' }
     cargo clippy --locked --release --all-targets -- -D warnings
     if ($LASTEXITCODE) { throw 'Clippy fehlgeschlagen.' }
-    cargo build --locked --release
+    $resources = Join-Path $target 'ddcflow-resources'
+    py -3 scripts/resources.py $resources
+    if ($LASTEXITCODE) { throw 'Windows-Ressourcen fehlgeschlagen.' }
+    $resource = Join-Path $resources 'app.o'
+    cargo rustc --locked --release --bin DDCFlow-Preview -- -C "link-arg=$resource"
     if ($LASTEXITCODE) { throw 'Build fehlgeschlagen.' }
     py -3 scripts/test_privacy.py
     if ($LASTEXITCODE) { throw 'Datenschutztests fehlgeschlagen.' }
@@ -29,8 +33,8 @@ try {
     py -3 scripts/privacy.py --package $exe
     if ($LASTEXITCODE) { throw 'EXE gesperrt.' }
     New-Item -ItemType Directory -Force -Path out | Out-Null
-    Copy-Item -LiteralPath $exe -Destination out/DDCFlow-Rust-0.3.1.exe
-    if ((Get-FileHash $exe).Hash -ne (Get-FileHash out/DDCFlow-Rust-0.3.1.exe).Hash) {
+    Copy-Item -LiteralPath $exe -Destination out/DDCFlow-Rust-0.3.2.exe
+    if ((Get-FileHash $exe).Hash -ne (Get-FileHash out/DDCFlow-Rust-0.3.2.exe).Hash) {
         throw 'Kopie stimmt nicht überein.'
     }
 } finally {

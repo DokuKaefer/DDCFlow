@@ -30,7 +30,7 @@ pub struct Monitor {
     pub blocked: bool,
 }
 
-fn respond(
+pub(crate) fn respond(
     req: Request,
     config: &Value,
     monitors: &[Monitor],

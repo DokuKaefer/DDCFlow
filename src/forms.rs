@@ -30,6 +30,19 @@ impl App {
             })
             .collect()
     }
+    pub fn offline_assignments(&self, i: usize) -> Vec<(String, u8)> {
+        let Some(profile) = self.cfg.profiles.get(i) else {
+            return Vec::new();
+        };
+        profile
+            .inputs
+            .iter()
+            .filter_map(|(id, port)| {
+                let n = (*port)?;
+                (!self.panels.iter().any(|m| &m.id == id && !m.blocked)).then(|| (id.clone(), n))
+            })
+            .collect()
+    }
     pub fn edit(&mut self, d: Dialog) {
         self.dialog = Some(d);
         self.delete_pending = false;
@@ -191,6 +204,11 @@ impl App {
                     }
                     let v = f(j + 1).parse::<u8>().ok().filter(|n| *n != 0);
                     p.inputs.insert(m.id.clone(), v);
+                }
+                for (j, (id, _)) in self.offline_assignments(i).iter().enumerate() {
+                    if self.field(1000 + j) == "1" {
+                        p.inputs.remove(id);
+                    }
                 }
                 if i == cfg.profiles.len() {
                     cfg.profiles.push(p)
@@ -473,74 +491,165 @@ impl App {
             }
         }
     }
-    pub fn removable(&self, n: u8) -> bool {
-        let d = self.current();
-        self.cfg
-            .devices
-            .get(&d.id)
-            .is_some_and(|p| p.extra.contains(&n))
-            && !d.ports.contains(&n)
-            && d.input != Some(n as u32)
-            && !self
+    pub fn reset_source(&mut self, i: usize) {
+        let start = i * SOURCE_FIELDS;
+        self.fields.retain(|k, _| *k / SOURCE_FIELDS != i);
+        self.put(start, self.name(i));
+        for n in self.ports(i) {
+            let text = self
                 .cfg
-                .profiles
-                .iter()
-                .any(|p| p.inputs.get(&d.id) == Some(&Some(n)))
+                .devices
+                .get(&self.panels[i].id)
+                .and_then(|d| d.labels.get(&n))
+                .cloned()
+                .unwrap_or_default();
+            self.put(start + 1 + n as usize, text);
+        }
     }
-    pub fn remove_port(&mut self, n: u8) -> Check<()> {
-        if !self.removable(n) {
-            return Err("invalidChange");
-        }
-        let mut cfg = self.cfg.clone();
-        let d = cfg
-            .devices
-            .get_mut(&self.current().id)
-            .ok_or("monitorMissing")?;
-        d.ports.retain(|v| *v != n);
-        d.extra.retain(|v| *v != n);
-        d.labels.remove(&n);
-        self.persist(cfg)?;
-        self.fields.remove(&(n as usize + 1));
-        if self.pending == Some(n) {
-            self.pending = self.current().input.and_then(|v| u8::try_from(v).ok());
-        }
-        Ok(())
+    pub fn draft_ports(&self, i: usize) -> Vec<u8> {
+        let start = i * SOURCE_FIELDS + 1;
+        self.fields
+            .range((start + 1)..=(start + 255))
+            .map(|(k, _)| (k - start) as u8)
+            .collect()
     }
-    pub fn input_save(&mut self, add: bool) -> Check<()> {
-        let mut cfg = self.cfg.clone();
-        let j = self.selected;
-        let d = cfg.devices.entry(self.current().id.clone()).or_default();
-        let name = self.field(0).trim();
-        if name.is_empty() {
-            return Err("required");
-        }
-        if self
-            .order()
-            .iter()
-            .any(|&i| i != j && self.name(i).eq_ignore_ascii_case(name))
+    pub fn source_dirty(&self, i: usize) -> bool {
+        let start = i * SOURCE_FIELDS;
+        let display = &self.panels[i];
+        let saved = self.cfg.devices.get(&display.id);
+        self.field(start) != self.name(i)
+            || self.draft_ports(i) != self.ports(i)
+            || self.draft_ports(i).into_iter().any(|n| {
+                let label = saved
+                    .and_then(|d| d.labels.get(&n))
+                    .map(String::as_str)
+                    .unwrap_or("");
+                self.field(start + 1 + n as usize) != label
+            })
+    }
+    pub fn source_changed(&mut self) {
+        self.nav_dirty = (0..self.panels.len()).any(|i| {
+            self.source_dirty(i) || !self.field(i * SOURCE_FIELDS + SOURCE_CODE).is_empty()
+        });
+    }
+    pub fn removable(&self, i: usize, n: u8) -> bool {
+        let d = &self.panels[i];
+        !d.ports.contains(&n)
+            && d.input != Some(n as u32)
+            && (!self.ports(i).contains(&n)
+                || self
+                    .cfg
+                    .devices
+                    .get(&d.id)
+                    .is_some_and(|p| p.extra.contains(&n)))
+    }
+    pub fn source_action(&mut self, i: usize, act: Act) -> Check<()> {
+        if self.page != Page::Inputs
+            || self.dialog.is_some()
+            || self.panels.get(i).is_none_or(|d| d.blocked)
         {
-            return Err("duplicateMonitor");
+            return Err("monitorMissing");
         }
-        if name != self.name(j) {
-            d.name = name.into();
-        }
-        for n in self.ports(j) {
-            let text = self.field(n as usize + 1).trim();
-            if text.is_empty() || text == self.standard(n) {
-                d.labels.remove(&n);
-            } else {
-                d.labels.insert(n, text.into());
+        let start = i * SOURCE_FIELDS;
+        let id = self.panels[i].id.clone();
+        let key = |n: u8| start + 1 + n as usize;
+        match act {
+            Act::SourceMore(_) | Act::SourceSerial(_) => {
+                let field = start
+                    + if matches!(act, Act::SourceMore(_)) {
+                        SOURCE_OPEN
+                    } else {
+                        SOURCE_SHOWN
+                    };
+                self.put(field, usize::from(self.field(field) != "1"));
             }
+            Act::SourceCancel(_) => self.reset_source(i),
+            Act::AddPort(_) => {
+                let n = commands::code(self.field(start + SOURCE_CODE))
+                    .filter(|&n| n > 0 && !self.fields.contains_key(&key(n)))
+                    .ok_or("invalidCode")?;
+                self.put(key(n), "");
+                self.put(start + SOURCE_CODE, "");
+            }
+            Act::RemovePort(_, n) => {
+                if !self.removable(i, n) {
+                    return Err("invalidChange");
+                }
+                if self
+                    .cfg
+                    .profiles
+                    .iter()
+                    .any(|p| p.inputs.get(&id) == Some(&Some(n)))
+                {
+                    return Err("inUse");
+                }
+                self.fields.remove(&key(n));
+            }
+            Act::CommitInputs(_) => {
+                if !self.field(start + SOURCE_CODE).trim().is_empty() {
+                    return Err("invalidCode");
+                }
+                let mut cfg = self.cfg.clone();
+                let name = self.field(start).trim();
+                if name.is_empty() {
+                    return Err("required");
+                }
+                let folded = name.to_lowercase();
+                if self
+                    .order()
+                    .into_iter()
+                    .any(|j| j != i && self.name(j).to_lowercase() == folded)
+                    || cfg
+                        .devices
+                        .iter()
+                        .any(|(k, d)| *k != id && d.name.to_lowercase() == folded)
+                {
+                    return Err("duplicateMonitor");
+                }
+                let d = cfg.devices.entry(id.clone()).or_default();
+                if name != self.name(i) {
+                    d.name = name.into();
+                }
+                let ports = self.draft_ports(i);
+                for n in self.ports(i) {
+                    if !ports.contains(&n) {
+                        if !self.removable(i, n)
+                            || cfg
+                                .profiles
+                                .iter()
+                                .any(|p| p.inputs.get(&id) == Some(&Some(n)))
+                        {
+                            return Err("inUse");
+                        }
+                        d.ports.retain(|k| *k != n);
+                        d.extra.retain(|k| *k != n);
+                        d.labels.remove(&n);
+                    }
+                }
+                for n in ports {
+                    if !d.ports.contains(&n) {
+                        d.ports.push(n);
+                        if !self.panels[i].ports.contains(&n) && !d.extra.contains(&n) {
+                            d.extra.push(n);
+                        }
+                    }
+                    let text = self.field(key(n)).trim();
+                    if text.is_empty() {
+                        d.labels.remove(&n);
+                    } else {
+                        d.labels.insert(n, text.into());
+                    }
+                }
+                self.persist(cfg)?;
+                if self.selected == i && self.pending.is_some_and(|n| !self.ports(i).contains(&n)) {
+                    self.pending = self.current().input.and_then(|v| u8::try_from(v).ok());
+                }
+                self.reset_source(i);
+                self.put(start + SOURCE_SAVED, "1");
+            }
+            _ => return Err("invalidChange"),
         }
-        if add {
-            let n = commands::code(self.field(300))
-                .filter(|n| *n > 0 && !d.ports.contains(n))
-                .ok_or("invalidCode")?;
-            d.ports.push(n);
-            d.extra.push(n);
-        }
-        self.persist(cfg)?;
-        self.reset();
+        self.source_changed();
         Ok(())
     }
     pub fn import_file(&mut self, xml: bool) -> Check<()> {

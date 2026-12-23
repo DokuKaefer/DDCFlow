@@ -5,6 +5,14 @@ use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, Instant};
 use workspace::Profile;
 
+// Each input card has its own field range. Only the draft fields are edited
+// until the user saves that card.
+pub const SOURCE_FIELDS: usize = 512;
+pub const SOURCE_CODE: usize = 300;
+pub const SOURCE_OPEN: usize = 301;
+pub const SOURCE_SHOWN: usize = 302;
+pub const SOURCE_SAVED: usize = 303;
+
 pub const POSITION: [&str; 9] = [
     "topLeft",
     "top",
@@ -69,6 +77,9 @@ pub struct App {
     pub pending: Option<u8>,
     pub real: bool,
     pub unlocked: bool,
+    pub probe_layout: bool,
+    pub layout_dirty: bool,
+    pub refreshing: bool,
     pub single: bool,
     pub identifying: bool,
     pub autostart: bool,
@@ -138,6 +149,9 @@ impl App {
             pending: (!real).then_some(15),
             real,
             unlocked: false,
+            probe_layout: false,
+            layout_dirty: false,
+            refreshing: false,
             single: false,
             identifying: false,
             autostart: !sandbox && store::registered(),
@@ -517,9 +531,8 @@ impl App {
         self.preview = Default::default();
         self.pending_config = None;
         if self.page == Page::Inputs {
-            self.put(0, self.name(self.selected));
-            for n in self.ports(self.selected) {
-                self.put(n as usize + 1, self.port(self.selected, n));
+            for i in 0..self.panels.len() {
+                self.reset_source(i);
             }
         } else if self.page == Page::Controls {
             self.put(
@@ -546,7 +559,8 @@ impl App {
         self.notice_at = Instant::now();
     }
     pub fn can_write(&self) -> bool {
-        (!self.real || self.unlocked && !self.offline()) && self.monitor_mode.is_none()
+        (!self.real || self.unlocked && !self.offline() && !self.layout_dirty && !self.refreshing)
+            && self.monitor_mode.is_none()
     }
     pub fn stop_batch(&self) {
         self.worker
@@ -659,7 +673,18 @@ impl App {
     pub fn receive(&mut self) {
         while let Ok(reply) = self.worker.receive.try_recv() {
             match reply {
+                Reply::LayoutChanged => {
+                    if self.real && self.monitor_mode.is_none() {
+                        self.layout_dirty = true;
+                        self.unlocked = false;
+                        self.fading.clear();
+                        self.keys();
+                        self.update_api();
+                    }
+                }
                 Reply::ScanFailed => {
+                    self.refreshing = false;
+                    self.layout_dirty = false;
                     self.monitor_mode = None;
                     self.start_args.clear();
                     self.unlocked = false;
@@ -701,11 +726,26 @@ impl App {
                     let id = self.current().id.clone();
                     let prev = self.current().input;
                     self.panels = list;
-                    self.selected = self.panels.iter().position(|m| m.id == id).unwrap_or(0);
+                    self.selected = self
+                        .panels
+                        .iter()
+                        .position(|m| m.id == id)
+                        .or_else(|| self.panels.iter().position(|m| m.x == 0 && m.y == 0))
+                        .unwrap_or(0);
                     if self.current().id != id || self.current().input != prev {
                         self.pending = self.current().input.and_then(|n| n.try_into().ok());
                     }
                     self.merge_ports();
+                    if self.refreshing {
+                        self.refreshing = false;
+                        self.info = Default::default();
+                        self.reveal = false;
+                        self.problems
+                            .retain(|(id, _, _)| self.panels.iter().any(|d| d.id == *id));
+                        if self.page == Page::Inputs {
+                            self.reset();
+                        }
+                    }
                 }
                 Reply::Progress(data, total) => {
                     self.info = data;

@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.1.exe --profile "Laptop" or DDCFlow-Rust-0.3.1.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.2.exe --profile "Laptop" or DDCFlow-Rust-0.3.2.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -440,7 +440,7 @@ startDate	From
 startHint	Starts in the system tray.
 storage	Storage
 storageBackedUp	Location changed. The previous destination files have been backed up in the new folder.
-storageBackup	Before replacing the destination files, DDCFlow will save them in a backup-… subfolder.
+storageBackup	Before replacing the destination files, DDCFlow saves them under “backups”.
 storageChanged	The storage location changed outside DDCFlow. Restart the app.
 storageConflict	The destination already contains settings. Load those settings or transfer your current settings and profiles. The source files will stay in place.
 storageDestination	New location
@@ -795,3 +795,13 @@ newsLayouts	Desktop links appear below profile inputs. Skip the next scheduled a
 newsMigration	Import your DDCFlow profiles, favorites, monitor groups and settings. The source file stays intact.
 openBackups	Open backups
 responseCount	{valid} of {total} responses
+loginConflict	Another copy uses startup. Turn it off in that copy first.
+newsInstaller	Setup and window frame
+newsFrame	On Windows 11 the active window has a thin blue border. The title bar follows the theme.
+newsAutorun	Changing settings preserves startup for other copies.
+newsSetup	Setup adds DDCFlow to the Start menu. Desktop shortcut and launch at login are optional.
+newsHotplug	When the display layout changes, DDCFlow refreshes the monitors after editing and locks controls.
+newsInputs	Edit multiple displays side by side under Inputs and save or discard changes separately.
+newsStore	When changing storage locations, load existing settings or transfer the current ones with a backup.
+newsProfiles	Arrows show the input per monitor. Remove disconnected displays individually from a profile.
+newsPlugin	Stream Deck restores the saved profile name when a key reappears.

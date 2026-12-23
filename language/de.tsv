@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.1.exe --profile "Notebook" und DDCFlow-Rust-0.3.1.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.2.exe --profile "Notebook" und DDCFlow-Rust-0.3.2.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -440,7 +440,7 @@ startDate	Von
 startHint	Startet im Infobereich der Taskleiste.
 storage	Speicherverwaltung
 storageBackedUp	Speicherort gewechselt. Die bisherigen Zieldateien sind im neuen Ordner gesichert.
-storageBackup	Wenn du die aktuellen Einstellungen übernimmst, sichert DDCFlow die bisherigen Zieldateien zuerst in einem Unterordner „backup-…“.
+storageBackup	Vor dem Ersetzen sichert DDCFlow die bisherigen Zieldateien unter „backups“.
 storageChanged	Der Speicherort wurde außerhalb von DDCFlow geändert. Starte die App neu.
 storageConflict	Am Ziel gibt es bereits Einstellungen. Du kannst diese laden oder deine aktuellen Einstellungen und Profile übernehmen. Die bisherigen Dateien bleiben im Quellordner.
 storageDestination	Neuer Speicherort
@@ -795,3 +795,13 @@ newsLayouts	Desktoplinks stehen unter den Profileingängen. Den nächsten Termin
 newsMigration	Du kannst vorhandene DDCFlow-Profile, Favoriten, Monitorgruppen und Einstellungen übernehmen. Die Quelldatei bleibt erhalten.
 openBackups	Sicherungen öffnen
 responseCount	{valid} von {total} Antworten
+loginConflict	Eine andere Programmkopie nutzt den Autostart. Deaktiviere ihn zuerst dort.
+newsInstaller	Setup und Fensterrahmen
+newsFrame	Bei aktivem Fenster bleibt in Windows 11 ein dünner blauer Rand um das Fenster. Die Titelleiste folgt dem Farbschema.
+newsAutorun	Der Autostart einer anderen Programmkopie bleibt beim Ändern der Einstellungen erhalten.
+newsSetup	Das Setup richtet DDCFlow im Startmenü ein. Desktopverknüpfung und Autostart sind optional.
+newsHotplug	Ändert sich die Monitoranordnung, liest DDCFlow die Geräte nach der Bearbeitung neu ein und sperrt die Steuerung.
+newsInputs	Unter „Eingänge“ kannst du mehrere Monitore nebeneinander bearbeiten und Änderungen pro Karte speichern oder verwerfen.
+newsStore	Beim Wechsel des Speicherorts kannst du vorhandene Einstellungen laden oder deine aktuellen mit Sicherung übernehmen.
+newsProfiles	Pfeile zeigen den Eingang je Monitor. Getrennte Monitore kannst du einzeln aus dem Profil entfernen.
+newsPlugin	Stream Deck zeigt beim erneuten Einblenden der Taste den Namen des gespeicherten Profils.

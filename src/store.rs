@@ -50,7 +50,7 @@ impl Store {
             &self.roaming
         }
     }
-    fn file(&self, real: bool) -> PathBuf {
+    pub fn file(&self, real: bool) -> PathBuf {
         self.dir().join(if real {
             "windows.json"
         } else {
@@ -165,33 +165,92 @@ impl Store {
         )
         .map_err(|_| "backupFailed")
     }
-    pub fn switch(&mut self, cfg: &Config, real: bool) -> Check<()> {
+    pub fn destination(&self) -> Self {
+        Self {
+            local: self.local.clone(),
+            roaming: self.roaming.clone(),
+            portable: !self.portable,
+            sandbox: self.sandbox,
+        }
+    }
+    pub fn switch(&mut self, cfg: &Config, real: bool, existing: bool) -> Check<Config> {
         if self.sandbox {
             return Err("unavailable");
         }
-        let other = self.load(!real)?;
-        self.portable = !self.portable;
+        let target = self.destination();
+        let marker = self.local.join(".portable");
+        if marker.try_exists().map_err(|_| "storageFailed")? != self.portable {
+            return Err("storageChanged");
+        }
+        let selected = if existing {
+            if !target.file(real).is_file() {
+                return Err("storageChanged");
+            }
+            target.load(real)?
+        } else {
+            cfg.clone()
+        };
+        let mut previous = Vec::new();
+        let backup = target
+            .dir()
+            .join("backups")
+            .join(format!("before-switch-{}", unique()));
+        let mut files = vec![];
+        if !existing {
+            files.extend([target.file(real), target.file(!real)]);
+        }
+        files.push(target.dir().join(".windows"));
+        for path in files {
+            let bytes = if path.try_exists().map_err(|_| "backupFailed")? {
+                let data = limited(&path, 8)?;
+                if !existing {
+                    let copy = backup.join(path.file_name().ok_or("backupFailed")?);
+                    write(&copy, &data, false).map_err(|_| "backupFailed")?;
+                    if limited(&copy, 8)? != data {
+                        return Err("backupFailed");
+                    }
+                }
+                Some(data)
+            } else {
+                None
+            };
+            previous.push((path, bytes));
+        }
+        let mut touched = 0;
         let result = (|| {
-            for mode in [real, !real] {
-                if self.file(mode).is_file() {
-                    self.backup(&self.load(mode)?)?;
+            if !existing {
+                let other = self.load(!real)?;
+                target.save(cfg, real)?;
+                touched += 1;
+                target.save(&other, !real)?;
+                touched += 1;
+                if target.load(real)? != *cfg || target.load(!real)? != other {
+                    return Err("storageFailed");
                 }
             }
-            self.save(cfg, real)?;
-            self.save(&other, !real)?;
-            self.choose(real)?;
-            let marker = self.local.join(".portable");
-            if self.portable {
+            target.choose(real)?;
+            touched += 1;
+            if target.portable {
                 write(&marker, b"1", false)
             } else {
-                fs::remove_file(marker)
+                fs::remove_file(&marker)
             }
             .map_err(|_| "storageFailed")
         })();
-        if result.is_err() {
-            self.portable = !self.portable;
+        if let Err(k) = result {
+            let mut failed = false;
+            for (file, bytes) in previous.into_iter().take(touched) {
+                let restored = match bytes {
+                    Some(original) => write(&file, &original, true),
+                    None if file.exists() => fs::remove_file(&file),
+                    None => Ok(()),
+                };
+                failed |= restored.is_err();
+            }
+            return Err(if failed { "storageRollback" } else { k });
         }
-        result
+        self.portable = target.portable;
+        Ok(selected)
     }
     pub fn open(&self, folder: &str) -> Check<()> {
         if self.sandbox {
@@ -245,34 +304,91 @@ pub fn pick(hwnd: HWND, xml: bool) -> Option<PathBuf> {
         &buf[..buf.iter().position(|v| *v == 0)?],
     )))
 }
-fn autorun() -> io::Result<winreg::RegKey> {
+fn autorun(write: bool) -> io::Result<winreg::RegKey> {
+    let extra = if write {
+        winreg::enums::KEY_SET_VALUE
+    } else {
+        0
+    };
     winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey_with_flags(
         r"Software\Microsoft\Windows\CurrentVersion\Run",
-        winreg::enums::KEY_READ | winreg::enums::KEY_SET_VALUE,
+        winreg::enums::KEY_READ | extra,
     )
 }
 const RUN: &str = "DDCFlow-RustPreview";
+fn login_command() -> io::Result<String> {
+    let exe = std::env::current_exe()?;
+    let path = exe.to_str().ok_or(io::ErrorKind::InvalidData)?;
+    Ok(format!("\"{path}\" --login"))
+}
+fn owns_run(value: &str, command: &str) -> bool {
+    value.eq_ignore_ascii_case(command)
+}
 pub fn registered() -> bool {
-    autorun()
-        .and_then(|k| k.get_value::<String, _>(RUN))
-        .is_ok()
+    login_command().is_ok_and(|cmd| {
+        autorun(false)
+            .and_then(|k| k.get_value::<String, _>(RUN))
+            .is_ok_and(|v| owns_run(&v, &cmd))
+    })
 }
 pub fn set_run(on: bool) -> Check<()> {
-    let reg = autorun().map_err(|_| "settingsError")?;
+    let reg = autorun(true).map_err(|_| "settingsError")?;
+    let command = login_command().map_err(|_| "settingsError")?;
+    let present = match reg.get_value::<String, _>(RUN) {
+        Ok(v) if owns_run(&v, &command) => true,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => false,
+        _ => return Err("loginConflict"),
+    };
+    if on == present {
+        return Ok(());
+    }
     if on {
-        reg.set_value(
-            RUN,
-            &format!(
-                "\"{}\" --login",
-                std::env::current_exe()
-                    .map_err(|_| "settingsError")?
-                    .display()
-            ),
-        )
+        reg.set_value(RUN, &command)
     } else {
         reg.delete_value(RUN)
     }
     .map_err(|_| "settingsError")
+}
+
+#[test]
+fn existing_destination_or_verified_backup_preserve_independent_data() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store {
+        local: tmp.path().join("local"),
+        roaming: tmp.path().join("roaming"),
+        portable: false,
+        sandbox: false,
+    };
+    let mut source = Config::demo();
+    source.theme = "light".into();
+    let mut other = source.clone();
+    other.theme = "dark".into();
+    store.save(&source, false).unwrap();
+    store.destination().save(&other, false).unwrap();
+    let initial = fs::read(store.file(false)).unwrap();
+    let saved = store.switch(&source, false, true).unwrap();
+    assert_eq!(saved, other);
+    assert!(store.portable);
+    assert_eq!(store.load(false).unwrap(), other);
+    assert_eq!(fs::read(store.destination().file(false)).unwrap(), initial);
+    assert_eq!(store.switch(&other, false, false).unwrap(), other);
+    assert!(!store.portable);
+    assert_eq!(store.load(false).unwrap(), other);
+    let backup = fs::read_dir(store.dir().join("backups"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert_eq!(fs::read(backup.join("simulator.json")).unwrap(), initial);
+}
+#[test]
+fn login_belongs_only_to_the_configured_executable() {
+    let expected = r#""Example Folder\DDCFlow-Rust.exe" --login"#;
+    assert!(owns_run(&expected.to_ascii_lowercase(), expected));
+    assert!(!owns_run(&expected.replace("Example", "Other"), expected));
+    assert!(!owns_run(&expected.replace(" --login", ""), expected));
+    assert!(!owns_run(&format!("{expected} --tray"), expected));
 }
 pub fn system_dark() -> bool {
     winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)

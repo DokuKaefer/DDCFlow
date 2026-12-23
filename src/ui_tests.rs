@@ -11,7 +11,7 @@ fn wait(a: &mut App) {
     }
 }
 fn check_page(a: &App) {
-    for (w, h) in [(904, 615), (1120, 756), (1550, 920)] {
+    for (w, h) in [(760, 598), (904, 615), (1120, 756), (1550, 920)] {
         let s = Scene::compose(a, w, h);
         assert!(s.nodes.len() >= 2);
         for n in &s.nodes {
@@ -130,6 +130,63 @@ fn sandbox_cannot_use_system_services() {
     assert_eq!(a.jobs, 0);
 }
 #[test]
+fn changed_layout_relocks_before_refresh_and_selects_the_primary_display() {
+    use engine::{Job, Reply};
+    let mut a = simulated();
+    // Replace both endpoints before exercising Windows-mode decisions.
+    let (out, requests) = std::sync::mpsc::channel();
+    let (responses, incoming) = std::sync::mpsc::channel();
+    a.worker.send = out;
+    a.worker.receive = incoming;
+    a.real = true;
+    a.unlocked = true;
+    a.store.sandbox = false;
+    a.cfg.api = false;
+    a.cfg.shortcuts = false;
+    a.nav_dirty = true;
+    responses.send(Reply::LayoutChanged).unwrap();
+    a.receive();
+    assert!(a.layout_dirty);
+    assert!(!a.unlocked && !a.can_write());
+    a.timer().unwrap();
+    assert!(requests.try_recv().is_err());
+    a.nav_dirty = false;
+    a.timer().unwrap();
+    assert!(matches!(requests.try_recv(), Ok(Job::Startup(_))));
+    assert!(a.refreshing);
+    let mut panels = engine::demo();
+    panels.remove(0);
+    panels[1].x = 0;
+    panels[1].y = 0;
+    responses.send(Reply::Panels(panels)).unwrap();
+    responses.send(Reply::Notice("")).unwrap();
+    a.receive();
+    assert_eq!(a.selected, 1);
+    assert_eq!(a.jobs, 0);
+    assert!(!a.can_write() && !a.refreshing);
+    assert!(requests.try_recv().is_err());
+}
+#[test]
+fn layout_updates_wait_for_edits_and_never_scan_from_the_sandbox() {
+    let mut a = simulated();
+    assert!(a.layout_idle());
+    a.nav_dirty = true;
+    assert!(!a.layout_idle());
+    a.nav_dirty = false;
+    a.pending = Some(17);
+    assert!(!a.layout_idle());
+    a.pending = None;
+    a.dialog = Some(Dialog::Group(0));
+    assert!(!a.layout_idle());
+    a.dialog = None;
+    a.real = true;
+    a.probe_layout = true;
+    a.layout_dirty = true;
+    a.timer().unwrap();
+    assert_eq!(a.jobs, 0);
+    assert!(!a.can_write());
+}
+#[test]
 fn read_only_rejects_all_control_routes() {
     let mut a = simulated();
     a.real = true;
@@ -140,15 +197,55 @@ fn read_only_rejects_all_control_routes() {
     assert_eq!(a.jobs, 0);
 }
 #[test]
+fn offline_profile_input_removal_is_explicit() {
+    let mut a = simulated();
+    a.cfg.profiles[0].inputs.insert("away".into(), Some(15));
+    a.action(Act::Edit(Dialog::Profile(0))).unwrap();
+    check_page(&a);
+    a.action(Act::ForgetInput(0)).unwrap();
+    assert!(a.cfg.profiles[0].inputs.contains_key("away"));
+    a.action(Act::Save).unwrap();
+    assert!(!a.cfg.profiles[0].inputs.contains_key("away"));
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn separate_source_drafts_and_cancel_are_local() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Inputs)).unwrap();
+    let expected = a.name(1);
+    a.put(0, "Studio");
+    a.put(SOURCE_FIELDS, "Studio 2");
+    a.action(Act::SourceMore(1)).unwrap();
+    a.put(SOURCE_FIELDS + SOURCE_CODE, "0x10");
+    a.action(Act::AddPort(1)).unwrap();
+    assert!(a.nav_dirty);
+    check_page(&a);
+    a.action(Act::CommitInputs(0)).unwrap();
+    assert!(a.nav_dirty);
+    assert_eq!(a.name(0), "Studio");
+    assert_eq!(a.name(1), expected);
+    assert!(a.draft_ports(1).contains(&16));
+    assert!(!a.ports(1).contains(&16));
+    a.put(SOURCE_FIELDS, "studio");
+    assert_eq!(a.action(Act::CommitInputs(1)), Err("duplicateMonitor"));
+    a.action(Act::SourceCancel(1)).unwrap();
+    assert!(!a.nav_dirty);
+    assert_eq!(a.field(SOURCE_FIELDS), expected);
+    assert!(!a.draft_ports(1).contains(&16));
+    assert_eq!(a.jobs, 0);
+}
+#[test]
 fn input_labels_survive_translation() {
     let mut a = simulated();
     a.action(Act::Nav(Page::Inputs)).unwrap();
     a.put(0, "Studio");
     a.put(16, "Laptop");
     a.put(300, "0x12");
-    assert!(a.input_save(true).is_err());
+    assert!(a.action(Act::AddPort(0)).is_err());
     a.put(300, "0x10");
-    a.input_save(true).unwrap();
+    a.action(Act::AddPort(0)).unwrap();
+    assert!(!a.ports(0).contains(&16));
+    a.action(Act::CommitInputs(0)).unwrap();
     a.cfg.lang = "es".into();
     assert_eq!(a.name(0), "Studio");
     assert_eq!(a.active(0), "Laptop");
@@ -251,13 +348,17 @@ fn manual_input_removal_preserves_hardware_and_used_ports() {
     let mut a = simulated();
     a.action(Act::Nav(Page::Inputs)).unwrap();
     a.put(300, "0x10");
-    a.input_save(true).unwrap();
-    assert!(!a.removable(15));
-    assert!(a.removable(16));
+    a.action(Act::AddPort(0)).unwrap();
+    assert!(!a.ports(0).contains(&16));
+    a.action(Act::CommitInputs(0)).unwrap();
+    assert!(!a.removable(0, 15));
+    assert!(a.removable(0, 16));
     a.cfg.profiles[0].inputs.insert("demo-1".into(), Some(16));
-    assert!(a.action(Act::RemovePort(16)).is_err());
+    assert!(a.action(Act::RemovePort(0, 16)).is_err());
     a.cfg.profiles[0].inputs.insert("demo-1".into(), Some(15));
-    a.action(Act::RemovePort(16)).unwrap();
+    a.action(Act::RemovePort(0, 16)).unwrap();
+    assert!(a.ports(0).contains(&16));
+    a.action(Act::CommitInputs(0)).unwrap();
     assert!(!a.ports(0).contains(&16));
     assert_eq!(a.jobs, 0);
 }
@@ -309,6 +410,19 @@ fn native_controls_and_messages_on_hidden_test_window() {
         let mut a = App::new(hwnd, true);
         sync(&mut a);
         APP.set(Some(a));
+        let mut thickness = 0u32;
+        if windows_sys::Win32::Graphics::Dwm::DwmGetWindowAttribute(
+            hwnd,
+            37,
+            (&mut thickness as *mut u32).cast(),
+            4,
+        ) >= 0
+        {
+            assert!(frame_color(hwnd, true));
+            assert!(frame_color(hwnd, false));
+        }
+        SendMessageW(hwnd, WM_DISPLAYCHANGE, 0, 0);
+        APP.with_borrow(|a| assert!(a.as_ref().unwrap().probe_layout));
         let id_for = |act| {
             CURRENT.with_borrow(|s| s.nodes.iter().position(|n| n.action == act).unwrap() + 1)
         };

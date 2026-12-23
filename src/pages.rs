@@ -6,14 +6,14 @@ impl Scene {
         let r = x + w;
         let t = |k: &str| a.t(k);
         self.button(
-            (r - 142, 26, 142, 36),
+            (r - 120, 26, 120, 36),
             t("addProfile"),
             "plus",
             Primary,
             Act::Edit(Dialog::Profile(a.cfg.profiles.len())),
         );
         self.button(
-            (r - 449, 26, 295, 36),
+            (r - 414, 26, 282, 36),
             t("importButton"),
             "file-input",
             Plain,
@@ -33,25 +33,38 @@ impl Scene {
         let mut y = 94 + intro_height;
         for (i, p) in a.cfg.profiles.iter().enumerate() {
             let name = a.profile_name(p);
-            let area = w - 275;
-            let mut rows = vec![String::new()];
-            for label in a.order().into_iter().filter_map(|j| {
-                let n = p.inputs.get(&a.panels[j].id).copied().flatten()?;
-                Some(format!("{} · {}", a.name(j), a.port(j, n)))
-            }) {
-                let row = rows.last_mut().unwrap();
-                if !row.is_empty()
-                    && ((row.chars().count() + label.chars().count() + 4) as i32 * 7) > area
-                {
-                    rows.push(label);
-                } else {
-                    if !row.is_empty() {
-                        row.push_str("     ")
-                    }
-                    row.push_str(&label);
+            let area = w - 254;
+            let mut labels = Vec::new();
+            for j in a.order().into_iter().filter(|&j| !a.panels[j].blocked) {
+                if let Some(n) = p.inputs.get(&a.panels[j].id).copied().flatten() {
+                    labels.push((a.name(j), a.port(j, n)));
                 }
             }
-            let height = 124 + 22 * (rows.len() as i32 - 1);
+            for (id, n) in a.offline_assignments(i) {
+                let saved = a.cfg.devices.get(&id);
+                let label = saved
+                    .map(|d| d.name.as_str())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| t("monitor"));
+                let name = saved
+                    .and_then(|d| d.labels.get(&n))
+                    .cloned()
+                    .unwrap_or_else(|| a.standard(n));
+                labels.push((label.to_string(), name));
+            }
+            let mut rows = Vec::new();
+            let (mut dx, mut dy) = (0, 0);
+            for (label, input) in labels {
+                let left = paint::label_width(&label, 13, 400).min((area - 22) / 2);
+                let right = paint::label_width(&input, 13, 400).min(area - left - 22);
+                if dx + left + right + 22 > area {
+                    dx = 0;
+                    dy += 23;
+                }
+                rows.push((dx, dy, left, right, label, input));
+                dx += left + right + 36;
+            }
+            let height = 124 + dy;
             self.panel((x, y, w, height));
             let localized = p
                 .shortcut
@@ -88,8 +101,17 @@ impl Scene {
                     self.colors.ink,
                 );
             }
-            for (j, text) in rows.iter().enumerate() {
-                self.hint((x + 21, y + 44 + j as i32 * 22, area, 24), text);
+            for (dx, dy, left, right, name, input) in rows {
+                let x = x + 21 + dx;
+                let top = y + 46 + dy;
+                self.hint((x, top, left + 1, 24), name);
+                self.shapes.push(Shape::Glyph(
+                    (x + left + 5, top, 12, 24),
+                    "arrow-right",
+                    12,
+                    self.colors.muted,
+                ));
+                self.hint((x + left + 22, top, right + 1, 24), input);
             }
             let link = t("desktopShortcut");
             self.button(
@@ -131,7 +153,7 @@ impl Scene {
                 b.name = format!("{} · {name}", t(label));
             }
             self.button(
-                (r - 132, mid, 111, 36),
+                (r - 130, mid, 109, 36),
                 t("apply"),
                 "chevron-right",
                 Plain,
@@ -184,73 +206,182 @@ impl Scene {
             Act::Refresh,
         );
         self.hint((x, 77, w, 27), t("sourceHint"));
-        self.devices(a, 117);
-        let at = a.selected;
-        let d = &a.panels[at];
-        let list = a.ports(at);
-        let bottom = 308 + list.len() as i32 * 52;
-        self.panel((x, 172, w, bottom - 172 + 92));
-        self.sub(
-            (x + 22, 188, w - 44, 27),
-            format!("{}  ·  {} × {}", d.model, d.width, d.height),
+        let order = a.order();
+        let columns = (((w + 16) / 393).max(1) as usize).min(order.len().max(1));
+        let width = (w + 16) / columns as i32 - 16;
+        let mut y = 121;
+        for row in order.chunks(columns) {
+            let mut height = 0;
+            for (index, &j) in row.iter().enumerate() {
+                height =
+                    height.max(self.source_card(a, j, x + index as i32 * (width + 16), y, width));
+            }
+            y += height + 14;
+        }
+        self.bottom = y - 16;
+    }
+    fn source_card(&mut self, a: &App, j: usize, x: i32, y: i32, w: i32) -> i32 {
+        let t = |k: &str| a.t(k);
+        let d = &a.panels[j];
+        let start = j * SOURCE_FIELDS;
+        let ports = a.draft_ports(j);
+        let more = a.field(start + SOURCE_OPEN) == "1";
+        let shown = a.field(start + SOURCE_SHOWN) == "1";
+        let dirty = a.source_dirty(j) || !a.field(start + SOURCE_CODE).is_empty();
+        let saved = !dirty && a.field(start + SOURCE_SAVED) == "1";
+        let h = if d.blocked {
+            139
+        } else {
+            204 + ports.len() as i32 * 47 + if more { 95 } else { 0 } + if dirty { 57 } else { 0 }
+        };
+        let left = x + 21;
+        let right = x + w - 21;
+        let width = w - 42;
+        self.panel((x, y, w, h));
+        let title = a.name(j);
+        let gap = (paint::label_width(&title, 15, 600) + 5).min(width / 2);
+        self.sub((left, y + 18, gap, 26), &title);
+        self.words(
+            (
+                left + gap,
+                y + 18,
+                width - gap - if saved { 100 } else { 0 },
+                26,
+            ),
+            format!("· {}", d.model),
+            15,
+            400,
+            self.colors.muted,
         );
-        self.line(x + 20, 228, w - 40);
-        self.text((x + 22, 243, 210, 38), t("monitorName"));
-        self.entry((x + 242, 243, w - 264, 38), a, 0, t("monitorName"));
-        for (i, n) in list.iter().enumerate() {
-            let y = 297 + 52 * i as i32;
-            self.text(
-                (x + 22, y, 210, 38),
-                format!(
-                    "{}   ·   0x{n:02X}  {}",
-                    a.standard(*n),
-                    if d.input == Some(*n as u32) {
-                        "✓"
-                    } else {
-                        ""
-                    }
-                ),
+        if saved {
+            self.glyph((right - 96, y + 16, 20, 27), "check", self.colors.key);
+            self.words(
+                (right - 71, y + 16, 71, 27),
+                t("saved"),
+                13,
+                600,
+                self.colors.key,
             );
+        }
+        let value = if !shown {
+            "••••••••".to_string()
+        } else if !a.real {
+            format!("DEMO-{:0>4}", d.number)
+        } else if d.unit_code.is_empty() {
+            "—".to_string()
+        } else {
+            d.unit_code.clone()
+        };
+        self.hint(
+            (left, y + 42, width - 30, 22),
+            format!("{} {} · {} {value}", t("display"), d.number, t("serial")),
+        );
+        if d.blocked {
+            self.hint((left, y + 76, width, 48), t("blocked"));
+            return h;
+        }
+        self.button(
+            (right - 27, y + 37, 28, 30),
+            "",
+            "eye",
+            Icon,
+            Act::SourceSerial(j),
+        )
+        .name = format!(
+            "{} · {title}",
+            t(if shown { "maskSerial" } else { "revealSerial" })
+        );
+        self.words(
+            (left, y + 75, width, 23),
+            t("monitorName"),
+            14,
+            600,
+            self.colors.ink,
+        );
+        self.entry((left, y + 103, width, 39), a, start, t("monitorName"));
+        self.nodes.last_mut().unwrap().name = format!("{} · {title}", t("monitorName"));
+        for (i, &n) in ports.iter().enumerate() {
+            let top = y + 157 + i as i32 * 47;
+            let name = a.standard(n);
+            self.words((left, top + 1, 116, 21), &name, 13, 400, self.colors.ink);
+            self.words(
+                (left, top + 21, 116, 17),
+                format!("0x{n:02X}"),
+                12,
+                400,
+                self.colors.muted,
+            );
+            let remove = a.removable(j, n);
             self.entry(
                 (
-                    x + 242,
-                    y,
-                    w - 264 - if a.removable(*n) { 46 } else { 0 },
-                    38,
+                    left + 124,
+                    top,
+                    width - 124 - if remove { 40 } else { 0 },
+                    39,
                 ),
                 a,
-                *n as usize + 1,
+                start + 1 + n as usize,
                 t("portLabel"),
             );
-            if a.removable(*n) {
+            self.nodes.last_mut().unwrap().name = format!("{title} · {name} · {}", t("portLabel"));
+            if remove {
                 self.button(
-                    (r - 59, y, 37, 37),
+                    (right - 33, top, 33, 38),
                     "",
                     "trash-2",
                     Icon,
-                    Act::RemovePort(*n),
+                    Act::RemovePort(j, n),
                 )
-                .name = format!("{} {}", t("remove"), a.standard(*n));
+                .name = format!("{} · {title} · {name}", t("remove"));
             }
         }
-        self.line(x + 20, bottom - 4, w - 40);
-        self.entry((x + 20, bottom + 18, 100, 38), a, 300, t("hex"));
+        let row = y + 158 + ports.len() as i32 * 47;
         self.button(
-            (x + 130, bottom + 18, 190, 38),
+            (left - 4, row, width, 31),
             t("addPort"),
-            "plus",
-            Plain,
-            Act::AddPort,
-        );
-        self.button(
-            (r - 148, bottom + 18, 128, 38),
-            t("save"),
-            "check",
-            Primary,
-            Act::CommitInputs,
-        );
-        self.hint((x + 20, bottom + 59, w - 40, 25), t("manual"));
-        self.bottom = bottom + 94;
+            if more {
+                "chevron-down"
+            } else {
+                "chevron-right"
+            },
+            Link,
+            Act::SourceMore(j),
+        )
+        .name = format!("{} · {title}", t("addPort"));
+        if more {
+            self.hint((left, row + 33, width, 39), t("manual"));
+            let add = (paint::label_width(t("addPort"), 13, 600) + 44).min(width / 2);
+            self.entry(
+                (left, row + 76, width - add - 9, 38),
+                a,
+                start + SOURCE_CODE,
+                t("hex"),
+            );
+            self.button(
+                (right - add, row + 76, add, 38),
+                t("addPort"),
+                "plus",
+                Plain,
+                Act::AddPort(j),
+            );
+        }
+        if dirty {
+            self.button(
+                (right - 237, y + h - 56, 114, 36),
+                t("cancel"),
+                "",
+                Plain,
+                Act::SourceCancel(j),
+            );
+            self.button(
+                (right - 115, y + h - 56, 115, 36),
+                t("save"),
+                "save",
+                Primary,
+                Act::CommitInputs(j),
+            );
+        }
+        h
     }
     fn toggle(&mut self, a: &App, y: i32, label: &str, value: bool, action: Act) {
         let l = a.t(label);
@@ -270,7 +401,7 @@ impl Scene {
             "win" => "monitor",
             "languageHelp" => "languages",
             "integrations" => "plug",
-            "backups" => "download",
+            "backups" => "archive",
             _ => "monitor-cog",
         };
         self.glyph((self.x + 20, y + 12, 21, 32), icon, self.colors.ink);
@@ -338,7 +469,25 @@ impl Scene {
             Primary,
             Act::Edit(Dialog::Schedule(cfg.plans.len())),
         );
-        self.tabs(a, &["myPlans", "autoRules", "runHistory"], 79);
+        let mut left = x;
+        for (i, (key, icon)) in [
+            ("myPlans", "calendar-days"),
+            ("autoRules", "calendar-clock"),
+            ("runHistory", "history"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let width = (paint::label_width(t(key), 13, 600) + 44).min(w / 3 - 6);
+            self.button(
+                (left, 79, width, 36),
+                t(key),
+                icon,
+                Tab(a.tab == i),
+                Act::Tab(i),
+            );
+            left += width + 6;
+        }
         let mut y = 134;
         let date = today().0;
         let paused = cfg.pause == date;
@@ -976,7 +1125,8 @@ impl Scene {
         let t = |k: &str| a.t(k);
         let cfg = &a.cfg;
         self.panel((x, 79, w, 287));
-        self.heading(a, 79, "appearance");
+        self.sub((x + 21, 91, w - 42, 32), t("appearance"));
+        self.line(x + 21, 134, w - 42);
         self.text((x + 21, 149, 200, 39), t("language"));
         let name = a.languages.label(&cfg.lang);
         self.button(
@@ -987,10 +1137,13 @@ impl Scene {
             Act::Choice("language"),
         );
         self.hint((x + 21, 191, w - 42, 26), t("help"));
-        self.text((x + 21, 223, 180, 38), t("theme"));
-        for (i, k) in ["system", "light", "dark"].iter().enumerate() {
+        self.text((x + 21, 233, 180, 38), t("theme"));
+        let mut edge = r - 21;
+        for (i, k) in ["system", "light", "dark"].iter().enumerate().rev() {
+            let width = (paint::label_width(t(k), 13, 600) + 44).min((w - 179) / 3);
+            edge -= width + 6;
             self.button(
-                (r - 359 + i as i32 * 115, 223, 109, 36),
+                (edge + 6, 233, width, 36),
                 t(k),
                 ["sun-moon", "sun", "moon"][i],
                 Tab(cfg.theme == *k),
@@ -1007,9 +1160,23 @@ impl Scene {
         self.hint((x + 21, 317, w - 42, 28), t("changelogOnUpdateHint"));
         self.panel((x, 384, w, 215));
         self.heading(a, 384, "storage");
-        self.glyph((r - 178, 396, 21, 32), "hard-drive", self.colors.key);
+        self.shapes.push(Shape::Panel(
+            (r - 159, 402, 138, 25),
+            self.colors.soft,
+            self.colors.soft,
+            12,
+        ));
+        self.glyph(
+            (r - 152, 398, 19, 32),
+            if a.store.portable {
+                "hard-drive"
+            } else {
+                "user-round"
+            },
+            self.colors.key,
+        );
         self.words(
-            (r - 145, 396, 130, 32),
+            (r - 129, 398, 108, 32),
             t(if a.store.portable {
                 "portable"
             } else {
@@ -1043,10 +1210,10 @@ impl Scene {
         self.hint((x + 32, 530, w - 315, 23), t("configFile"));
         self.text(
             (x + 32, 551, w - 315, 22),
-            if a.real {
-                "windows.json"
+            if a.store.sandbox {
+                "simulator.json".into()
             } else {
-                "simulator.json"
+                a.store.file(a.real).display().to_string()
             },
         );
         self.button(
@@ -1056,63 +1223,63 @@ impl Scene {
             Plain,
             Act::Folder,
         );
-        self.panel((x, 617, w, 197));
-        self.heading(a, 617, "languageHelp");
-        self.hint((x + 21, 681, w - 42, 59), t("languageTip"));
+        self.panel((x, 617, w, 201));
+        self.heading(a, 617, "backups");
+        self.hint((x + 21, 682, w - 42, 60), t("backupHint"));
+        let backup_width = ((w - 66) / 3).min(193);
         self.button(
-            (x + 21, 754, 219, 36),
+            (x + 21, 757, backup_width, 37),
+            t("backupExport"),
+            "download",
+            Plain,
+            Act::Export,
+        );
+        self.button(
+            (x + 33 + backup_width, 757, backup_width, 37),
+            t("backupImport"),
+            "upload",
+            Plain,
+            Act::Import,
+        );
+        self.button(
+            (x + 45 + 2 * backup_width, 757, backup_width, 37),
+            t("openBackups"),
+            "folder-open",
+            Plain,
+            Act::BackupFolder,
+        );
+        self.panel((x, 834, w, 279));
+        self.heading(a, 834, "integrations");
+        self.toggle(a, 900, "localApi", cfg.api, Act::Toggle("localApi"));
+        self.hint((x + 21, 937, w - 42, 46), t("apiHint"));
+        self.button(
+            (x + 21, 988, 184, 36),
+            t("apiOpen"),
+            "plug",
+            Plain,
+            Act::LaunchApi,
+        );
+        self.hint((x + 222, 988, w - 243, 36), t("pipeAddress"));
+        self.hint((x + 21, 1034, w - 42, 66), t("deckHint"));
+        self.panel((x, 1131, w, 197));
+        self.heading(a, 1131, "languageHelp");
+        self.hint((x + 21, 1195, w - 42, 59), t("languageTip"));
+        self.button(
+            (x + 21, 1268, 219, 36),
             t("openLanguages"),
             "folder-open",
             Plain,
             Act::LanguageFolder,
         );
         self.button(
-            (x + 252, 754, 160, 36),
+            (x + 252, 1268, 160, 36),
             t("reloadLanguages"),
             "refresh-cw",
             Plain,
             Act::Reload,
         );
-        self.panel((x, 832, w, 191));
-        self.heading(a, 832, "mode");
-        self.text(
-            (x + 21, 900, w - 296, 36),
-            t(if !a.real {
-                "sandboxHint"
-            } else if a.unlocked {
-                "activeMode"
-            } else {
-                "readonly"
-            }),
-        );
-        self.button(
-            (r - 281, 900, 260, 36),
-            t(if a.real { "simulation" } else { "firstStep" }),
-            "",
-            Plain,
-            Act::Mode,
-        );
-        if a.real {
-            self.button(
-                (r - 281, 954, 260, 36),
-                t(if a.unlocked { "readonly" } else { "unlock" }),
-                "",
-                Plain,
-                Act::Unlock,
-            );
-            self.hint((x + 21, 946, w - 322, 61), t("unlockHint"));
-        } else {
-            self.button((r - 281, 953, 260, 36), t("scenario"), "", Drop, Act::Test);
-            self.button(
-                (x + 21, 953, 216, 36),
-                t(if a.single { "allScreens" } else { "single" }),
-                "",
-                Plain,
-                Act::ViewOne,
-            );
-        }
-        self.panel((x, 1041, w, 308));
-        self.heading(a, 1041, "win");
+        self.panel((x, 1346, w, 308));
+        self.heading(a, 1346, "win");
         for (i, (key, value)) in [
             ("direct", cfg.confirm),
             ("hide", cfg.hide),
@@ -1122,69 +1289,75 @@ impl Scene {
         .into_iter()
         .enumerate()
         {
-            self.toggle(a, 1109 + 45 * i as i32, key, value, Act::Toggle(key));
+            self.toggle(a, 1414 + 45 * i as i32, key, value, Act::Toggle(key));
         }
         self.button(
-            (x + 21, 1296, 154, 36),
+            (x + 21, 1601, 154, 36),
             t("inTray"),
             "panel-bottom",
             Plain,
             Act::Hide,
         );
-        self.button((r - 161, 1296, 140, 36), t("appQuit"), "", Plain, Act::Quit);
-        self.panel((x, 1367, w, 279));
-        self.heading(a, 1367, "integrations");
-        self.toggle(a, 1433, "localApi", cfg.api, Act::Toggle("localApi"));
-        self.hint((x + 21, 1470, w - 42, 46), t("apiHint"));
-        self.button(
-            (x + 21, 1521, 184, 36),
-            t("apiOpen"),
-            "plug",
-            Plain,
-            Act::LaunchApi,
-        );
-        self.hint((x + 222, 1521, w - 243, 36), t("pipeAddress"));
-        self.hint((x + 21, 1567, w - 42, 66), t("deckHint"));
-        self.panel((x, 1664, w, 201));
-        self.heading(a, 1664, "backups");
-        self.hint((x + 21, 1729, w - 42, 60), t("backupHint"));
-        self.button(
-            (x + 21, 1804, 204, 37),
-            t("backupExport"),
-            "download",
-            Plain,
-            Act::Export,
+        self.button((r - 161, 1601, 140, 36), t("appQuit"), "", Plain, Act::Quit);
+        self.panel((x, 1672, w, 191));
+        self.heading(a, 1672, "mode");
+        self.text(
+            (x + 21, 1740, w - 296, 36),
+            t(if !a.real {
+                "sandboxHint"
+            } else if a.unlocked {
+                "activeMode"
+            } else {
+                "readonly"
+            }),
         );
         self.button(
-            (x + 239, 1804, 204, 37),
-            t("backupImport"),
-            "upload",
+            (r - 281, 1740, 260, 36),
+            t(if a.real { "simulation" } else { "firstStep" }),
+            "",
             Plain,
-            Act::Import,
+            Act::Mode,
         );
-        self.button(
-            (x + 457, 1804, w - 478, 37),
-            t("openBackups"),
-            "folder-open",
-            Plain,
-            Act::BackupFolder,
-        );
-        self.bottom = 1865;
+        if a.real {
+            self.button(
+                (r - 281, 1794, 260, 36),
+                t(if a.unlocked { "readonly" } else { "unlock" }),
+                "",
+                Plain,
+                Act::Unlock,
+            );
+            self.hint((x + 21, 1786, w - 322, 61), t("unlockHint"));
+        } else {
+            self.button((r - 281, 1793, 260, 36), t("scenario"), "", Drop, Act::Test);
+            self.button(
+                (x + 21, 1793, 216, 36),
+                t(if a.single { "allScreens" } else { "single" }),
+                "",
+                Plain,
+                Act::ViewOne,
+            );
+        }
+        self.bottom = 1863;
     }
     pub fn news(&mut self, a: &App) {
         let t = |k: &str| a.t(k);
         let (x, w, c) = (self.x, self.w, self.colors);
         let right = x + w;
-        self.glyph((right - 285, 27, 24, 34), "search", c.muted);
-        self.entry((right - 256, 25, 220, 38), a, 0, t("searchHistory"));
-        self.button(
-            (right - 34, 27, 34, 34),
-            "",
-            "x",
-            Icon,
-            Act::ClearHistorySearch,
-        )
-        .name = t("clearSearch").into();
+        self.entry((right - 260, 25, 260, 38), a, 0, t("searchHistory"));
+        let field = self.nodes.last_mut().unwrap();
+        field.rect.0 += 25;
+        field.rect.2 -= if a.field(0).is_empty() { 25 } else { 52 };
+        self.glyph((right - 253, 27, 24, 34), "search", c.muted);
+        if !a.field(0).is_empty() {
+            self.button(
+                (right - 34, 27, 34, 34),
+                "",
+                "x",
+                Icon,
+                Act::ClearHistorySearch,
+            )
+            .name = t("clearSearch").into();
+        }
         let filter = a.field(0).trim().to_lowercase();
         let mut y = 82;
         let left = x + 27;
@@ -1192,6 +1365,20 @@ impl Scene {
         for (i, (version, title, labels)) in [
             (
                 env!("CARGO_PKG_VERSION"),
+                "newsInstaller",
+                &[
+                    "newsFrame",
+                    "newsAutorun",
+                    "newsSetup",
+                    "newsHotplug",
+                    "newsInputs",
+                    "newsStore",
+                    "newsProfiles",
+                    "newsPlugin",
+                ][..],
+            ),
+            (
+                "0.3.1",
                 "newsLocal",
                 &["newsWindow", "newsLayouts", "newsMigration", "newsMode"][..],
             ),
@@ -1223,7 +1410,7 @@ impl Scene {
             let height = if expanded {
                 115 + labels.len() as i32 * 58 + if labels.len() > 2 { 70 } else { 34 }
             } else {
-                97
+                83
             };
             self.shapes.push(Shape::Panel(
                 (x + 4, y + 29, 1, height + 16),
@@ -1249,9 +1436,9 @@ impl Scene {
                 );
             }
             self.words(
-                (left + 22, y + 40, width - 94, 41),
+                (left + 22, y + 37, width - 94, 32),
                 t(title),
-                20,
+                17,
                 600,
                 c.ink,
             );
@@ -1292,7 +1479,7 @@ impl Scene {
                     row += 58;
                 }
             }
-            y += height + 16;
+            y += height + 14;
         }
         if y == 82 {
             self.panel((left, y, width, 120));

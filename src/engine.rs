@@ -15,6 +15,7 @@ use std::{
 };
 pub type Values = BTreeMap<u8, Option<(u32, u32)>>;
 pub enum Job {
+    CheckLayout,
     Scan(bool),
     Startup(Vec<String>),
     Apply(Vec<Update>),
@@ -42,6 +43,7 @@ pub struct Diagnostics {
 }
 pub enum Reply {
     Panels(Vec<ddc::Display>),
+    LayoutChanged,
     ScanFailed,
     Adjusted(bool),
     Feedback(String, Option<ddc::DdcFailure>),
@@ -467,6 +469,16 @@ impl Worker {
                 let adjusting = matches!(job, Job::Adjust(..));
                 let scanning = matches!(job, Job::Scan(_) | Job::Startup(_));
                 let status = match job {
+                    Job::CheckLayout => {
+                        // Comparing Windows paths doesn't open physical monitors.
+                        if session.real && session.layout != ddc::layout_key() {
+                            if results.send(Reply::LayoutChanged).is_err() {
+                                break;
+                            }
+                            wake();
+                        }
+                        continue;
+                    }
                     Job::Scan(real) => session.scan(real, &[]).map(|_| ""),
                     Job::Startup(ids) => session.scan(true, &ids).map(|_| ""),
                     Job::Apply(ops) => session.change(ops).map(|_| "sent"),

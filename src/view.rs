@@ -59,11 +59,15 @@ pub enum Act {
     Choice(&'static str),
     Slider(usize),
     Name,
-    AddPort,
-    RemovePort(u8),
+    SourceMore(usize),
+    SourceSerial(usize),
+    SourceCancel(usize),
+    AddPort(usize),
+    RemovePort(usize, u8),
     StopBatch,
     HistoryEntry(usize),
     ClearHistorySearch,
+    ForgetInput(usize),
     Mapping(usize),
     Reload,
     NewSyncGroup,
@@ -95,7 +99,7 @@ pub enum Act {
     Enable(usize),
     Skip(usize),
     Key(usize),
-    CommitInputs,
+    CommitInputs(usize),
     Shortcut(usize),
     ClearShortcut,
     TryApi(usize),
@@ -130,7 +134,7 @@ pub enum Style {
     ScheduleBar,
     Link,
     Static,
-    History,
+    History(bool),
 }
 #[derive(Clone)]
 pub struct Node {
@@ -142,6 +146,7 @@ pub struct Node {
     pub action: Act,
     pub enabled: bool,
     pub surface: u32,
+    pub cue: String,
 }
 pub enum Shape {
     Panel(Rect, u32, u32, i32),
@@ -277,6 +282,7 @@ impl Scene {
             .unwrap_or(self.colors.bg);
         self.nodes.push(Node {
             surface,
+            cue: String::new(),
             rect: r,
             name: value.clone(),
             value,
@@ -299,6 +305,13 @@ impl Scene {
             Act::Field(i),
         );
         n.name = label.into();
+        if a.dialog.is_none()
+            && (a.page == Page::News
+                || a.page == Page::Diagnostics
+                || (a.page == Page::Inputs && !i.is_multiple_of(SOURCE_FIELDS)))
+        {
+            n.cue = label.into();
+        }
     }
     pub fn tabs(&mut self, a: &App, keys: &[&str], y: i32) {
         self.line(self.x, y + 36, self.w);
@@ -369,14 +382,19 @@ impl Scene {
                 Act::Nav(page),
             );
         }
-        v.line(14, height - 125, side - 29);
+        let foot = if a.real || !a.store.sandbox {
+            height - 125
+        } else {
+            height - 119
+        };
+        v.line(14, foot, side - 29);
         v.shapes.push(Shape::Dot(
             27,
-            height - 99,
+            foot + 26,
             if a.real { c.key } else { 0x20bb90 },
         ));
         v.hint(
-            (37, height - 114, side - 48, 29),
+            (37, foot + 11, side - 48, 29),
             t("connected").replace(
                 "{count}",
                 &if a.offline() { 0 } else { a.panels.len() }.to_string(),
@@ -400,7 +418,16 @@ impl Scene {
             );
         }
         v.button(
-            (14, height - 54, side - 29, 48),
+            (
+                14,
+                if a.store.sandbox && !a.real {
+                    height - 70
+                } else {
+                    height - 54
+                },
+                side - 29,
+                48,
+            ),
             if a.real {
                 format!("{}\n{}", t("changelog"), env!("CARGO_PKG_VERSION"))
             } else {
@@ -412,7 +439,7 @@ impl Scene {
                 )
             },
             PAGES[7].2,
-            Style::History,
+            Style::History(a.page == Page::News),
             Act::Nav(Page::News),
         );
         let mut offset = v.shapes.len();
