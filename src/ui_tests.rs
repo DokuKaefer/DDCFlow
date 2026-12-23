@@ -1,80 +1,443 @@
 use super::*;
-
-fn state() -> (State, mpsc::Receiver<Request>) {
-    let (tx, queue) = mpsc::channel();
-    (
-        State {
-            ui: Overview::default(),
-            lang: Lang::De,
-            status: ("ready", 0),
-            detail: None,
-            hover: 0,
-            tx,
-            rx: mpsc::channel().1,
-            tray: false,
-            icon: null_mut(),
-            taskbar: 0,
-        },
-        queue,
-    )
+fn simulated() -> App {
+    App::new(null_mut(), true)
 }
-
-#[test]
-fn language_and_navigation_leave_the_queue_empty() {
-    let (mut s, queue) = state();
-    for action in [2, 3, HDMI, DP, SINGLE, EN, DE, SINGLE, SKIP] {
-        s.action(action);
+fn wait(a: &mut App) {
+    let start = std::time::Instant::now();
+    while a.jobs > 0 {
+        assert!(start.elapsed().as_secs() < 3);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        a.receive();
     }
-    assert_eq!(s.ui.selected, Id(3));
-    assert_eq!(s.ui.pending, DisplayPort);
-    assert_eq!(s.ui.current().source, Hdmi);
-    assert_eq!(s.ui.current().levels, [66, 52, 40]);
-    assert!(queue.try_recv().is_err());
-    s.action(SWITCH);
-    assert!(
-        matches!(queue.try_recv().unwrap(),Request::Change(v) if v==[(Id(3),Setting::Input(DisplayPort))])
+}
+fn check_page(a: &App) {
+    for (w, h) in [(904, 615), (1120, 756), (1550, 920)] {
+        let s = Scene::compose(a, w, h);
+        assert!(s.nodes.len() >= 2);
+        for n in &s.nodes {
+            let (x, _, width, height) = n.rect;
+            assert!(
+                x >= 0 && width > 0 && height > 0 && x + width <= w,
+                "{:?} {:?} {:?}",
+                a.page,
+                n.action,
+                n.rect
+            );
+            assert_ne!(n.name, "…", "{:?} {:?}", a.page, n.action);
+            assert!(!n.value.contains('{'), "{:?} {:?}", a.page, n.action);
+        }
+        for shape in &s.shapes {
+            if let view::Shape::Text(_, val, ..) = shape {
+                assert_ne!(val, "…", "{:?} {}", a.page, a.tab);
+            }
+        }
+    }
+}
+#[test]
+fn all_views_and_languages_are_passive() {
+    let mut a = simulated();
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        for (page, _, _) in view::PAGES {
+            a.action(Act::Nav(page)).unwrap();
+            for tab in 0..match page {
+                Page::Controls => 4,
+                Page::Auto => 3,
+                _ => 1,
+            } {
+                a.action(Act::Tab(tab)).unwrap();
+                check_page(&a);
+            }
+        }
+        for d in [
+            Dialog::Profile(0),
+            Dialog::Group(0),
+            Dialog::Schedule(0),
+            Dialog::Rule(0),
+            Dialog::Location,
+            Dialog::Vacation,
+            Dialog::Session,
+            Dialog::Sync,
+            Dialog::Api,
+            Dialog::Restore,
+            Dialog::Import,
+        ] {
+            a.action(Act::Edit(d)).unwrap();
+            check_page(&a);
+            a.action(Act::Cancel).unwrap();
+        }
+    }
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn profile_edit_save_then_use() {
+    let mut a = simulated();
+    a.action(Act::Edit(Dialog::Profile(3))).unwrap();
+    a.put(0, "Studio");
+    a.put(1, 17);
+    a.put(2, 0);
+    a.put(3, 18);
+    a.put(4, 0);
+    a.put(100, "Ctrl+Alt+F9");
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.jobs, 0);
+    assert_eq!(a.cfg.profiles.len(), 4);
+    a.action(Act::Run(3)).unwrap();
+    wait(&mut a);
+    assert_eq!(
+        a.panels
+            .iter()
+            .map(|p| p.input.unwrap())
+            .collect::<Vec<_>>(),
+        [17, 15, 18, 17]
     );
 }
-
 #[test]
-fn test_menu_only_sends_read_requests() {
-    let (mut s, queue) = state();
-    for id in [READ, 40, 41, 42, 43] {
-        s.action(id);
-        assert!(matches!(queue.try_recv().unwrap(), Request::Read(Id(1), _)));
-        assert!(queue.try_recv().is_err());
+fn selection_does_not_apply() {
+    let mut a = simulated();
+    a.pending = Some(18);
+    a.action(Act::Nav(Page::Settings)).unwrap();
+    a.action(Act::Set("theme", 1)).unwrap();
+    a.cfg.lang = "en".into();
+    a.action(Act::Nav(Page::Home)).unwrap();
+    assert_eq!(a.pending, Some(18));
+    assert_eq!(a.current().input, Some(15));
+    assert_eq!(a.jobs, 0);
+    a.action(Act::Switch).unwrap();
+    wait(&mut a);
+    assert_eq!(a.current().input, Some(18));
+}
+#[test]
+fn sandbox_cannot_use_system_services() {
+    let mut a = simulated();
+    for act in [
+        Act::Mode,
+        Act::Unlock,
+        Act::Toggle("auto"),
+        Act::Toggle("localApi"),
+        Act::Toggle("globalWheel"),
+        Act::Toggle("portable"),
+        Act::Toggle("localKeys"),
+        Act::Export,
+        Act::Shortcut(0),
+    ] {
+        assert!(a.action(act).is_err());
     }
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn read_only_rejects_all_control_routes() {
+    let mut a = simulated();
+    a.real = true;
+    assert!(a.set_level(0, 40).is_err());
+    assert!(a.action(Act::Run(1)).is_err());
+    assert!(a.wheel(0, 120).is_err());
+    assert!(a.cli(&["--profile".into(), "Desktop".into()]).is_err());
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn input_labels_survive_translation() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Inputs)).unwrap();
+    a.put(0, "Studio");
+    a.put(16, "Laptop");
+    a.put(300, "0x12");
+    assert!(a.input_save(true).is_err());
+    a.put(300, "0x10");
+    a.input_save(true).unwrap();
+    a.cfg.lang = "es".into();
+    assert_eq!(a.name(0), "Studio");
+    assert_eq!(a.active(0), "Laptop");
+    assert!(a.ports(0).contains(&16));
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn group_sync_and_no_other_levels() {
+    let mut a = simulated();
+    a.action(Act::Edit(Dialog::Group(0))).unwrap();
+    a.put(0, "Test");
+    a.put(2, 1);
+    a.put(3, 1);
+    a.action(Act::Save).unwrap();
+    a.cfg.sync = Some((a.current().id.clone(), a.cfg.groups[0].id.clone()));
+    a.set_level(0, 29).unwrap();
+    wait(&mut a);
+    assert_eq!(
+        a.panels
+            .iter()
+            .map(|p| p.brightness.unwrap())
+            .collect::<Vec<_>>(),
+        [29, 29, 29, 50]
+    );
+    assert_eq!(a.current().contrast, Some(60));
+}
+#[test]
+fn test_offline_panel_cannot_be_changed() {
+    let mut a = simulated();
+    a.send(engine::Job::Test(a.current().id.clone(), Scenario::Offline))
+        .unwrap();
+    wait(&mut a);
+    assert!(a.current().blocked);
+    assert_eq!(a.problems.len(), 1);
+    a.action(Act::Problem(0, false)).unwrap();
+    check_page(&a);
+    assert!(a.set_level(0, 30).is_err());
+    a.send(engine::Job::Test(a.current().id.clone(), Scenario::Normal))
+        .unwrap();
+    wait(&mut a);
+    assert!(!a.current().blocked);
+    assert!(a.problems.is_empty());
+}
+#[test]
+fn duplicate_names_and_empty_profiles_rejected() {
+    let mut a = simulated();
+    a.edit(Dialog::Profile(3));
+    a.put(0, "Desktop");
+    assert!(a.action(Act::Save).is_err());
+    a.put(0, "E");
+    for i in 1..=4 {
+        a.put(i, 0);
+    }
+    assert!(a.action(Act::Save).is_err());
+    assert_eq!(a.jobs, 0);
+    assert_eq!(a.cfg.profiles.len(), 3);
 }
 
 #[test]
-fn localized_accessible_names() {
-    let (mut s, _) = state();
-    for language in [DE, EN] {
-        s.action(language);
-        for id in IDS.iter().copied().chain([OPEN, EXIT, 40, 41, 42, 43]) {
-            assert!(!s.label(id).is_empty() && !s.label(id).contains('…'));
-        }
-    }
+fn import_mapping_requires_a_valid_target_and_a_unique_name() {
+    let mut a = simulated();
+    a.preview_xml(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="Demo s HDMI1" m_editbuffer15="Desk" m_editbuffer1="Demo s DP1" m_editbuffer16="Notebook"/></settings>"#).unwrap();
+    check_page(&a);
+    a.put(2000, 1);
+    assert_eq!(a.action(Act::Save), Err("importUnmapped"));
+    a.put(1000, "demo-3");
+    a.put(2001, 1);
+    assert_eq!(a.action(Act::Save), Err("importDuplicate"));
+    a.put(3001, "Test");
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.cfg.profiles.len(), 5);
+    assert_eq!(a.cfg.profiles[3].inputs["demo-3"], Some(17));
+    assert_ne!(a.cfg.profiles[3].id, a.cfg.profiles[4].id);
+    assert_eq!(a.jobs, 0);
 }
-
 #[test]
-fn small_and_large_windows_keep_controls_apart() {
-    for (width, height) in [(756, 598), (880, 675), (1064, 743), (1920, 1080)] {
-        let l = paint::Layout::new(width, height);
-        let mut boxes = Vec::new();
-        for &id in IDS.iter().filter(|&&id| id > 4) {
-            let (x, y, w, h) = l.button(id);
-            assert!(
-                x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= height,
-                "{id}"
-            );
-            for &(i, a, b, r, t) in &boxes {
-                assert!(
-                    x + w <= a || y + h <= b || r <= x || t <= y,
-                    "overlap {i}, {id}"
-                );
+fn backup_remap_preserves_links_and_prevents_overwrite() {
+    let mut a = simulated();
+    let mut c = a.cfg.clone();
+    c.groups.push(workspace::Group {
+        id: "screens".into(),
+        name: "Studio".into(),
+        members: vec!["demo-1".into()],
+    });
+    c.devices.get_mut("demo-1").unwrap().name = "Test".into();
+    c.api = true;
+    c.shortcuts = true;
+    a.preview_backup(&serde_json::to_vec(&c).unwrap()).unwrap();
+    a.put(1000, "demo-2");
+    assert_eq!(a.remapped().unwrap_err(), "mappingConflict");
+    a.put(1001, "demo-1");
+    let new = a.remapped().unwrap();
+    assert_eq!(new.devices["demo-2"].name, "Test");
+    assert_eq!(new.groups[0].members, ["demo-2"]);
+    assert!(!new.api && !new.shortcuts);
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn manual_input_removal_preserves_hardware_and_used_ports() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Inputs)).unwrap();
+    a.put(300, "0x10");
+    a.input_save(true).unwrap();
+    assert!(!a.removable(15));
+    assert!(a.removable(16));
+    a.cfg.profiles[0].inputs.insert("demo-1".into(), Some(16));
+    assert!(a.action(Act::RemovePort(16)).is_err());
+    a.cfg.profiles[0].inputs.insert("demo-1".into(), Some(15));
+    a.action(Act::RemovePort(16)).unwrap();
+    assert!(!a.ports(0).contains(&16));
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn serial_mask_and_inspection_are_local_and_read_only() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    a.action(Act::Reveal).unwrap();
+    a.action(Act::Inspect(None, true)).unwrap();
+    wait(&mut a);
+    assert_eq!(a.info.values[&96], Some((15, 255)));
+    assert_eq!(a.current().input, Some(15));
+    a.action(Act::Select(2)).unwrap();
+    assert!(!a.reveal);
+    assert_eq!(a.reading(192), "—");
+    assert!(!a.busy);
+}
+#[test]
+fn native_controls_and_messages_on_hidden_test_window() {
+    unsafe {
+        let _session = vector::Session::start();
+        InitCommonControlsEx(&INITCOMMONCONTROLSEX {
+            dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
+            dwICC: ICC_BAR_CLASSES,
+        });
+        let instance = GetModuleHandleW(null());
+        let class = WNDCLASSW {
+            lpfnWndProc: Some(procedure),
+            hInstance: instance,
+            lpszClassName: w!("DDCFlow.LocalHiddenTest"),
+            ..Default::default()
+        };
+        assert_ne!(RegisterClassW(&class), 0);
+        let hwnd = CreateWindowExW(
+            0,
+            class.lpszClassName,
+            null(),
+            WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+            0,
+            0,
+            1120,
+            756,
+            null_mut(),
+            null_mut(),
+            instance,
+            null(),
+        );
+        assert!(!hwnd.is_null());
+        let mut a = App::new(hwnd, true);
+        sync(&mut a);
+        APP.set(Some(a));
+        let id_for = |act| {
+            CURRENT.with_borrow(|s| s.nodes.iter().position(|n| n.action == act).unwrap() + 1)
+        };
+        for lang in ["de", "en"] {
+            event(|a| {
+                a.cfg.lang = lang.into();
+                a.cfg.theme = if lang == "en" { "light" } else { "dark" }.into();
+                Ok(true)
+            });
+            for (p, _, _) in view::PAGES {
+                let id = id_for(Act::Nav(p));
+                SendMessageW(child(hwnd, id), BM_CLICK, 0, 0);
+                let mut m = MSG::default();
+                assert_ne!(PeekMessageW(&mut m, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+                DispatchMessageW(&m);
+                APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().page, p));
+                paint::window_frame(hwnd, &format!("{lang}-win-{p:?}"));
+                CURRENT.with_borrow(|s| {
+                    for (i, n) in s.nodes.iter().enumerate() {
+                        let h = child(hwnd, i + 1);
+                        assert!(!h.is_null());
+                        assert_eq!(IsWindowEnabled(h) != 0, n.enabled);
+                        if n.style == Style::Edit {
+                            assert_eq!(content(h), n.value);
+                        }
+                    }
+                });
             }
-            boxes.push((id, x, y, x + w, y + h));
+        }
+        let edit = child(hwnd, id_for(Act::Field(0)));
+        SetWindowTextW(edit, w!("zzzfilter"));
+        SendMessageW(hwnd, FILTER, 0, 0);
+        APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().field(0), "zzzfilter"));
+        dispatch(Act::Nav(Page::Home));
+        SetWindowPos(
+            hwnd,
+            null_mut(),
+            0,
+            0,
+            932,
+            664,
+            SWP_NOACTIVATE | SWP_NOZORDER,
+        );
+        let slider = child(hwnd, id_for(Act::Slider(0)));
+        SendMessageW(slider, TBM_SETPOS, 0, 39);
+        SendMessageW(hwnd, WM_HSCROLL, 8, slider as isize);
+        let mut a = APP.with_borrow_mut(Option::take).unwrap();
+        wait(&mut a);
+        assert_eq!(a.current().brightness, Some(39));
+        assert_eq!(a.current().contrast, Some(60));
+        assert_eq!(IsWindowVisible(hwnd), 0);
+        DestroyWindow(hwnd);
+        UnregisterClassW(class.lpszClassName, instance);
+        let (font, _) = FONT.replace((null_mut(), 0));
+        if !font.is_null() {
+            DeleteObject(font);
         }
     }
+}
+
+#[test]
+fn nested_group_saved_only_with_the_sync_rule() {
+    let mut a = simulated();
+    for commit in [false, true] {
+        a.action(Act::Edit(Dialog::Sync)).unwrap();
+        a.put(2, 1);
+        a.put(3, 60);
+        a.action(Act::NewSyncGroup).unwrap();
+        a.put(0, "Studio");
+        a.put(2, 1);
+        a.put(3, 1);
+        a.action(Act::Save).unwrap();
+        assert_eq!(a.dialog, Some(Dialog::Sync));
+        assert_eq!(a.field(3), "60");
+        assert_eq!(a.members(a.field(1)).len(), 2);
+        assert!(a.cfg.groups.is_empty());
+        a.action(if commit { Act::Save } else { Act::Cancel })
+            .unwrap();
+        assert_eq!(a.cfg.groups.len(), usize::from(commit));
+        assert_eq!(a.cfg.sync.is_some(), commit);
+        assert_eq!(a.jobs, 0);
+    }
+}
+
+#[test]
+fn api_demo_reads_synthetic_profiles_without_registering_a_service() {
+    let mut a = simulated();
+    a.begin_tester(true);
+    a.action(Act::TryApi(1)).unwrap();
+    assert!(a.field(0).contains("notebook"));
+    assert_eq!(a.jobs, 0);
+    check_page(&a);
+    a.action(Act::TryApi(2)).unwrap();
+    assert!(a.field(0).contains("brightness"));
+    assert!(!a.field(0).contains("unit_code"));
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn diagnostic_units_and_missing_data() {
+    let mut a = simulated();
+    a.cfg.lang = "de".into();
+    a.action(Act::Inspect(None, true)).unwrap();
+    wait(&mut a);
+    assert_eq!(a.reading(172), "89 kHz");
+    assert_eq!(a.reading(174), "59,9 Hz");
+    assert_eq!(a.reading(204), "Englisch");
+    assert_eq!(a.reading(192), "1.234 Std.");
+    a.info.values.insert(192, Some((4, 256)));
+    assert_eq!(a.reading(192), "—");
+    a.info.values.insert(174, Some((65535, 65535)));
+    assert_eq!(a.reading(174), "—");
+    a.info.values.insert(201, Some((0, 0)));
+    assert_eq!(a.reading(201), "—");
+}
+
+#[test]
+fn template_preview_and_save_only_use_shared_inputs() {
+    let mut a = simulated();
+    a.cfg.profiles.clear();
+    a.cfg.devices.clear();
+    a.panels[1].ports = vec![15, 18];
+    a.panels[2].blocked = true;
+    a.action(Act::Edit(Dialog::Templates)).unwrap();
+    check_page(&a);
+    assert_eq!(a.templates().len(), 2);
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.cfg.profiles.len(), 2);
+    assert!(
+        a.cfg
+            .profiles
+            .iter()
+            .all(|p| p.inputs.len() == 3 && !p.inputs.contains_key("demo-3"))
+    );
+    assert_eq!(a.jobs, 0);
 }

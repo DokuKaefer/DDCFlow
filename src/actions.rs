@@ -1,0 +1,525 @@
+use super::*;
+use commands::Update;
+use engine::Job;
+
+impl App {
+    pub fn persist(&mut self, cfg: Config) -> Check<()> {
+        if self.locked_save {
+            return Err("storageWriteError");
+        }
+        self.store.save(&cfg, self.real)?;
+        let refresh = self.cfg.shortcuts != cfg.shortcuts || self.cfg.profiles != cfg.profiles;
+        if self.cfg.rules != cfg.rules {
+            self.active_rules.clear();
+        }
+        if self.cfg.plans != cfg.plans {
+            self.fading.clear();
+        }
+        self.cfg = cfg;
+        self.notify("saved", false);
+        if refresh {
+            self.keys();
+        }
+        self.update_api();
+        Ok(())
+    }
+    fn permit_leave(&self) -> bool {
+        !self.nav_dirty
+            || matches!(self.page, Page::Diagnostics | Page::News) && self.dialog.is_none()
+            || confirm(self.hwnd, self.t("discard"), self.t("missing"))
+    }
+    fn save(&mut self) -> Check<()> {
+        let mut cfg = self.cfg.clone();
+        if let Some(d) = self.dialog {
+            if d == Dialog::Sync || self.sync_fields.is_some() {
+                cfg.groups.extend(self.staged_groups.clone());
+            }
+            self.save_form(&mut cfg, d)?;
+            if self.sync_fields.is_some() && matches!(d, Dialog::Group(_)) {
+                cfg.check()?;
+                let g = cfg.groups.pop().ok_or("groupRequired")?;
+                self.fields = self.sync_fields.take().unwrap_or_default();
+                self.put(1, &g.id);
+                self.staged_groups.push(g);
+                self.dialog = Some(Dialog::Sync);
+                self.nav_dirty = true;
+                self.scroll = 0;
+                return Ok(());
+            }
+        } else if self.page == Page::Controls {
+            self.numeric_fields(&mut cfg)?;
+        }
+        self.persist(cfg)?;
+        self.merge_ports();
+        self.reset();
+        Ok(())
+    }
+    fn delete(&mut self) -> Check<()> {
+        let mut cfg = self.cfg.clone();
+        let name = match self.dialog {
+            Some(Dialog::Profile(i)) => {
+                let p = cfg.profiles.remove(i);
+                if cfg.uses(&p.id) {
+                    return Err("groupUsed");
+                }
+                self.profile_name(&p)
+            }
+            Some(Dialog::Group(i)) => {
+                let g = cfg.groups.remove(i);
+                if cfg.uses(&g.id) {
+                    return Err("groupUsed");
+                }
+                g.name
+            }
+            Some(Dialog::Rule(i)) => cfg.rules.remove(i).program,
+            Some(Dialog::Schedule(i)) => cfg.plans.remove(i).name,
+            _ => return Err("invalidChange"),
+        };
+        if confirm(
+            self.hwnd,
+            self.t("delete"),
+            &format!("{} · {}?", name, self.t("delete")),
+        ) {
+            self.persist(cfg)?;
+            self.reset();
+        }
+        Ok(())
+    }
+    pub fn set_level(&mut self, k: usize, v: u8) -> Check<()> {
+        let mut item = Update {
+            id: self.current().id.clone(),
+            ..Default::default()
+        };
+        item.levels[k] = Some(v);
+        self.fading.clear();
+        let mut items = vec![item];
+        if k == 0 {
+            self.sync_levels(&mut items);
+        }
+        self.change(items, false)
+    }
+    pub fn sync_levels(&self, items: &mut Vec<Update>) {
+        if let Some((source, group)) = &self.cfg.sync
+            && let Some(n) = items
+                .iter()
+                .find(|c| &c.id == source)
+                .and_then(|c| c.levels[0])
+        {
+            for id in self.members(group) {
+                if !items.iter().any(|c| c.id == id)
+                    && self
+                        .panels
+                        .iter()
+                        .any(|m| m.id == id && !m.blocked && m.brightness.is_some())
+                {
+                    items.push(Update {
+                        id,
+                        levels: [Some(n), None, None],
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+    }
+    pub fn wheel(&mut self, which: usize, delta: isize) -> Check<()> {
+        self.turn(which, delta)
+    }
+    fn flag(&mut self, k: &str) -> Check<()> {
+        let mut c = self.cfg.clone();
+        match k {
+            "auto" => {
+                if self.store.sandbox {
+                    return Err("unavailable");
+                }
+                store::set_run(!self.autostart)?;
+                self.autostart = !self.autostart;
+                self.notify("saved", false);
+                return Ok(());
+            }
+            "portable" => {
+                if self.store.sandbox {
+                    return Err("unavailable");
+                }
+                if self.locked_save {
+                    return Err("storageFailed");
+                }
+                if confirm(self.hwnd, self.t("portable"), self.t("storageTransfer")) {
+                    self.store.switch(&c, self.real)?;
+                    self.languages = lang::Languages::load(&self.store, false).unwrap_or_default();
+                    self.notify("storageSaved", false);
+                }
+                return Ok(());
+            }
+            "pause" => {
+                let date = today().0;
+                c.pause = if c.pause == date { String::new() } else { date };
+                self.fading.clear();
+            }
+            "overSliders" => c.wheel = !c.wheel,
+            "trayWheel" => c.tray_wheel = !c.tray_wheel,
+            "globalWheel" => c.global = !c.global,
+            "middleClick" => c.middle = !c.middle,
+            "osdShow" => c.osd = !c.osd,
+            "showChangelogOnUpdate" => c.show_changes = !c.show_changes,
+            "direct" => c.confirm = !c.confirm,
+            "hide" => c.hide = !c.hide,
+            "localKeys" => c.shortcuts = !c.shortcuts,
+            "localApi" => c.api = !c.api,
+            _ => return Err("invalidChange"),
+        }
+        if self.store.sandbox && (c.global || c.shortcuts || c.tray_wheel || c.api) {
+            return Err("unavailable");
+        }
+        self.persist(c)
+    }
+    pub fn action(&mut self, act: Act) -> Check<()> {
+        use Act::*;
+        if self.monitor_mode.is_some() && !matches!(act, Quit | Hide | Open) {
+            return Err("busyError");
+        }
+        if matches!(act, Nav(_) | Tab(_) | Select(_) | Edit(_) | Refresh | Quit)
+            && !self.permit_leave()
+        {
+            return Ok(());
+        }
+        match act {
+            Nav(page) => {
+                self.page = page;
+                self.tab = 0;
+                self.reset();
+            }
+            Tab(index) => {
+                self.tab = index;
+                self.reset();
+            }
+            Select(i) => {
+                if i >= self.panels.len() {
+                    return Err("monitorMissing");
+                }
+                self.selected = i;
+                self.pending = self.current().input.and_then(|n| n.try_into().ok());
+                self.reset();
+            }
+            Refresh => {
+                if self.jobs > 0 {
+                    return Err("busyError");
+                }
+                self.reset();
+                self.send(Job::Scan(self.real))?;
+            }
+            Identify => {
+                if self.real {
+                    ddc::identify()
+                }
+                self.identifying = true;
+                unsafe {
+                    SetTimer(self.hwnd, 2, 2600, None);
+                }
+            }
+            Choose => self.pick_input(None),
+            Switch => {
+                let n = self.pending.ok_or("invalidChange")?;
+                self.change(
+                    vec![Update {
+                        id: self.current().id.clone(),
+                        input: Some(n),
+                        ..Default::default()
+                    }],
+                    self.cfg.confirm,
+                )?;
+            }
+            Run(i) => {
+                let id = self.cfg.profiles.get(i).ok_or("cliProfile")?.id.clone();
+                self.activate(&id)?;
+            }
+            Edit(d) => {
+                self.nav_dirty = false;
+                self.edit(d);
+            }
+            Favorite(i) => {
+                let mut c = self.cfg.clone();
+                c.profiles[i].favorite = !c.profiles[i].favorite;
+                self.persist(c)?;
+            }
+            Problem(i, close) => {
+                if close && i < self.problems.len() {
+                    self.problems.remove(i);
+                } else if let Some((_, _, show)) = self.problems.get_mut(i) {
+                    *show = !*show;
+                }
+            }
+            CopyApi => {
+                commands_ui::copy(self.hwnd, self.field(0))?;
+                self.notify("reportCopied", false);
+            }
+            ManageGroups => {
+                self.page = Page::Controls;
+                self.tab = 1;
+                self.reset();
+            }
+            NewSyncGroup => {
+                if self.dialog != Some(Dialog::Sync) {
+                    return Err("invalidChange");
+                }
+                self.sync_fields = Some(std::mem::take(&mut self.fields));
+                self.edit(Dialog::Group(
+                    self.cfg.groups.len() + self.staged_groups.len(),
+                ));
+            }
+            Cancel if self.tester.is_some() => self.action(Quit)?,
+            Cancel => {
+                if let Some(fields) = self.sync_fields.take() {
+                    self.fields = fields;
+                    self.dialog = Some(Dialog::Sync);
+                    self.scroll = 0;
+                } else {
+                    self.reset();
+                }
+            }
+            ClearShortcut => {
+                self.put(100, "");
+                self.nav_dirty = true;
+            }
+            Save => self.save()?,
+            Remove => self.delete()?,
+            Field(_) | Name | Slider(_) => {}
+            Toggle(k) => self.flag(k)?,
+            Set(k, i) => {
+                let mut c = self.cfg.clone();
+                if k == "theme" {
+                    c.theme = ["system", "light", "dark"][i].into();
+                } else {
+                    let flags = &mut c
+                        .devices
+                        .entry(self.current().id.clone())
+                        .or_default()
+                        .symbols;
+                    flags[i] = !flags[i];
+                }
+                self.persist(c)?;
+            }
+            Choice(k) => {
+                self.choose(k)?;
+                if self.dialog.is_some() && self.tester.is_none() {
+                    self.nav_dirty = true;
+                }
+            }
+            AddPort => self.input_save(true)?,
+            RemovePort(n) => self.remove_port(n)?,
+            CommitInputs => self.input_save(false)?,
+            Hide => {
+                if !tray::ready() {
+                    return Err("trayError");
+                }
+                unsafe {
+                    ShowWindow(self.hwnd, SW_HIDE);
+                }
+            }
+            Open => unsafe {
+                ShowWindow(
+                    self.hwnd,
+                    if IsIconic(self.hwnd) != 0 {
+                        SW_RESTORE
+                    } else {
+                        SW_SHOW
+                    },
+                );
+                SetForegroundWindow(self.hwnd);
+            },
+            Quit => unsafe {
+                PostMessageW(self.hwnd, FINISH, 0, 0);
+            },
+            Reload => {
+                if self.store.sandbox {
+                    return Err("unavailable");
+                }
+                self.languages = lang::Languages::load(&self.store, true)?;
+                self.notify(
+                    if self.languages.partial {
+                        "languagePartial"
+                    } else {
+                        "ready"
+                    },
+                    false,
+                );
+            }
+            Mapping(i) => self.choose_mapping(i)?,
+            HistoryEntry(i) => {
+                if i == 2 {
+                    self.put(0, "");
+                    self.scroll = 0;
+                } else {
+                    let open = self.field(i + 1) == "1";
+                    self.put(i + 1, if open { "0" } else { "1" });
+                }
+            }
+            StopBatch => self.stop_batch(),
+            Reveal => self.reveal = !self.reveal,
+            Inspect(n, all) => {
+                if self.busy {
+                    return Err("busyError");
+                }
+                self.send(Job::Inspect(self.current().id.clone(), n, all))?;
+            }
+            Manual => {
+                let code = commands::code(self.field(0)).ok_or("invalidCode")?;
+                self.action(Inspect(Some(code), false))?;
+            }
+            More => self.more = !self.more,
+            Copy => {
+                let mut report = format!("DDCFlow {} · DDC/CI\r\n", env!("CARGO_PKG_VERSION"));
+                if self.info.id == self.current().id {
+                    for n in self.info.values.keys() {
+                        if *n != 96 && *n < 224 {
+                            report += &format!(
+                                "0x{n:02X}  {}  {}\r\n",
+                                self.feature(*n),
+                                self.reading(*n)
+                            );
+                        }
+                    }
+                }
+                commands_ui::copy(self.hwnd, &report)?;
+                self.notify("reportCopied", false);
+            }
+            Mode => {
+                if self.store.sandbox {
+                    return Err("unavailable");
+                }
+                if self.jobs != 0 {
+                    return Err("busyError");
+                }
+                let next = !self.real;
+                let mut c = self.store.load(next)?;
+                c.lang = self.cfg.lang.clone();
+                c.theme = self.cfg.theme.clone();
+                self.send(Job::Scan(next))?;
+                self.monitor_mode = Some((next, c));
+                self.fading.clear();
+                self.api.stop();
+            }
+            Unlock => {
+                if !self.real || self.store.sandbox {
+                    return Err("unavailable");
+                }
+                if self.jobs != 0 {
+                    return Err("busyError");
+                }
+                if self.unlocked
+                    || confirm(
+                        self.hwnd,
+                        self.t("unlock"),
+                        &format!("{}\n\n{}", self.t("unlockHint"), self.t("warn")),
+                    )
+                {
+                    self.unlocked = !self.unlocked;
+                    self.fading.clear();
+                    self.keys();
+                    self.update_api();
+                }
+            }
+            Test => {
+                if self.real {
+                    return Err("unavailable");
+                }
+                if let Some(i) = menu(
+                    self.hwnd,
+                    &["normal", "temp", "down", "partialInputs"].map(|k| self.t(k).into()),
+                ) {
+                    self.send(Job::Test(
+                        self.current().id.clone(),
+                        [
+                            Scenario::Normal,
+                            Scenario::Temporary,
+                            Scenario::Offline,
+                            Scenario::Partial,
+                        ][i],
+                    ))?;
+                }
+            }
+            ViewOne => self.single = !self.single,
+            Export => {
+                self.store.backup(&self.cfg)?;
+                self.notify("backupDone", false);
+            }
+            Folder => self.store.open()?,
+            Import | Xml => {
+                if self.store.sandbox {
+                    return Err("unavailable");
+                }
+                self.import_file(act == Xml)?;
+            }
+            Osd => self.overlay(0),
+            Binding(scope, row, col) => self.binding(scope, row, col)?,
+            Symbol(k, col) => self.symbol(k, col)?,
+            Position(i) => {
+                let mut c = self.cfg.clone();
+                c.position = i as u8;
+                self.persist(c)?;
+            }
+            OsdSetting(duration) => self.osd_setting(duration)?,
+            Enable(i) | Skip(i) => {
+                let mut c = self.cfg.clone();
+                let p = &mut c.plans[i];
+                if matches!(act, Enable(_)) {
+                    p.enabled = !p.enabled
+                } else {
+                    p.skip = !p.skip
+                }
+                self.persist(c)?;
+            }
+            Key(k) => {
+                if self.dialog == Some(Dialog::Sync) && k >= 400 {
+                    let panel = self
+                        .panels
+                        .get(k - 400)
+                        .filter(|m| m.brightness.is_some() && !m.blocked)
+                        .ok_or("monitorMissing")?;
+                    self.put(0, panel.id.clone());
+                } else if matches!(self.dialog, Some(Dialog::Profile(_)))
+                    && (1..=self.panels.len()).contains(&k)
+                {
+                    self.pick_input(Some(k - 1))
+                } else {
+                    self.put(k, if self.field(k) == "1" { 0 } else { 1 });
+                }
+                self.nav_dirty = true;
+            }
+            Shortcut(i) => {
+                if self.store.sandbox {
+                    return Err("unavailable");
+                }
+                let p = &self.cfg.profiles[i];
+                shortcut::desktop(&p.id, &self.profile_name(p))?;
+                self.notify("saved", false);
+            }
+            PickProgram => {
+                let apps = if self.store.sandbox {
+                    vec!["studio.exe".into(), "demo.exe".into()]
+                } else {
+                    programs::snapshot()
+                        .map_err(|_| "appReadError")?
+                        .into_keys()
+                        .collect::<Vec<_>>()
+                };
+                if let Some(index) = menu(self.hwnd, &apps) {
+                    self.put(0, &apps[index]);
+                    self.nav_dirty = true;
+                }
+            }
+            LaunchApi => {
+                let mut app = std::process::Command::new(
+                    std::env::current_exe().map_err(|_| "apiLaunchError")?,
+                );
+                if self.store.sandbox {
+                    app.arg("--sandbox");
+                }
+                app.args(["--api-test", &self.cfg.lang, &self.cfg.theme])
+                    .spawn()
+                    .map_err(|_| "apiLaunchError")?;
+            }
+            TryApi(i) => self.test_request(i)?,
+        }
+        Ok(())
+    }
+}

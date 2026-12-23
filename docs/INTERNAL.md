@@ -1,6 +1,6 @@
-# Interne Entwicklungsnotiz · erster Vergleichsprototyp
+# Entwicklung und Prüfung von DDCFlow
 
-## Entscheidung
+## Entscheidung für die erste Monitorübersicht
 
 Für Windows 10 und 11 x64 verwendet der Prototyp die Windows-API über die Rust-Bindings von Microsoft. Das Fenster, die gesamte Darstellung, die Ereignisverarbeitung und der Simulator sind in Rust geschrieben. Windows liefert native Schaltflächen, Schieberegler und Menüs. Die Darstellung erfolgt doppelt gepuffert mit GDI. Pro Monitor ist eine eigene DPI-Skalierung aktiviert. Die Lösung benötigt keine Web-Laufzeit und keinen zusätzlichen Shader-Compiler. Dafür müssen wir Layout, Fokus, Zeichnen und die Sicherheit der Windows-Aufrufe selbst warten.
 
@@ -19,15 +19,17 @@ Quellen für die Auswahl sind die [GPUI-Dokumentation](https://gpui.rs/), die [v
 
 DDCFlow wird unter GPL-3.0-only entwickelt. Testgeräte und Beispiele sind frei erfunden.
 
-Das Lockfile enthält neben diesem Projekt nur windows-sys 0.61.2 und windows-link 0.2.1. Beide bieten MIT oder Apache-2.0 an. Für diese Kombination mit GPL-3.0-only werden die MIT-Bedingungen samt unveränderten Hinweisen in `licenses/` verwendet. Der MIT-Hinweis des Rust-Projekts liegt ebenfalls dort. Siehe [Rust-Lizenzhinweise](https://rustc-dev-guide.rust-lang.org/licenses.html) und [GNU zur GPLv3](https://www.gnu.org/licenses/quick-guide-gplv3.pdf). Vor einer Weitergabe sind die vollständigen Laufzeit- und Toolchain-Hinweise einschließlich der Standardbibliothek und MinGW sowie Quelltextbereitstellung gesondert zu prüfen. Dies ist keine Freigabe zur Distribution.
+Der aktuelle Stand verwendet Win32, GDI und GDI+ über die Microsoft-Bindings. Die eingebetteten Konturen für die Bedienelemente tragen die Lizenzhinweise von Lucide und Feather. Die Quellen der Abhängigkeiten sind in Cargo.lock festgeschrieben. Die Hinweise für das Windows-Ziel liegen in [Dependencies.md](../licenses/Dependencies.md) und [Lucide.txt](../licenses/Lucide.txt). Vor einer Verteilung sind Laufzeit- und Toolchain-Hinweise einschließlich der Standardbibliothek und MinGW sowie Quelltextbereitstellung separat zu prüfen.
 
-## Aufbau und Grenzen
+## Architektur und Grenzen
 
-* Der Kern in `src/lib.rs` verbietet unsicheren Code. Stabile fiktive IDs sind unabhängig von der Reihenfolge. Die Positionen stammen aus virtuellen Rechtecken mit verschiedenen Auflösungen. Es gibt keine Erkennung echter Geräte.
-* Ein Arbeitsthread besitzt das Backend und verarbeitet die Aufträge der Reihe nach. Vor Profiländerungen werden alle Ziele geprüft. Leseversuche warten nach einem Ausfall 60 und dann 120 ms. Schreibaufträge werden nicht wiederholt. Bei verkürzter Eingangsliste wird der vorhandene Vorrat ergänzt. Testfehler sind außerhalb der Backend-Schnittstelle eingespeist.
-* Eine echte Implementierung braucht zusätzlich Hotplug-Schutz, eindeutige Gerätekennungen, bestätigte Rückmeldungen pro Schreibvorgang, Zeitgrenzen und Begrenzung schnell aufeinanderfolgender Regleraufträge. Die [Etappen](PLAN.md) beginnen mit reiner Erkennung und Lesebetrieb.
-* `src/main.rs` verbindet Ereignisse und Warteschlange. `src/paint.rs` berechnet Layout und Darstellung. Die Sprachdateien enthalten pro Zeile einen Schlüssel und einen Wert, getrennt durch das erste Gleichheitszeichen. Texte werden als Daten eingebettet. Eine neue Sprache erfordert einen neuen Eintrag in `src/lang.rs` und eine Auswahltaste.
-* Das Fenster hat eine separate Klassenkennung. Ein Tray-Symbol pro laufender Vorschau. Die Sitzung hat keinen dauerhaften Speicher und verwendet nur simulierte Geräte.
+* Der Kern in `src/lib.rs`, `workspace.rs` und `commands.rs` verbietet unsicheren Code. Er prüft Werte, Konfiguration, Termine, Kürzel, Befehle und XML. Die Windows-Schicht hält Gerätezugriffe, Shell-Funktionen und Benutzeroberfläche getrennt.
+* `engine.rs` serialisiert Geräteaufträge. Unterschiedliche Geräte können parallel antworten. Vor dem Schreiben prüft das Backend Gerätekennung und Topologie. Ein physisches Gerät kann trotz Vorprüfung getrennt werden. Mehrere Schreibvorgänge sind keine atomare Transaktion. Bei Teilfehlern werden erfolgreiche Monitore getrennt aktualisiert.
+* Bei einem ungültigen oder fehlgeschlagenen Leseversuch vor einer Pegeländerung folgen höchstens zwei Wiederholungen mit 60 und 120 ms Pause. Schreibaufträge werden nicht automatisch wiederholt. Ein einzelner Treiberaufruf lässt sich nicht abbrechen. Die Diagnose prüft die Abbruchanforderung vor der nächsten Zusatzabfrage.
+* Die Sitzung startet in der Simulation. Der Lesemodus benutzt die Windows-Gerätefunktionen erst nach Auswahl. Der Schreibzugriff erfordert eine Freigabe in der laufenden Sitzung. Ein Windows-Anmeldestart kann damit kein Profil auf physischen Geräten auslösen. Abmeldeaktionen hängen vom verfügbaren Zeitfenster des Betriebssystems ab.
+* Die lokale Zuordnung nutzt opake Schlüssel. Die ursprüngliche Gerätekennung bleibt in der Sitzung. Die Schlüssel sind keine Anonymisierung. Konfigurationsdateien und Backups bleiben privat. Eine Konfigurationssicherung gehört ausschließlich in die dafür vorgesehene Importfunktion.
+* `view.rs`, `pages.rs`, `dialogs.rs` und `controls.rs` erzeugen die Darstellung. `paint.rs` und `vector.rs` zeichnen sie samt Untergrund der Kindfenster. `dropdown.rs` und `popup.rs` implementieren Auswahllisten und Infobereich. Vier TSV-Dateien liefern die integrierten Texte. Zusätzliche JSON-Dateien werden auf Sprachkürzel, Größe, Schlüssel, Steuerzeichen und Platzhalter geprüft.
+* `pipe.rs` stellt auf Wunsch eine Windows Named Pipe bereit. Der separate API-Test kommuniziert über diese Schnittstelle. Der Simulationsmodus des Testfensters arbeitet nur mit Testdaten. Die Stream-Deck-Anbindung in `deck.rs` empfängt [native WebSocket-Ereignisse](https://docs.elgato.com/streamdeck/sdk/v1/references/websocket/plugin/) ausschließlich über eine Verbindung zu Loopback. Halten blättert durch die Profile, kurzes Drücken fordert eine bestehende Zuordnung an. Ein positiver API-Bescheid bestätigt die Annahme der Anfrage.
 
 ## Reproduzieren
 
@@ -35,12 +37,23 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 
 ```powershell
 ./scripts/build.ps1
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Preview.exe
+py -3 scripts/package.py
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.0.exe out/DDCFlow-Rust-0.3.0.zip out/DDCFlow-Rust-0.3.0-StreamDeck.zip
 ```
 
-Der zweite Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
+Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
 
-## Verifikation und Messung
+## Verifikation der Vorschau 0.3.0
+
+* Windows x64, 15 Tests des Kerns und 43 Tests der Windows-Anwendung. Formatprüfung, Clippy mit Warnungen als Fehler und optimierter Build bestanden. Die acht Tests der lokalen Datenschutzprüfung schließen die Paketprüfung ein.
+* Der Test mit verborgenem Win32-Fenster erzeugt echte Kindfenster, prüft die Navigation und Texte auf Deutsch und Englisch und sendet eine Regleränderung an ein simuliertes Gerät. Weitere Tests prüfen das Layout für vier Sprachen und drei Fenstergrößen, Sperren, Profilwechsel, Eingabefehler, Zuordnungen, Gruppen, Diagnosewerte, Zeitberechnung, Symbolkonturen und Bildschirmhinweise.
+* Der IPC-Test verbindet einen Testclient mit einer eigenen kurzlebigen Pipe und prüft gültige und ungültige Profilanfragen. Keine Benutzerprofile und keine echten DDC-Befehle. Die Tastenlogik für Stream Deck wurde mit synthetischen Ereignissen geprüft. Die lokale Prüfung des entpackten Moduls mit dem Elgato-Prüfwerkzeug war erfolgreich. Beide ZIP-Dateien wurden zusätzlich mit der Dateiliste und den Eingabebytes abgeglichen.
+* Mit der Prozessvariablen DDCFLOW_VIEWS und dem Test render_synthetic_views lassen sich die Ansichten für Deutsch im dunklen und Englisch im hellen Design neu erzeugen. Die lokal gerenderten Ansichten enthalten synthetische Daten. Verglichen wurden Übersicht, Profile, Eingänge, Steuerung, Automatisierung, Diagnose, Einstellungen, Changelog, Auswahlliste und Tray einschließlich Dialogen. Zusätzlich prüft native_controls_and_messages_on_hidden_test_window die Win32-Bedienelemente in einem verborgenen Fenster. Mit DDCFLOW_VIEWS werden die tatsächlichen Fensterabmessungen und Inhalte ausgelesen und in ein eigenes Bitmap gerendert. Der Desktop wird nicht aufgenommen. Der Vergleich ist visuell. Er deckt keine Bildschirmtreiber oder individuellen Windows-Einstellungen ab.
+* Offene Prüfung an physischen Geräten betrifft DDC/CI, Adapter, Hotplug, dynamische Skalierung, globales Mausrad, Nutzbarkeit mit Hilfstechniken, Anmelden und Abmelden sowie die tatsächliche Stream-Deck-Anbindung. Das Setup und eine vollständige Übernahme abweichender JSON-Schemata sind offen. Die lokale Vorschau ist keine Freigabe für eine Veröffentlichung.
+
+## Messung der ersten Monitorübersicht
+
+Diese Zahlen stammen ausschließlich vom ersten Prototyp. Sie beschreiben weder die aktuelle EXE noch eine Geschwindigkeitsdifferenz zu anderen Programmen.
 
 * Formatprüfung, 14 Rust-Tests, Clippy für alle Ziele, Release-Build und sechs Datenschutztests erfolgreich. Die Rust-Tests decken Geometrie, stabile Zuordnung, Einzelauswahl, Profile, die Warteschlange, Leseprobleme, lokalisierte Beschriftungen, Platzhalter und kollisionsfreie Positionen ab.
 * Am laufenden Fenster geprüft wurden vier Geräte, Sprachwechsel in beide Richtungen mit vorgemerktem Eingang, bewusstes Umschalten, Maus und Zifferntasten, alle drei Regler, beide Profile mit Ausnahme, Einzelansicht, Mindestbreite und Mindesthöhe, Fokusverlust sowie alle drei Lesetests. Die kleine Ansicht wurde auf diesem System bis zum sichtbaren Fenstermaß von etwa 760 × 633 Pixeln verkleinert. Keine DDC-Zugriffe auf reale Hardware.
@@ -53,4 +66,4 @@ Der zweite Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 Nur lokale Git-Konfiguration. Der Abgleich erfolgte mit der tatsächlich vom angemeldeten GitHub-Konto zugeordneten Noreply-Identität. Die Hooks prüfen den vollständigen Index über Git-Objekte, die effektiven Autor- und Committer-Werte, Signaturoptionen und die Commit-Nachricht. Keine globale Konfiguration ändern. Keine Personen- oder Gerätewerte in Meldungen aufnehmen.
 
-`scripts/privacy.py` prüft Textmuster und lokal ermittelte Namen. Zusätzliche private Suchbegriffe können über `DDCFLOW_PRIVATE_TERMS` nur im Prozess mit senkrechtem Strich getrennt vorgegeben werden. Die Suche ist heuristisch und kann keine vollständige Anonymität garantieren. Prüfe Inhalte zusätzlich manuell. Die Prüfergebnisse enthalten nur Kategorien. Für Pakete werden ZIP-Inhalte, Textdateien und x64-EXE einschließlich UTF-16 in beiden Ausrichtungen, Debug-Verzeichnis, COFF-Symbolen und CodeView-Markierungen geprüft. Die untersuchte EXE enthält Namen von DWARF-Abschnitten als Text, aber keine entsprechenden PE-Abschnitte, Debug-Verzeichnisse oder PDB-Verweise. Bilder sind separat visuell zu kontrollieren. Komprimierte Installer benötigen später eigene Entpack- und Prüfverfahren.
+`scripts/privacy.py` prüft Textmuster und lokal ermittelte Namen. Zusätzliche private Suchbegriffe können über `DDCFLOW_PRIVATE_TERMS` nur im Prozess mit senkrechtem Strich getrennt vorgegeben werden. Die Suche ist heuristisch und kann keine vollständige Anonymität garantieren. Prüfe Inhalte zusätzlich manuell. Die Prüfergebnisse enthalten nur Kategorien. Für Pakete werden ZIP-Inhalte, Textdateien und x64-EXE einschließlich UTF-16 in beiden Ausrichtungen, Debug-Verzeichnis, COFF-Symbolen und CodeView-Markierungen geprüft. Die untersuchte EXE enthält Namen von DWARF-Abschnitten als Text, aber keine entsprechenden PE-Abschnitte, Debug-Verzeichnisse oder PDB-Verweise. Für das Stream-Deck-Zusatzmodul akzeptiert der Paketprüfer nur die festgelegte Projektkennung im Autorenfeld. Die beiden PNG-Dateien und die SVG-Symbole müssen an festgelegten Pfaden bytegenau mit den generierten Grafiken übereinstimmen. Sonstige Bilder sind separat visuell zu kontrollieren. Komprimierte Installer benötigen später eigene Entpack- und Prüfverfahren.

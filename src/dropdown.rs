@@ -1,0 +1,388 @@
+//! Native picker, anchored to the field and clipped to the current work area.
+use super::*;
+use view::{Colors, Shape};
+thread_local! {
+ pub static VIEW:RefCell<Scene>=RefCell::new(Scene::default());
+ static WINDOW:Cell<HWND>=const{Cell::new(null_mut())};
+ static FIELD:Cell<HWND>=const{Cell::new(null_mut())};
+}
+pub fn is(h: HWND) -> bool {
+    !h.is_null() && h == WINDOW.get()
+}
+pub fn opened(h: HWND) -> bool {
+    !h.is_null() && h == FIELD.get()
+}
+const ROW: i32 = 34;
+const INSET: i32 = 6;
+struct Choices<'a> {
+    items: &'a [String],
+    blocked: &'a [usize],
+    marked: Option<usize>,
+    focus: Option<usize>,
+    first: usize,
+    rows: usize,
+    width: i32,
+    colors: Colors,
+}
+impl Choices<'_> {
+    fn height(&self) -> i32 {
+        self.rows as i32 * ROW + 2 * INSET
+    }
+    fn reveal(&mut self) {
+        if let Some(i) = self.focus.or(self.marked) {
+            if i < self.first {
+                self.first = i;
+            }
+            if i >= self.first + self.rows {
+                self.first = i + 1 - self.rows;
+            }
+        }
+    }
+    fn select(&mut self, step: i32) {
+        let mut i = self.focus.or(self.marked).map_or(
+            if step < 0 {
+                self.items.len() as i32
+            } else {
+                -1
+            },
+            |n| n as i32,
+        );
+        for _ in 0..self.items.len() {
+            i = (i + step).rem_euclid(self.items.len() as i32);
+            if !self.blocked.contains(&(i as usize)) {
+                self.focus = Some(i as usize);
+                self.reveal();
+                break;
+            }
+        }
+    }
+    fn scene(&self) -> Scene {
+        let c = self.colors;
+        let w = self.width;
+        let h = self.height();
+        let mut s = Scene {
+            h,
+            w,
+            colors: c,
+            ..Default::default()
+        };
+        s.shapes
+            .push(Shape::Panel((0, 0, w, h), c.panel, c.edge, 11));
+        for (i, text) in self
+            .items
+            .iter()
+            .enumerate()
+            .skip(self.first)
+            .take(self.rows)
+        {
+            let y = INSET + (i - self.first) as i32 * ROW;
+            let checked = Some(i) == self.marked;
+            let ink = if self.blocked.contains(&i) {
+                c.muted
+            } else if checked {
+                c.key
+            } else {
+                c.ink
+            };
+            if checked || self.focus == Some(i) {
+                let fill = if checked {
+                    c.soft
+                } else if c.dark {
+                    0x29363a
+                } else {
+                    0xe7f4f3
+                };
+                s.shapes
+                    .push(Shape::Panel((6, y, w - 12, ROW), fill, fill, 6));
+            }
+            s.words(
+                (16, y, w - 49, ROW),
+                text,
+                13,
+                if checked { 600 } else { 400 },
+                ink,
+            );
+            if checked {
+                s.glyph((w - 37, y, 22, ROW), "check", c.key);
+            }
+        }
+        if self.rows < self.items.len() {
+            let n = self.items.len() as i32;
+            let size = ((h - 16) * self.rows as i32 / n).max(15);
+            let offset = (h - 16 - size) * self.first as i32 / (n - self.rows as i32);
+            s.shapes.push(Shape::Panel(
+                (w - 6, 8 + offset, 3, size),
+                c.muted,
+                c.muted,
+                2,
+            ));
+        }
+        s
+    }
+}
+unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize {
+    unsafe {
+        match msg {
+            WM_PAINT => {
+                paint::render(h, 0);
+                0
+            }
+            WM_ERASEBKGND => 1,
+            WM_MOUSEACTIVATE => MA_NOACTIVATE as isize,
+            _ => DefWindowProcW(h, msg, wp, lp),
+        }
+    }
+}
+pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
+    if labels.is_empty() || main.is_null() {
+        return None;
+    }
+    unsafe {
+        let parent = popup::menu_owner(main);
+        let mut field = GetFocus();
+        let id = GetDlgCtrlID(field) as usize;
+        let current = if popup::is(parent) {
+            popup::node_at(id)
+        } else {
+            node(id)
+        };
+        let marked = current.and_then(|n| labels.iter().position(|v| *v == n.value));
+        let mut anchor = RECT::default();
+        if GetParent(field) != parent || GetWindowRect(field, &mut anchor) == 0 {
+            field = null_mut();
+            let mut p = POINT::default();
+            GetCursorPos(&mut p);
+            anchor = RECT {
+                left: p.x,
+                top: p.y,
+                right: p.x + 215,
+                bottom: p.y,
+            };
+        }
+        let mut mi = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if GetMonitorInfoW(MonitorFromRect(&anchor, MONITOR_DEFAULTTONEAREST), &mut mi) == 0 {
+            return None;
+        }
+        let r = mi.rcWork;
+        let dpi = GetDpiForWindow(parent).max(96) as i32;
+        let gap = px(5, dpi);
+        let rows = labels.len().min(9);
+        let above = anchor.top - r.top - gap;
+        let below = r.bottom - anchor.bottom - gap;
+        let up = below < px(ROW * rows as i32 + 12, dpi) && above > below;
+        let free = (if up { above } else { below }) * 96 / dpi;
+        let rows = rows.min(((free - 12) / ROW).max(1) as usize);
+        let width = (anchor.right - anchor.left) * 96 / dpi;
+        let longest = labels
+            .iter()
+            .map(|t| t.chars().count() as i32 * 7 + 50)
+            .max()
+            .unwrap_or(0);
+        let mut values = Choices {
+            items: labels,
+            blocked,
+            marked,
+            focus: None,
+            first: 0,
+            rows,
+            width: width
+                .max(longest.min(440))
+                .min((r.right - r.left) * 96 / dpi),
+            colors: CURRENT.with_borrow(|s| s.colors),
+        };
+        values.reveal();
+        let w = px(values.width, dpi);
+        let h = px(values.height(), dpi);
+        let x = anchor.left.min(r.right - w).max(r.left);
+        let y = if up {
+            anchor.top - gap - h
+        } else {
+            anchor.bottom + gap
+        };
+        let instance = GetModuleHandleW(null());
+        let cls = WNDCLASSW {
+            lpfnWndProc: Some(proc),
+            hInstance: instance,
+            hCursor: LoadCursorW(null_mut(), IDC_HAND),
+            lpszClassName: w!("DDCFlow.RustPreview.Picker"),
+            style: CS_DROPSHADOW,
+            ..Default::default()
+        };
+        RegisterClassW(&cls);
+        let window = CreateWindowExW(
+            WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+            cls.lpszClassName,
+            null(),
+            WS_POPUP,
+            x,
+            y,
+            w,
+            h,
+            parent,
+            null_mut(),
+            instance,
+            null(),
+        );
+        if window.is_null() {
+            return None;
+        }
+        let r = px(22, dpi);
+        let region = CreateRoundRectRgn(0, 0, w + 1, h + 1, r, r);
+        if SetWindowRgn(window, region, 0) == 0 {
+            DeleteObject(region);
+        }
+        WINDOW.set(window);
+        FIELD.set(field);
+        VIEW.replace(values.scene());
+        if !field.is_null() {
+            InvalidateRect(field, null(), 0);
+            UpdateWindow(field);
+        }
+        ShowWindow(window, SW_SHOWNOACTIVATE);
+        UpdateWindow(window);
+        SetCapture(window);
+        let mut selected = None;
+        let mut pressed = None;
+        let mut msg = MSG::default();
+        while GetCapture() == window && IsWindow(parent) != 0 {
+            if GetMessageW(&mut msg, null_mut(), 0, 0) <= 0 {
+                PostQuitMessage(0);
+                break;
+            }
+            let mut point = msg.pt;
+            ScreenToClient(window, &mut point);
+            let offset = point.y * 96 / dpi - INSET;
+            let index = values.first + (offset.max(0) / ROW) as usize;
+            let hit = (point.x >= 0
+                && point.x < w
+                && offset >= 0
+                && index < values.first + rows
+                && !blocked.contains(&index))
+            .then_some(index);
+            match msg.message {
+                WM_MOUSEMOVE => {
+                    if values.focus == hit {
+                        continue;
+                    }
+                    values.focus = hit;
+                }
+                WM_MOUSEWHEEL => {
+                    let amount = (msg.wParam >> 16) as i16;
+                    values.first = (values.first as i32 - amount.signum() as i32 * 3)
+                        .clamp(0, (labels.len() - rows) as i32)
+                        as usize;
+                    values.focus = None;
+                }
+                WM_LBUTTONDOWN => {
+                    if hit.is_none() {
+                        break;
+                    }
+                    pressed = hit;
+                }
+                WM_LBUTTONUP => {
+                    if pressed.is_some() && pressed == hit {
+                        selected = hit;
+                        break;
+                    }
+                }
+                WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_SYSKEYDOWN | WM_CANCELMODE => break,
+                WM_KEYDOWN => match msg.wParam as u16 {
+                    VK_ESCAPE | VK_TAB => break,
+                    VK_UP => values.select(-1),
+                    VK_DOWN => values.select(1),
+                    VK_HOME => {
+                        values.focus = Some(labels.len() - 1);
+                        values.select(1);
+                    }
+                    VK_END => {
+                        values.focus = Some(0);
+                        values.select(-1);
+                    }
+                    VK_RETURN | VK_SPACE => {
+                        selected = values.focus.or(marked);
+                        break;
+                    }
+                    _ => {
+                        TranslateMessage(&msg);
+                    }
+                },
+                WM_CHAR => {
+                    if let Some(ch) = char::from_u32(msg.wParam as u32) {
+                        let prefix = ch.to_lowercase().to_string();
+                        if let Some(i) = labels.iter().enumerate().position(|(i, l)| {
+                            !blocked.contains(&i) && l.to_lowercase().starts_with(&prefix)
+                        }) {
+                            values.focus = Some(i);
+                            values.reveal();
+                        }
+                    }
+                }
+                WM_CLOSE | WM_DPICHANGED | WM_DISPLAYCHANGE | WM_QUERYENDSESSION => {
+                    DispatchMessageW(&msg);
+                    break;
+                }
+                _ => {
+                    DispatchMessageW(&msg);
+                    continue;
+                }
+            }
+            VIEW.replace(values.scene());
+            InvalidateRect(window, null(), 0);
+        }
+        if GetCapture() == window {
+            ReleaseCapture();
+        }
+        DestroyWindow(window);
+        WINDOW.set(null_mut());
+        FIELD.set(null_mut());
+        VIEW.replace(Scene::default());
+        if !field.is_null() {
+            InvalidateRect(field, null(), 0);
+        }
+        selected.filter(|i| !blocked.contains(i))
+    }
+}
+#[test]
+fn keyboard_skips_reserved_entries() {
+    let items = vec![String::new(); 13];
+    let mut v = Choices {
+        items: &items,
+        marked: Some(0),
+        focus: None,
+        first: 0,
+        rows: 4,
+        width: 240,
+        blocked: &[1, 2],
+        colors: Colors::new(true),
+    };
+    v.select(1);
+    assert_eq!(v.focus, Some(3));
+    v.select(1);
+    assert_eq!(v.first, 1);
+    v.select(-1);
+    v.select(-1);
+    assert_eq!(v.focus, Some(0));
+}
+
+#[cfg(test)]
+pub fn preview(a: &App) -> Scene {
+    let labels: Vec<_> = a
+        .ports(0)
+        .into_iter()
+        .map(|n| a.describe(0, n, true))
+        .collect();
+    Choices {
+        items: &labels,
+        blocked: &[],
+        marked: Some(0),
+        focus: Some(1),
+        first: 0,
+        rows: labels.len(),
+        width: 280,
+        colors: Colors::new(a.dark()),
+    }
+    .scene()
+}

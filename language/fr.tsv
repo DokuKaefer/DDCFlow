@@ -1,0 +1,788 @@
+accept	Ajouter des profils
+activeInput	Active
+activeMatrix	LCD (matrice active)
+addBinding	Ajouter une action
+addFavorite	Afficher dans le menu
+addPort	Ajouter une entrée
+addProfile	Nouveau profil
+advertised	Signalé
+allProfiles	Tous les profils
+allScreens	Tous les écrans
+allowHint	Sans sélection, les tâches, les règles et la synchronisation sont désactivées. Les profils de connexion et d’arrêt sont dissociés.
+allowRules	Activer les automatismes de ce fichier
+altKey	Alt
+apertureGrille	CRT (grille d’ouverture)
+apiAccepted	Demande acceptée. Vérifiez la confirmation éventuelle dans DDCFlow et l’image sur l’écran.
+apiActive	En service · Accès local
+apiBadReply	La réponse ne correspond pas à l’API DDCFlow.
+apiBusy	L’API est occupée. Réessayez dans un instant.
+apiCheck	Tester la connexion
+apiChoose	Choisir un profil…
+apiConfirm	Envoyer « {name} » à DDCFlow ? La source vidéo peut changer et un écran peut rester noir.
+apiCopyError	Échec de la copie. Sélectionnez la réponse et appuyez sur Ctrl+C.
+apiFailed	Interface indisponible. Vérifiez si une autre instance de DDCFlow est ouverte.
+apiGone	Ce profil n’est plus disponible. Relisez les profils.
+apiHint	Les applications de votre session Windows peuvent lire les noms des profils et les valeurs des écrans et demander un profil. La confirmation des changements d’entrée reste active si vous l’avez choisie.
+apiInterrupted	Réponse incomplète. Vérifiez l’entrée avant de redemander un profil.
+apiLaunchError	Impossible d’ouvrir le test de l’API locale.
+apiMonitors	Lire les écrans
+apiNoProfiles	Aucun profil enregistré dans DDCFlow.
+apiOffline	DDCFlow est inaccessible. Lancez l’application et vérifiez l’accès local dans Paramètres → Stream Deck et API locale.
+apiOpen	Ouvrir le test
+apiProfiles	Lire les profils
+apiReadHint	Le test de connexion lit les dernières valeurs des écrans. Les trois requêtes ne modifient aucun écran.
+apiResponse	Réponse de l’API
+apiSelectHint	La sélection seule ne change aucune entrée.
+apiTool	Test de l’API locale
+apiToolHint	Vérifiez la connexion dans une fenêtre séparée sans modifier le réglage d’accès.
+apiUnavailable	DDCFlow n’a pas pu traiter la demande.
+apiUntried	Connexion non confirmée
+apiWaiting	En attente de DDCFlow…
+appOpen	Ouvrir DDCFlow
+appQuit	Quitter
+appReadError	Impossible de charger la liste des applications.
+appTheme	Comme DDCFlow
+appearance	Apparence
+apply	Appliquer
+applying	Envoyé
+askDelete	Supprimer le profil ?
+askFirst	Demander avant de changer
+assign	Associer les entrées
+auto	Démarrer avec Windows
+autoRules	Règles
+back	Retour
+backToControls	Retour aux commandes
+backupDone	Configuration enregistrée
+backupExport	Exporter le JSON
+backupFailed	Échec de la sauvegarde ou de la restauration. Vérifiez la destination et les droits d’écriture.
+backupHint	Le fichier JSON contient les profils, les identifiants, les raccourcis, les règles et l’historique. Gardez-le privé. Les fichiers sont dans le sous-dossier backups.
+backupImport	Importer un JSON
+backupInvalid	Configuration DDCFlow invalide ou fichier de plus de 8 Mo.
+backupPreview	Vérifier la restauration
+backupRestore	Sauvegarder et restaurer
+backupWarning	DDCFlow sauvegarde vos réglages avant de les remplacer et de recharger la fenêtre. L’historique local est conservé.
+backups	Sauvegardes de la configuration
+basics	Réglages de base
+batchFailed	{count} sans réponse valide
+batchHint	Les commandes d’écriture, les tables et les codes réservés sont bloqués. Lisez les événements et les codes inconnus ou propres au fabricant séparément.
+batchProgress	{done} sur {total} interrogées
+batchStopped	Annulé
+batchWaiting	Lecture des fonctions…
+bindingInactive	Désactivé
+blocked	Identité d’écran ambiguë
+blueGain	Gain du bleu
+bottom	Bas
+bottomLeft	En bas à gauche
+bottomRight	En bas à droite
+brightness	Luminosité
+busy	Envoi des commandes…
+busyError	L’écran est occupé.
+cancel	Annuler
+captureHint	Enregistrez les entrées actuelles dans un profil ou définissez vos propres associations.
+changelog	Nouveautés
+changelogOnUpdateHint	Affiche les nouveautés au premier démarrage d’une nouvelle version.
+changesAdded	Ajouts
+changesChanged	Modifications
+changesFixed	Corrections
+changesRemoved	Suppressions
+chooseFavorites	Choisir les favoris
+clearSearch	Effacer la recherche
+cliBusy	Commande ignorée. Terminez l’action en cours dans DDCFlow puis réessayez.
+cliControl	Un réglage demandé est indisponible. Vérifiez les curseurs dans Écrans.
+cliDuplicate	Ne choisissez qu’une entrée par écran et par ligne de commande.
+cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entrées.
+cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
+cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
+cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.0.exe --profile "Laptop" ou DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
+clockTime	Heure
+close	Fermer
+codeExample	Ex. 0x60
+colorPreset	Préréglage de couleur
+configFile	Fichier de configuration
+confirm	Changer d’entrée ?
+connected	Écrans connectés · {count}
+connection	Chemin du périphérique
+connectionLabel	DDC/CI
+contrast	Contraste
+controls	Commandes
+copy	Copier
+copyError	Échec de la copie. Sélectionnez le texte et appuyez sur Ctrl+C.
+create	Entrées actuelles
+ctrlKey	Ctrl
+current	Entrée actuelle
+customColor	Couleur personnalisée
+dark	Sombre
+ddcAttempts	Tentatives de lecture
+ddcCode	Code VCP
+ddcDetails	Détails
+ddcInvalid	Réponse invalide
+ddcMonitor	Écran « {name} »
+ddcRange	{value} sur {max}
+ddcReady	Connecté
+ddcWindows	Code d’erreur Windows
+deckHint	Utilisez Stream Deck avec l’API locale. Le premier appui choisit le premier profil. Maintenez 0,75 seconde pour passer au suivant. Appuyez brièvement pour lancer le profil.
+declined	Refusé
+delete	Supprimer
+deleteGroup	Supprimer le groupe d’écrans ?
+deleteGroupHint	Supprimer « {name} » ? Vos profils resteront inchangés.
+deleteRule	Supprimer la règle ?
+demo	Démo
+desktopShortcut	Créer un raccourci sur le Bureau
+diagGood	Les quatre réglages de base ont répondu. Le changement d’entrée n’a pas été testé.
+diagHint	La vérification rapide lit quatre valeurs de base. « Tout lire » vérifie aussi les heures de fonctionnement et les autres fonctions prises en charge.
+diagReport	Rapport sans numéros de série ni identifiants de périphérique
+diagnostics	Diagnostic
+direct	Confirmer avant de changer d’entrée
+directHint	S’applique aussi au menu de notification, aux raccourcis clavier et du Bureau et aux lignes de commande.
+discard	Abandonner
+disconnect	Un écran est indisponible. Actualisez les écrans.
+display	Affichage
+dontask	Changer immédiatement la prochaine fois
+duplicate	Nom ou raccourci déjà utilisé.
+duplicateMonitor	Choisissez un nom d’écran unique.
+edidMade	Fabrication
+edidModelYear	Année du modèle
+edidPanel	Surface affichée
+edidSize	{width} × {height} cm
+edidSource	Données de l’écran (EDID)
+edidVendor	Code fabricant · EDID
+edidWeek	{year} · Semaine {week}
+edit	Modifier
+editGroup	Modifier le groupe d’écrans
+editPlan	Modifier la tâche
+editProfile	Modifier le profil
+empty	Aucun profil
+emptyPlansHint	Choisissez « Nouvelle tâche » pour changer de profil ou réduire la luminosité le soir.
+endDate	Au
+ended	Terminé
+enterRule	Activer un profil
+error	Erreur
+everyDay	Tous les jours
+example	Les suggestions dépendent des entrées signalées par vos écrans. L’enregistrement ne change aucune entrée.
+exitRule	Profil suivant
+fadeDuration	Transition en minutes (0 pour un changement immédiat)
+fadeMinutes	En {n} min
+failed	Échec
+favoriteHint	Cliquez sur l’étoile pour choisir vos favoris dans le menu.
+favorites	Favoris
+firmware	Micrologiciel
+firstValue	Première valeur
+fri	Ven
+genericDevice	Écran {number}
+globalWheel	Raccourcis globaux
+globalWheelHint	Utilisez la molette dans d’autres applications avec les touches choisies. Le défilement normal reste disponible.
+greenGain	Gain du vert
+groupDuplicate	Un groupe porte déjà ce nom.
+groupExample	Regroupez des écrans pour les régler ensemble sans modifier les autres.
+groupFirst	Aucun groupe. Choisissez Modifier, puis Nouveau groupe.
+groupHint	Choisissez un groupe enregistré comme cible de la molette ou du clic central.
+groupLocked	Ce groupe est encore utilisé
+groupName	Nom du groupe
+groupPlaceholder	Ex. Bureau
+groupRequired	Saisissez un nom et sélectionnez au moins un écran.
+groupSaveFirst	Enregistrez vos modifications avant d’ouvrir les affectations.
+groupStaged	Les nouveaux groupes seront enregistrés avec la règle.
+groupUsed	Changez la cible ou supprimez le raccourci avant de supprimer le groupe. Les raccourcis désactivés comptent aussi.
+groups	Groupes d’écrans
+hFrequency	Fréquence horizontale
+help	Les noms et libellés personnalisés ne changent pas avec la langue.
+hex	Valeur d’entrée, ex. 0x11
+hide	Rester actif après fermeture de la fenêtre
+hideHint	Faites un clic droit sur l’icône de notification pour quitter.
+hideSymbols	Tout masquer
+historyLimit	Les 100 dernières exécutions, même ignorées, sont enregistrées dans la configuration locale.
+hotkeyHelp	Ctrl, Alt ou Maj avec une lettre, un chiffre ou une touche de fonction. Suppr efface le raccourci.
+identify	Identifier
+importButton	Importer les réglages XML de ClickMonitorDDC
+importChoose	Choisir un écran…
+importCollision	Un écran est associé plusieurs fois. Vérifiez les associations.
+importCommand	Commande originale
+importCommit	Importer ({count})
+importCount	{selected} sur {total} sélectionnés
+importDefaultName	Entrée de menu {number}
+importDuplicate	Ce nom existe déjà. Renommez le profil pour l’importer.
+importEmpty	Ce fichier ne contient aucune entrée de menu avec une commande.
+importFile	ClickMonitorDDC.xml
+importImplicit	Aucun écran précisé
+importInvalid	Configuration ClickMonitorDDC invalide. Choisissez un fichier ClickMonitorDDC.xml original.
+importInvalidName	Saisissez un nom de 1 à 48 caractères.
+importItem	Sélectionner l’entrée {number}
+importLoading	Lecture du fichier…
+importLocation	Recherchez dans %APPDATA%\ClickMonitorDDC ou dans le dossier de l’application ClickMonitorDDC.
+importMapped	{matched} sur {total} associés
+importMatch	Écran cible pour {source}
+importMissingPort	Entrée cible inconnue. Vérifiez l’association ou ajoutez le port dans Entrées.
+importMonitors	Association des écrans
+importName	Nom du profil de l’entrée {number}
+importNotice	Seuls de nouveaux profils seront ajoutés. Les entrées resteront inchangées.
+importOther	Changer de fichier
+importPick	Choisir le fichier XML
+importPreview	Aperçu
+importReadError	Lecture impossible. Choisissez un fichier XML accessible.
+importSame	Mêmes entrées que « {name} »
+importSource	ClickMonitorDDC {version}
+importStart	Ouvrez ClickMonitorDDC.xml pour prévisualiser le menu, choisir les profils et associer les écrans.
+importSuccess	Importation terminée ({count})
+importTitle	Importer les profils ClickMonitorDDC
+importTooLarge	Choisissez un fichier XML de 1 Mo maximum.
+importUnmapped	Associez l’écran ci-dessus.
+importUnsupported	Seuls les changements d’entrée avec « s » sont pris en charge. Cette entrée sera ignorée.
+inUse	Un profil utilise cette entrée.
+inactive	Vérifiez le réglage DDC/CI de l’écran et le branchement du câble.
+inspectNow	Vérifier DDC/CI
+installed	Installée
+integrations	Stream Deck et API locale
+interrupted	Interrompu
+intro	Changez les entrées de plusieurs écrans d’un clic ou d’un raccourci.
+invalidChange	Valeurs d’écran invalides.
+invalidCode	Saisissez une valeur unique de 1 à 255.
+keep	Inchangé
+keepId	Garder l’identifiant
+key	Raccourci clavier
+language	Langue
+languageError	Impossible de lire le dossier des langues.
+languageHelp	Ajouter des traductions
+languagePartial	Certaines traductions manquent ou sont invalides. Le texte par défaut est affiché.
+languageSkipped	Fichiers non chargés
+languageTip	Cliquez sur Recharger pour créer le modèle. Dans le dossier de configuration, copiez language/en.json vers language/it.json, traduisez et rechargez.
+languageUnavailable	La langue enregistrée est indisponible.
+latitude	Latitude
+layout	Disposition Windows
+left	Gauche
+light	Clair
+listed	Oui
+loaded	Fichiers de langue rechargés
+localApi	Autoriser l’accès local
+location	Lieu
+locationHint	Indiquez les coordonnées approximatives de votre ville. DDCFlow les conserve dans la configuration et calcule le lever et le coucher du soleil hors ligne à l’heure locale de Windows. Utilisez des valeurs négatives à l’ouest et au sud.
+locationRange	La latitude doit être comprise entre −90 et 90 et la longitude entre −180 et 180.
+loginHint	Activez le démarrage automatique dans Paramètres.
+loginRule	À l’ouverture de session
+longitude	Longitude
+manageBindings	Gérer les raccourcis
+manageGroups	Gérer les groupes
+manual	Valeur VCP manuelle de sélection d’entrée (0x60).
+manualVcp	Lecture individuelle
+mappingConflict	Un écran est associé plusieurs fois. Vérifiez les associations.
+mappingHint	Associez les écrans différents. Les entrées inchangées conservent leur identifiant.
+maskSerial	Masquer le numéro de série
+membersCount	Sélection de {count} écran(s)
+middle	Centre
+middleClick	Clic central
+milliseconds	{ms} ms
+missed	Échéance passée
+missing	Abandonner les modifications non enregistrées ?
+missingCaps	L’écran ne fournit pas de liste de fonctions. Certains réglages peuvent tout de même répondre.
+missingTarget	Profil ou groupe manquant
+mon	Lun
+monitor	Écran
+monitorDdc	Relevés du moniteur (DDC/CI)
+monitorDetails	Informations sur l’écran
+monitorHint	« Tout lire » affiche les heures de fonctionnement et les autres données fournies par l’écran.
+monitorHz	Fréquence verticale
+monitorMissing	Écran ou réglage indisponible
+monitorName	Nom de l’écran
+monitorOrigin	Windows · {width} × {height}
+moreMonitorInfo	Autres informations sur l’écran
+myPlans	Mes tâches
+needDays	Choisissez au moins un jour de la semaine.
+needLocation	Saisissez une latitude de −90 à 90 et une longitude de −180 à 180.
+needName	Saisissez un nom.
+needProfile	Créez d’abord un profil.
+needTime	Choisissez une heure à venir valide.
+needValue	Sélectionnez au moins un réglage d’écran.
+newGroup	Nouveau groupe
+newPlan	Nouvelle tâche
+newRule	Nouvelle règle
+next	Choisir une entrée
+nextFavorites	Autres favoris
+noChanges	Aucun résultat
+noGroups	Aucun groupe
+noHistory	Aucune exécution
+noPlans	Aucune tâche
+noPrompt	Sans confirmation
+noSource	Ajoutez des entrées dans la page Entrées.
+noUpcoming	Aucune tâche à venir
+notFound	Aucun écran détecté
+notread	Aucune réponse DDC/CI
+offline	Déconnecté
+onExit	À la fermeture
+onMax	À l’agrandissement
+onRestore	Quand aucune fenêtre n’est agrandie
+onRun	Au démarrage
+onlyOnce	Une fois
+openConfig	Ouvrir le dossier de configuration
+openLanguages	Ouvrir le dossier des langues
+osd	Affichage à l’écran
+osdDuration	Durée d’affichage
+osdError	Impossible d’afficher l’indicateur à l’écran.
+osdHint	Après un réglage à la molette ou au clic central, chaque écran concerné affiche brièvement sa valeur.
+osdLang	Langue du menu
+osdPosition	Position
+osdPreview	Aperçu sur l’écran sélectionné
+osdShow	Afficher les valeurs modifiées
+overSliders	Molette sur les curseurs
+overview	Écrans
+partial	Appliqué en partie
+partialRead	Il manque des valeurs. Vérifiez DDC/CI sur l’écran et essayez une connexion directe sans station d’accueil.
+pauseDay	Suspendre pour aujourd’hui
+pausedToday	En pause pour aujourd’hui
+pendingHint	Pas encore vérifié. Actualisez pour vérifier.
+pickMembers	Sélectionnez les écrans sur le schéma. Cliquez à nouveau pour les désélectionner.
+pipeAddress	DDCFlow.RustPreview.v1
+placeholder	Ex. Bureau
+planConflict	Chevauchement avec « {name} ». Changez l’heure, la durée ou la cible.
+planDate	Date
+planDependency	Supprimer cet élément désactive les tâches associées. Vous pourrez choisir une autre cible plus tard.
+planExample	Ex. Lumière du soir
+planInvalid	Vérifiez les réglages et saisissez une durée de 0 à 720 minutes.
+planName	Nom
+planPreview	Aperçu
+planProfile	Profil
+planValues	Réglages des écrans
+platformError	DDCFlow nécessite Windows.
+portDp1	DisplayPort 1
+portDp2	DisplayPort 2
+portDvi1	DVI
+portDvi2	DVI 2
+portHdmi1	HDMI 1
+portHdmi2	HDMI 2
+portLabel	Libellé
+portVga1	VGA 1
+portVga2	VGA 2
+portable	Portable
+portableHint	Les réglages et profils se trouvent dans « DDCFlow-Rust.data » près de l’exécutable.
+portableMode	Utiliser le mode portable
+portsLoading	Détection des entrées…
+powerMode	Mode d’alimentation
+powerOff	Éteint
+powerOn	Allumé
+powerStandby	Veille
+powerSuspend	Veille prolongée
+press	Appuyez sur les touches
+previousFavorites	Favoris précédents
+primaryScreen	Écran principal
+processExample	Ex. studio.exe
+processName	Application ouverte ou nom de l’exécutable
+profileAll	Tout sur {input}
+profileName	Nom du profil
+profileOne	{monitor} sur {input}
+profileWarn	Raccourci indisponible
+profiles	Profils
+programHint	Choisissez un profil pour le prochain démarrage ou l’agrandissement d’une fenêtre.
+programRules	Profils par application
+quick	Changement rapide
+quickMenu	Réglages rapides
+quickVcp	Vérification rapide
+ranAt	Enregistré le
+reachability	Connexion
+readAllVcp	Tout lire
+readBrightness	Lecture de la luminosité impossible. Réessayez.
+readCode	Lire
+readContrast	Lecture du contraste impossible. Réessayez.
+readError	Échec de lecture
+readVolume	Lecture du volume de l’écran impossible. Réessayez.
+reading	Lecture des écrans…
+readingValue	Valeur / maximum
+redGain	Gain du rouge
+refresh	Actualiser
+releaseVersion	Version {version}
+reloadLanguages	Recharger
+remove	Retirer
+removeFavorite	Retirer du menu
+reportCopied	Rapport copié
+required	Saisissez un nom et associez au moins une entrée.
+rescan	Redétecter les entrées
+reset	Effacer la sélection
+resume	Reprendre
+revealSerial	Afficher le numéro de série
+right	Droite
+ruleDuplicate	Une règle existe déjà pour ce déclencheur.
+ruleInvalid	Indiquez un nom de fichier EXE et choisissez un profil.
+ruleOff	Aucune action
+ruleWarning	Les règles actives changent les entrées sans confirmation. Une entrée sans signal peut laisser l’écran noir.
+runHistory	Historique
+running	En cours
+sat	Sam
+save	Enregistrer
+saved	Enregistré
+scanFailed	Lecture des écrans impossible.
+scheduleBusy	DDCFlow était occupé.
+scheduleHint	Les tâches fonctionnent tant que DDCFlow est ouvert, même dans la zone de notification. Les échéances passées sont ignorées.
+scheduleOverlap	Une autre tâche contrôle déjà ce réglage ou cette entrée.
+scheduledConfirm	Confirmez dans la minute suivant l’heure prévue. Passé ce délai, le changement sera ignoré.
+schedules	Automatisation
+searchAgain	Essayez une autre version ou un autre mot-clé.
+searchHistory	Rechercher une modification
+secondValue	Deuxième valeur
+sent	Commande envoyée
+serial	Numéro de série
+sessionHint	L’ouverture de session utilise le démarrage automatique de DDCFlow. À l’arrêt, DDCFlow doit être actif et les écrans accessibles.
+sessionRules	Ouverture de session et arrêt de Windows
+settings	Paramètres
+settingsError	Impossible de charger les paramètres.
+shadowMask	CRT (masque perforé)
+shiftKey	Maj
+shortcutCreated	{file} a été créé sur le Bureau.
+shortcutDemo	L’application Windows crée le raccourci. Cette démo ne modifie pas votre Bureau.
+shortcutExists	Ce nom existe déjà sur le Bureau. Renommez le fichier avant de créer un raccourci.
+shortcutFailed	Création impossible. Vérifiez le profil et les droits d’accès au Bureau.
+showChangelogOnUpdate	Afficher les nouveautés après une mise à jour
+shutdownRule	À l’arrêt ou au redémarrage
+silentWarning	Cette tâche change automatiquement les entrées, même si les autres changements exigent une confirmation.
+skipOnce	Ignorer une fois
+skipped	Ignoré
+sourceHint	Nommez chaque écran et ses entrées.
+sources	Entrées
+startDate	Du
+startHint	Démarre dans la zone de notification.
+storage	Stockage
+storageBackedUp	Emplacement modifié. Les fichiers précédents ont été sauvegardés dans le nouveau dossier.
+storageBackup	DDCFlow sauvegardera les fichiers de destination dans un sous-dossier backup-… avant de les remplacer.
+storageChanged	L’emplacement a changé en dehors de DDCFlow. Redémarrez l’application.
+storageConflict	La destination contient déjà des réglages. Chargez-les ou transférez vos réglages et profils actuels. Les fichiers sources resteront en place.
+storageDestination	Nouvel emplacement
+storageFailed	Changement impossible. Vérifiez les droits d’écriture dans les dossiers de l’application et de destination.
+storageRollback	Restauration incomplète. Vérifiez la sauvegarde et le dossier source.
+storageSaved	Réglages copiés et emplacement modifié.
+storageTransfer	DDCFlow copiera vos réglages et profils au nouvel emplacement. Les originaux resteront dans le dossier actuel.
+storageWriteError	Enregistrement impossible. Vérifiez l’emplacement et les droits d’écriture.
+success	Terminé
+sun	Dim
+sunrise	Lever du soleil
+sunset	Coucher du soleil
+switch	Changer
+switchPortable	Activer le mode portable ?
+switchUser	Utiliser le dossier utilisateur ?
+symbolColor	Couleur
+symbolHelp	Tournez la molette sur un nombre pour le modifier ou cliquez avec le bouton central pour alterner entre deux valeurs. Le bouton des curseurs permet de régler ces actions. La flèche de la barre des tâches affiche les icônes masquées.
+symbolHint	Choisissez un écran et affichez des valeurs à côté de DDCFlow. Les icônes supplémentaires sont désactivées par défaut.
+symbols	Icônes de notification
+syncDependency	La suppression du groupe désactivera la synchronisation de la luminosité.
+syncEnabled	Synchroniser la luminosité
+syncEvery	Toutes les {seconds} secondes
+syncGroup	Groupe cible
+syncGroupHint	Choisissez un groupe cible dans Commandes → Groupes d’écrans ou créez-le ici pendant la modification.
+syncHint	À l’activation, les écrans cibles reprennent le pourcentage de luminosité de la source. Modifiez la source sur l’écran ou dans DDCFlow pour les ajuster à la prochaine vérification.
+syncInterval	Intervalle de vérification
+syncPreview	Cliquez sur un écran pour choisir la source. Seules les cibles bleues suivent. L’aperçu ne modifie aucune valeur.
+syncRequired	Choisissez une source et un groupe contenant un autre écran.
+syncRule	Synchroniser la luminosité
+syncSource	Écran source
+syncTarget	Cible
+system	Système
+takeCurrent	Utiliser les réglages actuels
+techEl	EL
+techLcos	LCoS
+techMoving	MEMS dynamiques
+techOled	OLED
+techPlasma	Plasma
+techStatic	MEMS statiques
+templates	Modèles de profils
+theme	Thème
+thu	Jeu
+today	Aujourd’hui
+top	Haut
+topLeft	En haut à gauche
+topRight	En haut à droite
+trayError	Menu de notification indisponible.
+trayFavorite	Afficher dans les favoris du menu de notification
+trayInput	Entrée
+trayLocked	Fermez la boîte de dialogue de la fenêtre principale ou enregistrez vos modifications.
+trayPin	Épingler le menu
+trayUnpin	Détacher le menu
+trayWheel	Icône de notification
+trayWheelHint	Tournez la molette sur l’icône DDCFlow dans la zone de notification Windows.
+trigger	Déclencheur
+try	Voir les modèles
+tue	Mar
+unavailable	Indisponible
+underPointer	Sous le pointeur
+undoSkip	Rétablir la tâche du {date}
+unknown	Inconnu
+upNext	À suivre
+usageHint	Durée de fonctionnement signalée par l’écran, hors veille.
+usageHours	Heures de fonctionnement
+useExisting	Charger les réglages existants
+useGroup	Utiliser ce groupe
+userFolder	Dossier utilisateur
+userFolderHint	Les réglages et profils sont dans votre dossier utilisateur Windows.
+vFrequency	Fréquence verticale
+vacation	Mode vacances
+vacationHint	Suspendre toutes les tâches pour ces dates. Elles reprendront automatiquement le lendemain.
+vcp00	Page de codes VCP
+vcp01	Démagnétisation
+vcp02	Indicateur de modification des réglages
+vcp03	Touches virtuelles
+vcp04	Réinitialiser tous les réglages
+vcp05	Réinitialiser luminosité et contraste
+vcp06	Réinitialiser la géométrie
+vcp08	Réinitialiser les couleurs
+vcp0A	Réinitialiser les réglages TV
+vcp0B	Pas de température de couleur
+vcp0C	Température de couleur demandée
+vcp0E	Horloge de pixels
+vcp11	Correction des tons chair
+vcp17	Compensation visuelle
+vcp1C	Mise au point
+vcp1E	Réglage automatique
+vcp1F	Réglage automatique des couleurs
+vcp20	Position horizontale
+vcp22	Largeur de l’image
+vcp24	Coussin horizontal
+vcp26	Équilibre du coussin horizontal
+vcp28	Convergence horizontale rouge/bleu
+vcp29	Convergence horizontale magenta/vert
+vcp2A	Linéarité horizontale
+vcp2C	Équilibre de linéarité horizontale
+vcp2E	Extension des niveaux de gris
+vcp30	Position verticale
+vcp32	Hauteur de l’image
+vcp34	Coussin vertical
+vcp36	Équilibre du coussin vertical
+vcp38	Convergence verticale rouge/bleu
+vcp39	Convergence verticale magenta/vert
+vcp3A	Linéarité verticale
+vcp3C	Équilibre de linéarité verticale
+vcp3E	Phase de l’horloge
+vcp40	Inclinaison horizontale
+vcp41	Inclinaison verticale
+vcp42	Correction trapézoïdale horizontale
+vcp43	Correction trapézoïdale verticale
+vcp44	Rotation de l’image
+vcp46	Évasement des coins supérieurs
+vcp48	Courbure des coins supérieurs
+vcp4A	Évasement des coins inférieurs
+vcp4C	Courbure des coins inférieurs
+vcp52	Réglage actif
+vcp54	Maintien des performances de l’écran
+vcp56	Moiré horizontal
+vcp58	Moiré vertical
+vcp59	Saturation · Rouge
+vcp5A	Saturation · Jaune
+vcp5B	Saturation · Vert
+vcp5C	Saturation · Cyan
+vcp5D	Saturation · Bleu
+vcp5E	Saturation · Magenta
+vcp63	Paire de haut-parleurs
+vcp64	Volume du microphone
+vcp65	État de la prise audio
+vcp66	Capteur de luminosité ambiante
+vcp6B	Rétroéclairage blanc
+vcp6C	Niveau de noir du rouge
+vcp6D	Rétroéclairage rouge
+vcp6E	Niveau de noir du vert
+vcp6F	Rétroéclairage vert
+vcp70	Niveau de noir du bleu
+vcp71	Rétroéclairage bleu
+vcp72	Gamma
+vcp73	Taille de la table des couleurs
+vcp74	Entrée de la table des couleurs
+vcp75	Bloc de la table des couleurs
+vcp76	Appel de fonction de l’écran
+vcp78	Données d’identification de l’écran
+vcp7C	Zoom
+vcp82	Miroir horizontal
+vcp84	Miroir vertical
+vcp86	Mise à l’échelle
+vcp87	Netteté
+vcp88	Modulation de la vitesse de balayage
+vcp8A	Saturation des couleurs
+vcp8B	Changer de chaîne TV
+vcp8C	Netteté TV
+vcp8D	Son coupé / écran noir
+vcp8E	Contraste TV
+vcp8F	Aigus
+vcp90	Teinte
+vcp91	Graves
+vcp92	Niveau de noir TV
+vcp93	Balance stéréo
+vcp94	Mode audio
+vcp95	Bord gauche de la fenêtre
+vcp96	Bord supérieur de la fenêtre
+vcp97	Bord droit de la fenêtre
+vcp98	Bord inférieur de la fenêtre
+vcp9A	Arrière-plan de la fenêtre
+vcp9B	Teinte · Rouge
+vcp9C	Teinte · Jaune
+vcp9D	Teinte · Vert
+vcp9E	Teinte · Cyan
+vcp9F	Teinte · Bleu
+vcpA0	Teinte · Magenta
+vcpA2	Activer le réglage automatique
+vcpA4	Masque de fenêtre
+vcpA5	Sélection de fenêtre
+vcpA6	Taille de la fenêtre
+vcpA7	Transparence de la fenêtre
+vcpAA	Orientation de l’écran
+vcpB0	Enregistrer ou restaurer les réglages
+vcpB2	Disposition des sous-pixels
+vcpB4	Synchronisation du signal source
+vcpB5	Codage des couleurs de la source
+vcpB6	Technologie d’affichage
+vcpB7	État d’affichage DPVL
+vcpB8	Compteur de paquets DPVL
+vcpB9	Origine X DPVL
+vcpBA	Origine Y DPVL
+vcpBB	Erreurs d’en-tête DPVL
+vcpBC	Erreurs de données DPVL
+vcpBD	Identifiant client DPVL
+vcpBE	Commande de liaison DPVL
+vcpC0	Heures d’utilisation de l’écran
+vcpC2	Longueur du descripteur d’écran
+vcpC3	Transfert du descripteur d’écran
+vcpC4	Afficher le descripteur d’écran
+vcpC6	Clé d’activation de l’application
+vcpC8	Identifiant du contrôleur d’affichage
+vcpC9	Version du micrologiciel de l’écran
+vcpCA	Menu à l’écran (OSD)
+vcpCC	Langue du menu à l’écran (OSD)
+vcpCD	Indicateurs d’état
+vcpCE	Taille de l’affichage auxiliaire
+vcpCF	Données d’affichage auxiliaire
+vcpCode	Code
+vcpD0	Sélection de sortie
+vcpD2	Numéro d’inventaire
+vcpD4	Mode vidéo stéréoscopique
+vcpD7	Sortie d’alimentation auxiliaire
+vcpDA	Mode de balayage
+vcpDB	Mode d’image
+vcpDC	Préréglage d’utilisation de l’écran
+vcpDE	Mémoire temporaire
+vcpEventHint	La lecture retire la prochaine notification de la file de l’écran.
+vcpExplorer	Explorateur VCP
+vcpFeature	Fonction
+vcpHint	Diagnostic en lecture seule. Saisissez un code avec 0x ou en décimal, par exemple 0x10 ou 16 pour la luminosité.
+vcpMissing	Aucune valeur fournie par l’écran
+vcpNoRead	Lecture impossible dans le diagnostic
+vcpReserved	Code réservé
+vcpTable	Données tabulaires
+vcpUnknown	Fonction inconnue
+vcpVersion	Version VCP
+vcpWriteOnly	Écriture seule
+vendorCode	Fonction du fabricant
+volume	Volume
+waiting	En attente de confirmation
+warn	L’écran peut devenir noir. Vous devrez peut-être utiliser les boutons de l’écran pour revenir en arrière.
+wed	Mer
+weekdays	Lun–ven
+weekend	Sam–dim
+whatsNew	Quoi de neuf ?
+wheel	Molette
+wheelAction	Action
+wheelCombo	Geste
+wheelNoTarget	Aucun écran connecté de cette sélection ne prend en charge ce réglage.
+wheelRange	Choisissez un pas de 1 à 100 et deux valeurs différentes de 0 à 100.
+wheelSteps	Pas par cran
+wheelTarget	Cible
+wheelUnavailable	Windows n’a pas activé la molette. Désactivez-la puis réactivez-la pour réessayer.
+win	Intégration Windows
+writeBrightness	Réglage de la luminosité impossible. Vérifiez la valeur actuelle.
+writeContrast	Réglage du contraste impossible. Vérifiez la valeur actuelle.
+writeError	Échec de l’écriture
+writeFailed	Au moins une commande DDC a échoué.
+writeInput	Impossible de changer d’entrée. Vérifiez l’entrée active sur l’écran.
+writeVolume	Réglage du volume de l’écran impossible. Vérifiez la valeur actuelle.
+title	DDCFlow · Aperçu Rust
+brand	DDCFlow
+simulation	Simulation
+readonly	Lecture seule
+real	Moniteurs Windows
+unlock	Autoriser le contrôle
+unlockHint	Les modifications affecteront les vrais écrans jusqu’à la fermeture.
+activeMode	Contrôle actif
+mode	Mode de fonctionnement
+inTray	Réduire
+firstStep	Lire les écrans Windows
+notebook	Portable
+desktop	Bureau
+console	Console
+scenario	Test de lecture
+normal	Normal
+temp	Erreur temporaire
+down	Indisponible
+partialInputs	Entrées incomplètes
+ready	Prêt
+retry	Deuxième lecture réussie après 60 ms.
+failedRead	Pas de réponse après trois essais, délais de 60 et 120 ms.
+incomplete	Les entrées enregistrées sont conservées.
+localKeys	Activer les raccourcis globaux
+single	Écran unique
+oneMore	Autres actions
+tabs	Sections
+previewVersion	Aperçu Rust natif
+news	Écrans, profils, entrées, contrôle, automatisation et diagnostic dans une fenêtre Windows native.
+sandboxHint	La simulation ne commande aucun écran réel.
+shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
+dismiss	Fermer
+modeNotice	Lecture seule. Les profils de test restent séparés.
+languageList	Deutsch · English · Français · Español
+toggleValues	Clic central
+backupInfo	Les règles, horaires et accès importés restent désactivés.
+backupSafe	Ouvrir les sauvegardes privées
+xmlSafe	Importer uniquement les entrées identifiées.
+onlyToday	Aujourd’hui
+useActions	Contrôles avancés
+program	Application (.exe)
+pause	Suspendre
+realNotice	Lecture seule. Autoriser dans les paramètres.
+miniHint	Défiler pour continuer
+settingsSafe	Réglages séparés pour simulation et écrans réels.
+globalHint	Ctrl + Alt + molette ou clic central
+noMapping	Affectation incertaine. Aucune modification.
+chosen	Sélectionné
+unitHour	h
+noAction	Aucune action
+vcpResult	Valeur / maximum
+on	Activé
+off	Désactivé
+unlinked	Non associé
+newsTitle	Réglage et diagnostic des écrans
+newsLook	Les curseurs sont plus lisses. Les listes suivent le thème clair ou sombre et acceptent le clavier.
+newsTray	Un clic droit sur l’icône de notification affiche les réglages, entrées et favoris.
+newsRead	Détectez les écrans Windows dans les paramètres. Les modifications nécessitent votre autorisation.
+newsInspect	Le diagnostic affiche les mesures et fonctions déclarées. Arrêtez la lecture ou copiez un rapport sans identifiants.
+newsRules	Les profils, horaires et groupes permettent de changer d’entrée et de synchroniser la luminosité.
+newsStart	Essayer quatre écrans simulés
+newsDemo	Choisissez un écran et testez les entrées, la luminosité, le contraste et le volume.
+newsFix	Améliorations
+newsAdd	Nouveautés
+menuLocale33	slovaque
+menuLocale12	turc
+menuLocale2	anglais
+menuLocale21	estonien
+menuLocale25	hindi
+menuLocale28	lituanien
+menuLocale37	vietnamien
+menuLocale14	portugais (Brésil)
+menuLocale7	coréen
+menuLocale23	grec
+menuLocale9	russe
+menuLocale1	chinois (traditionnel)
+menuLocale24	hébreu
+menuLocale20	néerlandais
+menuLocale27	letton
+menuLocale13	chinois (simplifié)
+menuLocale35	thaï
+menuLocale4	allemand
+menuLocale22	finnois
+menuLocale36	ukrainien
+menuLocale32	serbe
+menuLocale3	français
+menuLocale6	japonais
+menuLocale18	tchèque
+menuLocale15	arabe
+menuLocale5	italien
+menuLocale26	hongrois
+menuLocale8	portugais (Portugal)
+menuLocale30	polonais
+menuLocale17	croate
+menuLocale29	norvégien
+menuLocale31	roumain
+menuLocale19	danois
+menuLocale10	espagnol
+menuLocale11	suédois
+menuLocale34	slovène
+menuLocale16	bulgare

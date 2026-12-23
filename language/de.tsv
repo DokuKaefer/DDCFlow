@@ -1,0 +1,788 @@
+accept	Profile übernehmen
+activeInput	Aktiv
+activeMatrix	LCD (Aktivmatrix)
+addBinding	Belegung hinzufügen
+addFavorite	Im Traymenü anzeigen
+addPort	Eingang ergänzen
+addProfile	Neues Profil
+advertised	Gemeldet
+allProfiles	Alle Profile
+allScreens	Alle Monitore
+allowHint	Ohne Haken bleiben Zeitpläne, Programmregeln und Helligkeitsabgleich deaktiviert. Anmelde- und Abschaltprofile werden nicht zugewiesen.
+allowRules	Automatisierungen aus der Datei aktivieren
+altKey	Alt
+apertureGrille	CRT (Streifenmaske)
+apiAccepted	Anfrage angenommen. Prüfe eine mögliche Rückfrage in DDCFlow und das Bild am Monitor.
+apiActive	Verbunden · Nur lokal
+apiBadReply	Die Antwort entspricht nicht der DDCFlow-API.
+apiBusy	Die Schnittstelle ist belegt. Versuche es gleich erneut.
+apiCheck	Verbindung prüfen
+apiChoose	Profil auswählen …
+apiConfirm	„{name}“ wirklich an DDCFlow senden? Das kann die Bildquelle wechseln und den Bildschirm vorübergehend schwarz lassen.
+apiCopyError	Kopieren fehlgeschlagen. Markiere den Text in der Antwort und drücke Strg+C.
+apiFailed	Schnittstelle nicht verfügbar. Prüfe, ob DDCFlow bereits läuft.
+apiGone	Dieses Profil ist nicht mehr verfügbar. Lies die Profile erneut aus.
+apiHint	Programme unter deinem Windows-Konto können Profilnamen und Monitorwerte lesen und gespeicherte Profile aufrufen. Die Bestätigung für Eingangswechsel bleibt wirksam.
+apiInterrupted	Keine vollständige Antwort. Prüfe vor einem erneuten Profilaufruf den aktuellen Eingang.
+apiLaunchError	Der lokale API-Test konnte nicht geöffnet werden.
+apiMonitors	Monitore auslesen
+apiNoProfiles	In DDCFlow sind keine Profile gespeichert.
+apiOffline	DDCFlow ist nicht erreichbar. Starte die App und prüfe unter Einstellungen → Stream Deck und lokale API den Schalter „Lokalen Zugriff erlauben“.
+apiOpen	API-Test öffnen
+apiProfiles	Profile auslesen
+apiReadHint	Die Verbindungsprüfung liest die letzten Monitorwerte. Alle drei Abfragen lassen die Monitore unverändert.
+apiResponse	API-Antwort
+apiSelectHint	Die Auswahl allein schaltet keinen Eingang um.
+apiTool	Lokaler API-Test
+apiToolHint	Prüfe die Verbindung in einem eigenen Fenster. Der Zugriff bleibt so eingestellt, wie du ihn gewählt hast.
+apiUnavailable	DDCFlow konnte die Anfrage nicht verarbeiten.
+apiUntried	Keine Verbindung bestätigt
+apiWaiting	Warte auf DDCFlow …
+appOpen	DDCFlow öffnen
+appQuit	Beenden
+appReadError	Die Programmliste konnte nicht geladen werden.
+appTheme	Wie DDCFlow
+appearance	Darstellung
+apply	Anwenden
+applying	Gesendet
+askDelete	Profil löschen?
+askFirst	Vor dem Wechsel fragen
+assign	Eingänge zuweisen
+auto	Mit Windows starten
+autoRules	Regeln
+back	Zurück
+backToControls	Zurück zur Steuerung
+backupDone	Konfiguration gesichert
+backupExport	JSON exportieren
+backupFailed	Die Sicherung oder Wiederherstellung ist fehlgeschlagen. Prüfe den Speicherort und die Schreibrechte.
+backupHint	Die JSON-Datei enthält Profile, Gerätekennungen, Kürzel, Regeln und den Verlauf. Bewahre sie privat auf. Sicherungen liegen im Unterordner „backups“.
+backupImport	JSON importieren
+backupInvalid	Ungültige DDCFlow-Konfiguration oder Datei über 8 MB.
+backupPreview	Wiederherstellung prüfen
+backupRestore	Sichern und wiederherstellen
+backupWarning	Beim Wiederherstellen sichert DDCFlow zuerst deine aktuelle Datei. Dann ersetzt es die Einstellungen und lädt das Fenster neu. Der lokale Verlauf bleibt erhalten.
+backups	Konfiguration sichern
+basics	Grundfunktionen
+batchFailed	{count} ohne gültige Antwort
+batchHint	Schreibbefehle, Tabellen und reservierte Codes sind gesperrt. Ereignisse und unbekannte oder herstellerspezifische Codes lassen sich nur einzeln lesen.
+batchProgress	{done} von {total} abgefragt
+batchStopped	Abgebrochen
+batchWaiting	Funktionsliste wird gelesen …
+bindingInactive	Deaktiviert
+blocked	Keine eindeutige Monitorzuordnung
+blueGain	Blauverstärkung
+bottom	Unten
+bottomLeft	Unten links
+bottomRight	Unten rechts
+brightness	Helligkeit
+busy	Befehle werden gesendet …
+busyError	Der Monitor ist gerade beschäftigt.
+cancel	Abbrechen
+captureHint	Speichere die aktuellen Eingänge als Profil oder lege eigene Zuordnungen fest.
+changelog	Changelog
+changelogOnUpdateHint	Öffnet „Was ist neu?“ einmal beim ersten Start einer neuen Version.
+changesAdded	Neu
+changesChanged	Geändert
+changesFixed	Behoben
+changesRemoved	Entfernt
+chooseFavorites	Favoriten auswählen
+clearSearch	Suche löschen
+cliBusy	Befehl übersprungen. Schließe die laufende Aktion in DDCFlow ab und versuche es erneut.
+cliControl	Ein angeforderter Monitorwert ist nicht verfügbar. Prüfe die Regler unter „Monitore“.
+cliDuplicate	Gib pro Befehlszeile nur einen Eingang je Monitor an.
+cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Bezeichnungen unter „Eingänge“.
+cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
+cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
+cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.0.exe --profile "Notebook" und DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
+clockTime	Uhrzeit
+close	Schließen
+codeExample	z. B. 0x60
+colorPreset	Farbvoreinstellung
+configFile	Konfigurationsdatei
+confirm	Eingang wechseln?
+connected	{count} verbunden
+connection	Gerätepfad
+connectionLabel	DDC/CI
+contrast	Kontrast
+controls	Steuerung
+copy	Kopieren
+copyError	Kopieren fehlgeschlagen. Markiere den Text und drücke Strg+C.
+create	Aus aktueller Belegung
+ctrlKey	Strg
+current	Aktueller Eingang
+customColor	Eigene Farbe
+dark	Dunkel
+ddcAttempts	Leseversuche
+ddcCode	VCP-Code
+ddcDetails	Details
+ddcInvalid	Ungültige Antwort
+ddcMonitor	Monitor „{name}“
+ddcRange	{value} von {max}
+ddcReady	Erreichbar
+ddcWindows	Windows-Fehlercode
+deckHint	Stream Deck mit lokaler API verwenden. Der erste Tastendruck wählt das erste Profil. Halte die Taste mindestens 0,75 Sekunden, um weiterzublättern. Ein kurzer Druck ruft das gewählte Profil auf.
+declined	Abgelehnt
+delete	Löschen
+deleteGroup	Monitorgruppe löschen?
+deleteGroupHint	„{name}“ löschen? Deine Profile bleiben unverändert.
+deleteRule	Regel löschen?
+demo	Demo
+desktopShortcut	Desktopverknüpfung erstellen
+diagGood	Alle vier Grundfunktionen antworten. Das Umschalten wurde nicht getestet.
+diagHint	Die Schnellprüfung liest vier Grundwerte. „Alle auslesen“ fragt auch Betriebsstunden und weitere gemeldete Funktionen ab.
+diagReport	Bericht ohne Seriennummern und Geräte-IDs
+diagnostics	Diagnose
+direct	Vor dem Eingangswechsel nachfragen
+directHint	Gilt auch für Traymenü, Tastenkürzel, Desktopverknüpfungen und Befehlszeilen.
+discard	Verwerfen
+disconnect	Mindestens ein Bildschirm ist nicht verfügbar. Bitte neu einlesen.
+display	Anzeige
+dontask	Künftig direkt umschalten
+duplicate	Name oder Tastenkürzel schon vergeben.
+duplicateMonitor	Bitte einen eindeutigen Monitornamen eingeben.
+edidMade	Herstellung
+edidModelYear	Modelljahr
+edidPanel	Bildfläche
+edidSize	{width} × {height} cm
+edidSource	Gerätedaten aus der EDID
+edidVendor	Herstellerkürzel · EDID
+edidWeek	{year} · KW {week}
+edit	Bearbeiten
+editGroup	Monitorgruppe bearbeiten
+editPlan	Zeitplan bearbeiten
+editProfile	Profil bearbeiten
+empty	Noch keine Profile
+emptyPlansHint	Lege mit „Neuer Zeitplan“ fest, wann ein Profil wechseln oder die Helligkeit am Abend sinken soll.
+endDate	Bis einschließlich
+ended	Abgelaufen
+enterRule	Profil aktivieren
+error	Fehler
+everyDay	Täglich
+example	Die Vorschläge richten sich nach den erkannten Eingängen. Beim Speichern wird nichts umgeschaltet.
+exitRule	Folgeprofil
+fadeDuration	Übergang in Minuten (0 für sofort)
+fadeMinutes	Über {n} Min.
+failed	Fehlgeschlagen
+favoriteHint	Mit dem Stern wählst du Favoriten für das Traymenü aus.
+favorites	Favoriten
+firmware	Firmware
+firstValue	Erster Wert
+fri	Fr
+genericDevice	Monitor {number}
+globalWheel	Systemweite Steuerung
+globalWheelHint	Gilt auch in anderen Programmen. Nur die gewählten Tastenkombinationen steuern DDCFlow.
+greenGain	Grünverstärkung
+groupDuplicate	Diesen Gruppennamen gibt es bereits.
+groupExample	Fasse Monitore zusammen, um sie gemeinsam zu regeln. Die übrigen Monitore bleiben unverändert.
+groupFirst	Noch keine Monitorgruppe. Wähle „Bearbeiten“ und dann „Neue Gruppe“.
+groupHint	Wähle eine gespeicherte Gruppe als Ziel für das Mausrad oder den Mittelklick.
+groupLocked	Diese Gruppe wird noch verwendet
+groupName	Gruppenname
+groupPlaceholder	z. B. Schreibtisch
+groupRequired	Gib einen Namen ein und wähle mindestens einen Monitor.
+groupSaveFirst	Speichere zuerst deine Änderungen, bevor du die Belegungen öffnest.
+groupStaged	Neue Gruppen werden erst zusammen mit der Regel gespeichert.
+groupUsed	Ändere das Ziel oder entferne die Belegung vor dem Löschen. Auch deaktivierte Belegungen zählen.
+groups	Monitorgruppen
+hFrequency	Horizontalfrequenz
+help	Eigene Profilnamen und Bezeichnungen bleiben beim Sprachwechsel erhalten.
+hex	Eingangswert, z. B. 0x11
+hide	Beim Schließen im Infobereich behalten
+hideHint	Zum Beenden das Symbol rechts anklicken.
+hideSymbols	Alle ausblenden
+historyLimit	Die letzten 100 Ausführungen und übersprungenen Termine bleiben in der lokalen Konfiguration gespeichert.
+hotkeyHelp	Strg, Alt oder Umschalt mit Buchstabe, Zahl oder F-Taste. Entf löscht die Belegung.
+identify	Identifizieren
+importButton	ClickMonitorDDC XML Konfig importieren
+importChoose	Monitor wählen …
+importCollision	Ein Monitor hat mehrere Zuweisungen. Prüfe die Monitorzuordnung.
+importCommand	Originalbefehl
+importCommit	Importieren ({count})
+importCount	{selected} von {total} ausgewählt
+importDefaultName	Menüeintrag {number}
+importDuplicate	Name bereits vergeben. Zum Importieren umbenennen.
+importEmpty	Diese Datei enthält keine Menüeinträge mit Befehlen.
+importFile	ClickMonitorDDC.xml
+importImplicit	Kein Monitor angegeben
+importInvalid	Keine gültige ClickMonitorDDC-Konfiguration. Wähle eine unveränderte ClickMonitorDDC.xml aus.
+importInvalidName	Bitte einen Namen mit 1 bis 48 Zeichen eingeben.
+importItem	Eintrag {number} auswählen
+importLoading	Datei wird gelesen …
+importLocation	Du findest die Datei meist unter %APPDATA%\ClickMonitorDDC oder im ClickMonitorDDC-Programmordner.
+importMapped	{matched} von {total} zugeordnet
+importMatch	Zielmonitor für {source}
+importMissingPort	Eingang am Ziel nicht bekannt. Prüfe die Zuordnung oder ergänze den Anschluss unter „Eingänge“.
+importMonitors	Monitorzuordnung
+importName	Profilname für Eintrag {number}
+importNotice	Es werden nur neue Profile angelegt. Kein Eingang wird umgeschaltet.
+importOther	Andere Datei
+importPick	XML-Datei auswählen
+importPreview	Vorschau
+importReadError	Die Datei konnte nicht gelesen werden. Wähle eine lesbare XML-Datei aus.
+importSame	Gleiche Belegung wie „{name}“
+importSource	ClickMonitorDDC {version}
+importStart	Öffne deine ClickMonitorDDC.xml. In der Vorschau kannst du Menüeinträge auswählen und Monitore zuordnen.
+importSuccess	Import abgeschlossen ({count})
+importTitle	ClickMonitorDDC-Profile importieren
+importTooLarge	Die XML-Datei darf höchstens 1 MB groß sein.
+importUnmapped	Bitte oben einen Monitor zuordnen.
+importUnsupported	Nur reine Eingangswechsel mit „s“ werden unterstützt. Dieser Eintrag wird übersprungen.
+inUse	Dieser Eingang wird in einem Profil verwendet.
+inactive	Prüfe DDC/CI im Bildschirmmenü und die Kabelverbindung.
+inspectNow	DDC/CI prüfen
+installed	Installiert
+integrations	Stream Deck und lokale API
+interrupted	Unterbrochen
+intro	Schalte mehrere Bildschirme mit einem Klick oder Tastenkürzel um.
+invalidChange	Die Monitorwerte sind ungültig.
+invalidCode	Einmaligen Wert zwischen 1 und 255 eingeben.
+keep	Unverändert
+keepId	Kennung beibehalten
+key	Tastenkombination
+language	Sprache
+languageError	Der Sprachordner konnte nicht gelesen werden.
+languageHelp	Übersetzungen ergänzen
+languagePartial	Einige Texte fehlen oder sind ungültig. Dafür werden die Standardtexte verwendet.
+languageSkipped	Diese Dateien konnten nicht geladen werden
+languageTip	Klicke auf „Neu laden“, um die Vorlage anzulegen. Kopiere im Konfigurationsordner unter language die Datei en.json z. B. als it.json, übersetze die Texte und lade die Sprachen neu.
+languageUnavailable	Die gespeicherte Sprache ist derzeit nicht verfügbar.
+latitude	Breitengrad
+layout	Windows-Anordnung
+left	Links
+light	Hell
+listed	Ja
+loaded	Sprachdateien neu geladen
+localApi	Lokalen Zugriff erlauben
+location	Standort
+locationHint	Für Sonnenaufgang und Sonnenuntergang reichen die ungefähren Koordinaten deiner Stadt. DDCFlow speichert sie in der Konfiguration und berechnet die Zeiten offline in Windows-Ortszeit. Westen und Süden haben negative Werte.
+locationRange	Breitengrad von −90 bis 90, Längengrad von −180 bis 180.
+loginHint	Aktiviere den Autostart in den Einstellungen.
+loginRule	Bei der Anmeldung
+longitude	Längengrad
+manageBindings	Belegungen verwalten
+manageGroups	Monitorgruppen verwalten
+manual	Manueller VCP-Wert für die Eingangsquelle (0x60).
+manualVcp	Nur einzeln
+mappingConflict	Ein Monitor ist mehrfach ausgewählt. Prüfe die Zuordnung.
+mappingHint	Ordne abweichende Monitore zu. Ohne Änderung bleibt die gespeicherte Kennung erhalten.
+maskSerial	Seriennummer verbergen
+membersCount	{count} ausgewählt
+middle	Mitte
+middleClick	Mittelklick
+milliseconds	{ms} ms
+missed	Termin verpasst
+missing	Ungespeicherte Änderungen verwerfen?
+missingCaps	Der Monitor liefert keine Funktionsliste. Direkt ausgelesene Werte können trotzdem verfügbar sein.
+missingTarget	Profil oder Gruppe fehlt
+mon	Mo
+monitor	Monitor
+monitorDdc	Messwerte des Monitors (DDC/CI)
+monitorDetails	Monitorinformationen
+monitorHint	„Alle auslesen“ zeigt hier Betriebsstunden und weitere Gerätedaten, sofern der Monitor sie meldet.
+monitorHz	Bildfrequenz
+monitorMissing	Monitor oder Funktion nicht verfügbar
+monitorName	Monitorname
+monitorOrigin	Windows · {width} × {height}
+moreMonitorInfo	Weitere Monitordaten
+myPlans	Meine Zeitpläne
+needDays	Wähle mindestens einen Wochentag.
+needLocation	Gib einen Breitengrad von −90 bis 90 und einen Längengrad von −180 bis 180 ein.
+needName	Gib einen Namen ein.
+needProfile	Erstelle zuerst ein Profil.
+needTime	Wähle einen gültigen zukünftigen Termin.
+needValue	Wähle mindestens einen Monitorwert.
+newGroup	Neue Gruppe
+newPlan	Neuer Zeitplan
+newRule	Neue Regel
+next	Eingang wählen
+nextFavorites	Weitere Favoriten
+noChanges	Keine passenden Änderungen
+noGroups	Noch keine Gruppen
+noHistory	Noch keine Ausführungen
+noPlans	Noch keine Zeitpläne
+noPrompt	Ohne Rückfrage
+noSource	Eingänge unter „Eingänge“ ergänzen.
+noUpcoming	Kein weiterer Termin
+notFound	Keine Monitore erkannt
+notread	Kein DDC/CI-Signal
+offline	Nicht verbunden
+onExit	Beim Beenden
+onMax	Beim Maximieren
+onRestore	Beim Verlassen des maximierten Fensters
+onRun	Beim Start
+onlyOnce	Einmalig
+openConfig	Konfigurationsordner öffnen
+openLanguages	Sprachordner öffnen
+osd	Bildschirmanzeige
+osdDuration	Anzeigedauer
+osdError	Die Bildschirmanzeige konnte nicht eingeblendet werden.
+osdHint	Nach einer Änderung per Mausrad oder Mittelklick siehst du den neuen Wert kurz auf jedem betroffenen Monitor.
+osdLang	Menüsprache (OSD)
+osdPosition	Position
+osdPreview	Vorschau auf ausgewähltem Monitor
+osdShow	Geänderte Werte einblenden
+overSliders	Über Reglern scrollen
+overview	Monitore
+partial	Teilweise ausgeführt
+partialRead	Einige Werte fehlen. Prüfe DDC/CI am Monitor und teste bei Problemen eine direkte Verbindung ohne Dock.
+pauseDay	Heute pausieren
+pausedToday	Heute pausiert
+pendingHint	Antwort noch nicht geprüft. Zum Überprüfen neu einlesen.
+pickMembers	Wähle die Monitore in der Anordnung aus. Ein weiterer Klick hebt die Auswahl auf.
+pipeAddress	DDCFlow.RustPreview.v1
+placeholder	z. B. Büro
+planConflict	Überschneidung mit „{name}“. Ändere Zeitpunkt, Dauer oder Ziel.
+planDate	Datum
+planDependency	Beim Löschen werden die zugehörigen Zeitpläne deaktiviert. Du kannst ihnen danach ein neues Ziel zuweisen.
+planExample	z. B. Abendlicht
+planInvalid	Prüfe die Werte und die Übergangsdauer von 0 bis 720 Minuten.
+planName	Name
+planPreview	Vorschau
+planProfile	Profil
+planValues	Monitorwerte
+platformError	DDCFlow benötigt Windows.
+portDp1	DisplayPort 1
+portDp2	DisplayPort 2
+portDvi1	DVI
+portDvi2	DVI 2
+portHdmi1	HDMI 1
+portHdmi2	HDMI 2
+portLabel	Bezeichnung
+portVga1	VGA 1
+portVga2	VGA 2
+portable	Portabel
+portableHint	Einstellungen und Profile liegen in „DDCFlow-Rust.data“ neben der EXE.
+portableMode	Portablen Modus verwenden
+portsLoading	Eingänge werden ermittelt …
+powerMode	Energiezustand
+powerOff	Aus
+powerOn	Ein
+powerStandby	Standby
+powerSuspend	Ruhezustand
+press	Tasten drücken
+previousFavorites	Vorherige Favoriten
+primaryScreen	Hauptmonitor
+processExample	z. B. studio.exe
+processName	Laufendes Programm oder EXE-Dateiname
+profileAll	Alle auf {input}
+profileName	Profilname
+profileOne	{monitor} auf {input}
+profileWarn	Tastenkombination nicht verfügbar
+profiles	Profile
+programHint	Wähle ein Profil für den nächsten Programmstart oder das Maximieren eines Fensters.
+programRules	Programmabhängige Profile
+quick	Schnellwechsel
+quickMenu	Schnellsteuerung
+quickVcp	Schnellprüfung
+ranAt	Erfasst am
+reachability	Verbindung
+readAllVcp	Alle auslesen
+readBrightness	Die Helligkeit konnte nicht ausgelesen werden. Bitte versuche es erneut.
+readCode	Auslesen
+readContrast	Der Kontrast konnte nicht ausgelesen werden. Bitte versuche es erneut.
+readError	Lesen fehlgeschlagen
+readVolume	Die Monitorlautstärke konnte nicht ausgelesen werden. Bitte versuche es erneut.
+reading	Monitore werden ausgelesen …
+readingValue	Wert / Maximum
+redGain	Rotverstärkung
+refresh	Neu einlesen
+releaseVersion	Version {version}
+reloadLanguages	Neu laden
+remove	Entfernen
+removeFavorite	Aus dem Traymenü entfernen
+reportCopied	Bericht kopiert
+required	Name und mindestens einen Eingang festlegen.
+rescan	Eingänge neu erkennen
+reset	Auswahl aufheben
+resume	Fortsetzen
+revealSerial	Seriennummer anzeigen
+right	Rechts
+ruleDuplicate	Für diesen Auslöser existiert bereits eine Regel.
+ruleInvalid	Gib einen EXE-Dateinamen an und wähle ein Profil.
+ruleOff	Keine Aktion
+ruleWarning	Aktive Regeln wechseln die Eingänge ohne Rückfrage. Ein Eingang ohne Signal kann schwarz bleiben.
+runHistory	Verlauf
+running	Läuft
+sat	Sa
+save	Speichern
+saved	Gespeichert
+scanFailed	Monitore konnten nicht eingelesen werden.
+scheduleBusy	DDCFlow war beschäftigt.
+scheduleHint	Zeitpläne laufen, solange DDCFlow geöffnet ist, auch im Infobereich. Verpasste Termine werden nicht nachgeholt.
+scheduleOverlap	Ein anderer Zeitplan steuert bereits denselben Wert oder Eingang.
+scheduledConfirm	Bestätige den geplanten Wechsel innerhalb einer Minute nach dem Termin. Anschließend wird er übersprungen.
+schedules	Automatisierung
+searchAgain	Suche nach einer anderen Version oder einem anderen Begriff.
+searchHistory	Änderungen durchsuchen
+secondValue	Zweiter Wert
+sent	Befehl gesendet
+serial	Seriennummer
+sessionHint	Die Anmeldung nutzt den DDCFlow-Autostart. Beim Herunterfahren muss DDCFlow noch laufen und die Monitore müssen erreichbar sein.
+sessionRules	Windows-Anmeldung und Herunterfahren
+settings	Einstellungen
+settingsError	Die Einstellungen konnten nicht geladen werden.
+shadowMask	CRT (Lochmaske)
+shiftKey	Umschalt
+shortcutCreated	„{file}“ wurde auf dem Desktop erstellt.
+shortcutDemo	Die Windows-App erstellt die Verknüpfung. Die Demo lässt deinen Desktop unverändert.
+shortcutExists	Auf dem Desktop gibt es bereits eine gleichnamige Datei. Benenne sie um, bevor du eine neue Verknüpfung erstellst.
+shortcutFailed	Die Desktopverknüpfung konnte nicht erstellt werden. Prüfe das gespeicherte Profil und die Schreibrechte für den Desktop.
+showChangelogOnUpdate	Changelog nach Updates anzeigen
+shutdownRule	Beim Herunterfahren oder Neustart
+silentWarning	Dieser Zeitplan wechselt die Eingänge automatisch, auch wenn sonst eine Bestätigung erforderlich ist.
+skipOnce	Einmal überspringen
+skipped	Übersprungen
+sourceHint	Gib jedem Bildschirm und seinen Anschlüssen eigene Namen.
+sources	Eingänge
+startDate	Von
+startHint	Startet im Infobereich der Taskleiste.
+storage	Speicherverwaltung
+storageBackedUp	Speicherort gewechselt. Die bisherigen Zieldateien sind im neuen Ordner gesichert.
+storageBackup	Wenn du die aktuellen Einstellungen übernimmst, sichert DDCFlow die bisherigen Zieldateien zuerst in einem Unterordner „backup-…“.
+storageChanged	Der Speicherort wurde außerhalb von DDCFlow geändert. Starte die App neu.
+storageConflict	Am Ziel gibt es bereits Einstellungen. Du kannst diese laden oder deine aktuellen Einstellungen und Profile übernehmen. Die bisherigen Dateien bleiben im Quellordner.
+storageDestination	Neuer Speicherort
+storageFailed	Wechsel fehlgeschlagen. Prüfe die Schreibrechte für den Programm- und den Zielordner.
+storageRollback	Die Zieldateien konnten nicht vollständig wiederhergestellt werden. Prüfe die Sicherung und den Quellordner.
+storageSaved	Einstellungen übernommen und Speicherort gewechselt.
+storageTransfer	DDCFlow kopiert deine Einstellungen und Profile an den neuen Speicherort. Die Originale bleiben im bisherigen Ordner.
+storageWriteError	Einstellungen konnten nicht gespeichert werden. Prüfe den Speicherort und die Schreibrechte.
+success	Ausgeführt
+sun	So
+sunrise	Sonnenaufgang
+sunset	Sonnenuntergang
+switch	Umschalten
+switchPortable	Portablen Modus aktivieren?
+switchUser	Zum Benutzerordner wechseln?
+symbolColor	Farbe
+symbolHelp	Das Mausrad regelt den angezeigten Wert. Mit dem Mittelklick wechselst du zwischen zwei Werten. Über das Reglersymbol passt du beides an. Ausgeblendete Symbole findest du unter dem Pfeil in der Windows-Taskleiste.
+symbolHint	Wähle einen Monitor und blende einzelne Werte neben dem DDCFlow-Symbol ein. Alle zusätzlichen Symbole sind anfangs ausgeschaltet.
+symbols	Taskleistensymbole
+syncDependency	Beim Löschen wird die Helligkeitssynchronisation deaktiviert.
+syncEnabled	Helligkeitsabgleich aktivieren
+syncEvery	Alle {seconds} Sekunden
+syncGroup	Zielgruppe
+syncGroupHint	Die Zielgruppe ist eine Monitorgruppe aus Steuerung → Monitorgruppen. Du kannst sie auch hier beim Bearbeiten anlegen.
+syncHint	Die Zielmonitore übernehmen beim Einschalten die Helligkeit der Quelle in Prozent. Änderst du die Quelle am Gerät oder in DDCFlow, folgen sie beim nächsten Abgleich.
+syncInterval	Prüfintervall
+syncPreview	Klicke auf einen Monitor, um ihn als Quelle zu wählen. Nur die blau markierten Ziele folgen. Die Vorschau verändert keine Werte.
+syncRequired	Wähle eine Quelle und eine Gruppe mit mindestens einem weiteren Monitor.
+syncRule	Helligkeit synchronisieren
+syncSource	Quellmonitor
+syncTarget	Ziel
+system	System
+takeCurrent	Aktuelle übernehmen
+techEl	EL
+techLcos	LCoS
+techMoving	Dynamische MEMS
+techOled	OLED
+techPlasma	Plasma
+techStatic	Statische MEMS
+templates	Profilvorlagen
+theme	Farbschema
+thu	Do
+today	Heute
+top	Oben
+topLeft	Oben links
+topRight	Oben rechts
+trayError	Das Traymenü ist nicht verfügbar.
+trayFavorite	Als Favorit im Traymenü anzeigen
+trayInput	Eingang
+trayLocked	Schließe zuerst den Dialog im Hauptfenster oder speichere deine Änderungen.
+trayPin	Menü anheften
+trayUnpin	Anheftung lösen
+trayWheel	Tray-Symbol
+trayWheelHint	Drehe das Mausrad über dem DDCFlow-Symbol im Infobereich der Taskleiste.
+trigger	Zeitpunkt
+try	Vorlagen anzeigen
+tue	Di
+unavailable	Nicht verfügbar
+underPointer	Unter dem Mauszeiger
+undoSkip	Am {date} wieder ausführen
+unknown	Unbekannt
+upNext	Als Nächstes
+usageHint	Aktive Betriebszeit laut Monitor, ohne Standby.
+usageHours	Betriebsstunden
+useExisting	Vorhandene laden
+useGroup	Gruppe übernehmen
+userFolder	Benutzerordner
+userFolderHint	Einstellungen und Profile sind in deinem Windows-Benutzerordner gespeichert.
+vFrequency	Vertikalfrequenz
+vacation	Urlaubsmodus
+vacationHint	Alle Zeitpläne pausieren an den gewählten Tagen. Ab dem Folgetag laufen sie automatisch weiter.
+vcp00	VCP-Codeseite
+vcp01	Entmagnetisierung
+vcp02	Neue Reglerwerte
+vcp03	Bildschirmtasten
+vcp04	Werkseinstellungen wiederherstellen
+vcp05	Helligkeit und Kontrast zurücksetzen
+vcp06	Bildgeometrie zurücksetzen
+vcp08	Farbeinstellungen zurücksetzen
+vcp0A	TV-Einstellungen zurücksetzen
+vcp0B	Schrittweite der Farbtemperatur
+vcp0C	Gewünschte Farbtemperatur
+vcp0E	Pixeltakt
+vcp11	Hauttonkorrektur
+vcp17	Sehanpassung
+vcp1C	Fokus
+vcp1E	Automatische Bildanpassung
+vcp1F	Automatischer Farbabgleich
+vcp20	Horizontale Bildposition
+vcp22	Bildbreite
+vcp24	Horizontale Kissenverzerrung
+vcp26	Horizontaler Kissenausgleich
+vcp28	Horizontale Konvergenz Rot/Blau
+vcp29	Horizontale Konvergenz Magenta/Grün
+vcp2A	Horizontale Linearität
+vcp2C	Horizontaler Linearitätsausgleich
+vcp2E	Graustufenerweiterung
+vcp30	Vertikale Bildposition
+vcp32	Bildhöhe
+vcp34	Vertikale Kissenverzerrung
+vcp36	Vertikaler Kissenausgleich
+vcp38	Vertikale Konvergenz Rot/Blau
+vcp39	Vertikale Konvergenz Magenta/Grün
+vcp3A	Vertikale Linearität
+vcp3C	Vertikaler Linearitätsausgleich
+vcp3E	Taktphase
+vcp40	Horizontale Schräglage
+vcp41	Vertikale Schräglage
+vcp42	Horizontale Trapezkorrektur
+vcp43	Vertikale Trapezkorrektur
+vcp44	Bilddrehung
+vcp46	Aufweitung der oberen Ecken
+vcp48	Krümmung der oberen Ecken
+vcp4A	Aufweitung der unteren Ecken
+vcp4C	Krümmung der unteren Ecken
+vcp52	Aktiver Regler
+vcp54	Schutzfunktionen des Displays
+vcp56	Horizontales Moiré
+vcp58	Vertikales Moiré
+vcp59	Sättigung · Rot
+vcp5A	Sättigung · Gelb
+vcp5B	Sättigung · Grün
+vcp5C	Sättigung · Cyan
+vcp5D	Sättigung · Blau
+vcp5E	Sättigung · Magenta
+vcp63	Lautsprecherpaar
+vcp64	Mikrofonlautstärke
+vcp65	Audiobuchsenstatus
+vcp66	Umgebungslichtsensor
+vcp6B	Weiße Hintergrundbeleuchtung
+vcp6C	Schwarzwert Rot
+vcp6D	Rote Hintergrundbeleuchtung
+vcp6E	Schwarzwert Grün
+vcp6F	Grüne Hintergrundbeleuchtung
+vcp70	Schwarzwert Blau
+vcp71	Blaue Hintergrundbeleuchtung
+vcp72	Gammakorrektur
+vcp73	Größe der Farbtabelle
+vcp74	Einzeleintrag der Farbtabelle
+vcp75	Block der Farbtabelle
+vcp76	Funktionsaufruf am Monitor
+vcp78	Monitoridentifikationsdaten
+vcp7C	Bildzoom
+vcp82	Horizontal spiegeln
+vcp84	Vertikal spiegeln
+vcp86	Bildskalierung
+vcp87	Bildschärfe
+vcp88	Abtastgeschwindigkeit
+vcp8A	Farbsättigung
+vcp8B	TV-Kanal wechseln
+vcp8C	TV-Bildschärfe
+vcp8D	Stummschaltung / Bild aus
+vcp8E	TV-Kontrast
+vcp8F	Höhen
+vcp90	Farbton
+vcp91	Bässe
+vcp92	TV-Schwarzwert
+vcp93	Audiobalance
+vcp94	Audiomodus
+vcp95	Linker Fensterrand
+vcp96	Oberer Fensterrand
+vcp97	Rechter Fensterrand
+vcp98	Unterer Fensterrand
+vcp9A	Fensterhintergrund
+vcp9B	Farbton · Rot
+vcp9C	Farbton · Gelb
+vcp9D	Farbton · Grün
+vcp9E	Farbton · Cyan
+vcp9F	Farbton · Blau
+vcpA0	Farbton · Magenta
+vcpA2	Automatische Anpassung ein/aus
+vcpA4	Fenstermaske
+vcpA5	Fensterauswahl
+vcpA6	Fenstergröße
+vcpA7	Fenstertransparenz
+vcpAA	Bildschirmausrichtung
+vcpB0	Einstellungen speichern oder laden
+vcpB2	Subpixel-Anordnung
+vcpB4	Signaltiming der Quelle
+vcpB5	Farbkodierung der Quelle
+vcpB6	Bildschirmtechnologie
+vcpB7	DPVL-Anzeigestatus
+vcpB8	DPVL-Paketzähler
+vcpB9	DPVL-Ursprung X
+vcpBA	DPVL-Ursprung Y
+vcpBB	DPVL-Prüffehler im Paketkopf
+vcpBC	DPVL-Prüffehler in den Daten
+vcpBD	DPVL-Clientkennung
+vcpBE	DPVL-Verbindungssteuerung
+vcpC0	Betriebsstunden des Monitors
+vcpC2	Länge der Monitorbeschreibung
+vcpC3	Monitorbeschreibung übertragen
+vcpC4	Monitorbeschreibung anzeigen
+vcpC6	Freigabeschlüssel für Anwendungen
+vcpC8	Kennung des Displaycontrollers
+vcpC9	Firmwareversion des Monitors
+vcpCA	Bildschirmmenü (OSD)
+vcpCC	Sprache des Bildschirmmenüs (OSD)
+vcpCD	Statusanzeigen
+vcpCE	Größe der Zusatzanzeige
+vcpCF	Daten der Zusatzanzeige
+vcpCode	Code
+vcpD0	Ausgangsquelle
+vcpD2	Inventarnummer
+vcpD4	Stereobildmodus
+vcpD7	Zusätzlicher Stromausgang
+vcpDA	Bildabtastung
+vcpDB	Bildmodus
+vcpDC	Anwendungsprofil des Monitors
+vcpDE	Temporärer Speicher
+vcpEventHint	Beim Auslesen wird die nächste Änderungsmeldung des Monitors abgeholt.
+vcpExplorer	VCP-Explorer
+vcpFeature	Funktion
+vcpHint	Die Diagnose liest nur. Gib Codes mit 0x oder dezimal ein, etwa 0x10 oder 16 für Helligkeit.
+vcpMissing	Keine Angabe vom Monitor
+vcpNoRead	In der Diagnose nicht auslesbar
+vcpReserved	Reservierter Code
+vcpTable	Tabellenwert
+vcpUnknown	Unbekannte Funktion
+vcpVersion	VCP-Version
+vcpWriteOnly	Nur Schreibbefehl
+vendorCode	Herstellerspezifische Funktion
+volume	Lautstärke
+waiting	Wartet auf Bestätigung
+warn	Beim Wechsel kann das Bild ausfallen. Manche Monitore lassen sich dann nur über die Tasten am Gerät zurückschalten.
+wed	Mi
+weekdays	Mo–Fr
+weekend	Sa–So
+whatsNew	Was ist neu?
+wheel	Mausrad
+wheelAction	Aktion
+wheelCombo	Kombination
+wheelNoTarget	Kein verbundener Monitor der Auswahl unterstützt diese Aktion.
+wheelRange	Wähle eine Schrittweite von 1 bis 100 und zwei unterschiedliche Umschaltwerte von 0 bis 100.
+wheelSteps	Schrittweite pro Rasterstufe
+wheelTarget	Ziel
+wheelUnavailable	Windows konnte die Mausradsteuerung nicht aktivieren. Schalte sie aus und wieder ein.
+win	Windows-Integration
+writeBrightness	Die Helligkeit konnte nicht geändert werden. Bitte prüfe den aktuellen Wert.
+writeContrast	Der Kontrast konnte nicht geändert werden. Bitte prüfe den aktuellen Wert.
+writeError	Schreiben fehlgeschlagen
+writeFailed	Mindestens ein DDC-Befehl ist fehlgeschlagen.
+writeInput	Der Eingangswechsel ist fehlgeschlagen. Bitte prüfe die aktive Bildquelle.
+writeVolume	Die Monitorlautstärke konnte nicht geändert werden. Bitte prüfe den aktuellen Wert.
+title	DDCFlow · Rust-Vorschau
+brand	DDCFlow
+simulation	Simulation
+readonly	Nur lesen
+real	Windows-Monitore
+unlock	Steuerung freigeben
+unlockHint	Änderungen wirken auf echte Monitore. Freigabe nur bis zum Beenden.
+activeMode	Gerätesteuerung aktiv
+mode	Betriebsart
+inTray	In den Tray
+firstStep	Windows-Monitore nur einlesen
+notebook	Notebook
+desktop	Desktop
+console	Konsole
+scenario	Lesetest
+normal	Normalbetrieb
+temp	Kurzzeitiger Fehler
+down	Nicht erreichbar
+partialInputs	Unvollständige Eingangsliste
+ready	Bereit
+retry	Zweiter Leseversuch nach 60 ms erfolgreich.
+failedRead	Keine Antwort nach 3 Versuchen. Pausen von 60 und 120 ms.
+incomplete	Gespeicherte Eingänge bleiben verfügbar.
+localKeys	Globale Profilkürzel aktivieren
+single	Einzelansicht
+oneMore	Weitere Aktionen
+tabs	Bereiche
+previewVersion	Native Rust-Vorschau
+news	Monitorübersicht, Profile, Eingänge, Steuerung, Automatisierung und Diagnose in einem nativen Windows-Fenster.
+sandboxHint	Die Simulation steuert keine echten Monitore.
+shortcutsHelp	Strg+Alt+1 · Ctrl+Shift+F2
+dismiss	Schließen
+modeNotice	Einlesen ohne Schreibzugriff. Die Testprofile bleiben getrennt.
+languageList	Deutsch · English · Français · Español
+toggleValues	Mittelklick
+backupInfo	Importierte Regeln, Zeitpläne und externe Zugriffe bleiben deaktiviert.
+backupSafe	Sicherung im privaten Unterordner öffnen
+xmlSafe	Nur eindeutig zugeordnete Eingangswechsel übernehmen.
+onlyToday	Heute
+useActions	Erweiterte Bedienung
+program	Programm (.exe)
+pause	Pausieren
+realNotice	Im Lesemodus gesperrt. Freigabe unter Einstellungen.
+miniHint	Mit dem Mausrad blättern
+settingsSafe	Getrennte Einstellungen für Simulation und Windows-Monitore.
+globalHint	Strg + Alt + Mausrad oder Mittelklick
+noMapping	Keine eindeutige Monitorzuordnung. Keine Änderung.
+chosen	Ausgewählt
+unitHour	Std.
+noAction	Keine Aktion
+vcpResult	Wert / Maximum
+on	Ein
+off	Aus
+unlinked	Unverknüpft
+newsTitle	Neue Monitorsteuerung und Diagnose
+newsLook	Die Regler haben glatte Kanten. Auswahllisten folgen dem hellen oder dunklen Design und lassen sich per Tastatur bedienen.
+newsTray	Ein Rechtsklick im Infobereich öffnet die Schnellsteuerung mit Reglern, Eingängen und Favoriten.
+newsRead	Du kannst unter Einstellungen Windows-Monitore einlesen. Änderungen bleiben bis zur Freigabe gesperrt.
+newsInspect	Die Diagnose zeigt Messwerte und gemeldete Funktionen. Du kannst die Abfrage abbrechen und einen Bericht ohne Gerätekennungen kopieren.
+newsRules	Mit Profilen, Zeitplänen und Monitorgruppen kannst du Eingänge wechseln und die Helligkeit abgleichen.
+newsStart	Vier simulierte Monitore zum Ausprobieren
+newsDemo	Wähle einen Monitor und probiere verschiedene Eingänge, Helligkeit, Kontrast und Lautstärke aus.
+newsFix	Verbessert
+newsAdd	Neu
+menuLocale33	Slowakisch
+menuLocale12	Türkisch
+menuLocale2	Englisch
+menuLocale21	Estnisch
+menuLocale25	Hindi
+menuLocale28	Litauisch
+menuLocale37	Vietnamesisch
+menuLocale14	Portugiesisch (Brasilien)
+menuLocale7	Koreanisch
+menuLocale23	Griechisch
+menuLocale9	Russisch
+menuLocale1	Chinesisch (Traditionell)
+menuLocale24	Hebräisch
+menuLocale20	Niederländisch
+menuLocale27	Lettisch
+menuLocale13	Chinesisch (Vereinfacht)
+menuLocale35	Thailändisch
+menuLocale4	Deutsch
+menuLocale22	Finnisch
+menuLocale36	Ukrainisch
+menuLocale32	Serbisch
+menuLocale3	Französisch
+menuLocale6	Japanisch
+menuLocale18	Tschechisch
+menuLocale15	Arabisch
+menuLocale5	Italienisch
+menuLocale26	Ungarisch
+menuLocale8	Portugiesisch (Portugal)
+menuLocale30	Polnisch
+menuLocale17	Kroatisch
+menuLocale29	Norwegisch
+menuLocale31	Rumänisch
+menuLocale19	Dänisch
+menuLocale10	Spanisch
+menuLocale11	Schwedisch
+menuLocale34	Slowenisch
+menuLocale16	Bulgarisch

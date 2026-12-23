@@ -1,16 +1,45 @@
 #![windows_subsystem = "windows"]
+mod actions;
+mod api_client;
+mod api_protocol;
+mod automation;
+mod batch;
+mod commands_ui;
+mod controls;
+mod ddc;
+mod deck;
+mod dialogs;
+mod dropdown;
+mod engine;
+mod forms;
+mod import;
 mod lang;
+mod model;
+mod osd;
+mod pages;
 mod paint;
+mod pipe;
+mod popup;
+mod programs;
+mod shortcut;
+mod store;
+mod tester;
+mod tray;
 #[cfg(test)]
 mod ui_tests;
-use lang::Lang;
-use monitor_core::{Source::*, *};
+mod vector;
+mod view;
+use model::*;
+use monitor_core::{
+    Bounds, Scenario, commands, workspace,
+    workspace::{Check, Config},
+};
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     mem::size_of,
     ptr::{null, null_mut},
-    sync::mpsc,
 };
+use view::{Act, Dialog, LEVELS, Page, Scene, Style};
 use windows_sys::{
     Win32::{
         Foundation::*,
@@ -20,257 +49,18 @@ use windows_sys::{
     },
     core::w,
 };
-
-const TBM_GETPOS: u32 = WM_USER;
-const DE: usize = 10;
-const EN: usize = 11;
-const TRAY: usize = 12;
-const SINGLE: usize = 13;
-const READ: usize = 14;
-const DP: usize = 15;
-const HDMI: usize = 16;
-const SWITCH: usize = 17;
-const LEVEL: usize = 20;
-const GROUP_DP: usize = 23;
-const GROUP_HDMI: usize = 24;
-const SKIP: usize = 25;
-const SCENARIO: usize = 26;
-const DETAILS: usize = 27;
-const OPEN: usize = 31;
-const EXIT: usize = 32;
-const NORMAL: usize = 40;
-const LABEL: usize = 50;
-const STATUS: usize = 53;
+const FILTER: u32 = WM_APP + 14;
 const REPLY: u32 = WM_APP + 1;
 const ICON: u32 = WM_APP + 2;
-const IDS: &[usize] = &[
-    1, 2, 3, 4, DP, HDMI, SWITCH, LABEL, LEVEL, 51, 21, 52, 22, GROUP_DP, GROUP_HDMI, SKIP,
-    SCENARIO, DETAILS, SINGLE, READ, DE, EN, TRAY, STATUS,
-];
-
-struct State {
-    ui: Overview,
-    lang: Lang,
-    status: (&'static str, u8),
-    detail: Option<&'static str>,
-    hover: usize,
-    tx: mpsc::Sender<Request>,
-    rx: mpsc::Receiver<Snapshot>,
-    tray: bool,
-    icon: HICON,
-    taskbar: u32,
-}
-
-impl State {
-    fn status_text(&self) -> String {
-        self.lang
-            .t(self.status.0)
-            .replace("{n}", &self.status.1.to_string())
-    }
-    fn label(&self, id: usize) -> String {
-        let l = self.lang;
-        let d = self.ui.current();
-        let k = match id {
-            1..=4 => {
-                let device = self
-                    .ui
-                    .devices
-                    .iter()
-                    .find(|m| m.id.0 as usize == id)
-                    .unwrap();
-                return format!(
-                    "{} {id} · {} · {} · {} {} × {} · {} {}",
-                    l.t("monitor"),
-                    l.t(&format!("pos{id}")),
-                    l.t(device.model_key),
-                    if device.id == d.id {
-                        l.t("selected")
-                    } else {
-                        ""
-                    },
-                    device.bounds.width,
-                    device.bounds.height,
-                    l.source(device.source),
-                    if device.status == Scenario::Offline {
-                        l.t("inactive")
-                    } else {
-                        l.t("connected")
-                    }
-                );
-            }
-            50..=52 => return l.t(&format!("level{}", id - LABEL)).to_string(),
-            STATUS => return self.status_text(),
-            DE => "german",
-            EN => "english",
-            TRAY => "tray",
-            SINGLE => {
-                if self.ui.single {
-                    "all"
-                } else {
-                    "one"
-                }
-            }
-            READ => "read",
-            DP | HDMI => {
-                return format!(
-                    "{} · {} {}",
-                    l.t("source"),
-                    l.t(if id == DP { "dp" } else { "hdmi" }),
-                    if (id == DP) == (self.ui.pending == DisplayPort) {
-                        l.t("selected")
-                    } else {
-                        ""
-                    }
-                );
-            }
-            SWITCH => "apply",
-            20..=22 => {
-                return format!(
-                    "{} · {} %",
-                    l.t(&format!("level{}", id - LEVEL)),
-                    d.levels[id - LEVEL]
-                );
-            }
-            GROUP_DP => {
-                if self.ui.skip_four {
-                    "dp"
-                } else {
-                    "profile_dp"
-                }
-            }
-            GROUP_HDMI => {
-                if self.ui.skip_four {
-                    "hdmi"
-                } else {
-                    "profile_hdmi"
-                }
-            }
-            SKIP => {
-                return format!(
-                    "{} {}",
-                    l.t("skip"),
-                    if self.ui.skip_four {
-                        l.t("selected")
-                    } else {
-                        ""
-                    }
-                );
-            }
-            SCENARIO => "scenario",
-            DETAILS => "details",
-            OPEN => "open",
-            EXIT => "exit",
-            40 => "normal",
-            41 => "temp",
-            42 => "down",
-            43 => "partial",
-            _ => return String::new(),
-        };
-        l.t(k).to_string()
-    }
-    fn action(&mut self, id: usize) {
-        let selected = self.ui.selected;
-        let request = match id {
-            1..=4 => {
-                self.ui.select(Id(id as u8));
-                None
-            }
-            DE | EN => {
-                self.lang = if id == DE { Lang::De } else { Lang::En };
-                None
-            }
-            SINGLE => {
-                self.ui.single = !self.ui.single;
-                None
-            }
-            DP | HDMI => {
-                self.ui.pending = if id == DP { DisplayPort } else { Hdmi };
-                None
-            }
-            SWITCH => self.ui.switch(),
-            GROUP_DP | GROUP_HDMI => {
-                Some(
-                    self.ui
-                        .profile(if id == GROUP_DP { DisplayPort } else { Hdmi }),
-                )
-            }
-            SKIP => {
-                self.ui.skip_four = !self.ui.skip_four;
-                None
-            }
-            READ => Some(Request::Read(selected, None)),
-            40..=43 => Some(Request::Read(
-                selected,
-                Some(
-                    [
-                        Scenario::Normal,
-                        Scenario::Temporary,
-                        Scenario::Offline,
-                        Scenario::Partial,
-                    ][id - NORMAL],
-                ),
-            )),
-            _ => None,
-        };
-        if let Some(req) = request {
-            if matches!(req, Request::Read(..)) {
-                self.status = ("reading", 0);
-                self.detail = None;
-            }
-            let _ = self.tx.send(req);
-        }
-    }
-    fn receive(&mut self) {
-        while let Ok(update) = self.rx.try_recv() {
-            let prev = self.ui.current().source;
-            self.ui.devices = update.devices;
-            let targeted_profile = matches!(update.outcome, Outcome::Changed(n) if n>1)
-                && !(self.ui.skip_four && self.ui.selected == Id(4));
-            if self.ui.current().source != prev || targeted_profile {
-                self.ui.pending = self.ui.current().source;
-            }
-            self.detail = None;
-            self.status = match update.outcome {
-                Outcome::Failed(id, Fault::Unreachable) => {
-                    self.detail = Some("hint_down");
-                    ("blocked", id.0)
-                }
-                Outcome::Failed(id, _) => ("invalid", id.0),
-                Outcome::Read(id) => {
-                    let d = self.ui.devices.iter().find(|d| d.id == id).unwrap();
-                    let key = match d.status {
-                        Scenario::Temporary => {
-                            self.detail = Some("hint_retry");
-                            "retry"
-                        }
-                        Scenario::Offline => {
-                            self.detail = Some("hint_down");
-                            "failed"
-                        }
-                        Scenario::Partial => {
-                            self.detail = Some("hint_partial");
-                            "incomplete"
-                        }
-                        Scenario::Normal => "read_ok",
-                    };
-                    (key, id.0)
-                }
-                Outcome::Adjusted => ("ready", 0),
-                Outcome::Changed(1) => ("ok", 1),
-                Outcome::Changed(n) => ("group", n as u8),
-            };
-        }
-    }
-}
-
-// Keep Win32 callbacks on the GUI thread. Drop mutable borrows before any
-// synchronous window calls that can re-enter the message loop.
-thread_local! {static STATE: RefCell<Option<State>>=const{RefCell::new(None)};}
-fn inspect<R>(f: impl FnOnce(&State) -> R) -> R {
-    STATE.with_borrow(|slot| f(slot.as_ref().unwrap()))
-}
-fn mutate(f: impl FnOnce(&mut State)) {
-    STATE.with_borrow_mut(|slot| f(slot.as_mut().unwrap()))
+const CLICK: u32 = WM_APP + 3;
+const FINISH: u32 = WM_APP + 4;
+const WHEEL: u32 = WM_APP + 5;
+thread_local! {
+ static CURRENT:RefCell<Scene>=RefCell::new(Scene::default());
+ static APP:RefCell<Option<App>>=const{RefCell::new(None)};
+ static HOVER:Cell<usize>=const{Cell::new(0)};
+ static FONT:Cell<(HFONT,i32)>=const{Cell::new((null_mut(),0))};
+ static TASKBAR:Cell<u32>=const{Cell::new(0)};
 }
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
@@ -281,139 +71,251 @@ fn px(v: i32, dpi: i32) -> i32 {
 fn child(hwnd: HWND, id: usize) -> HWND {
     unsafe { GetDlgItem(hwnd, id as i32) }
 }
-
-fn sync(window: HWND) {
+fn confirm(hwnd: HWND, title: &str, text: &str) -> bool {
     unsafe {
-        let (lang, levels, offline, can, labels) = inspect(|s| {
-            (
-                s.lang,
-                s.ui.current().levels,
-                s.ui.current().status == Scenario::Offline,
-                s.ui.switch().is_some(),
-                IDS.iter().map(|&id| (id, s.label(id))).collect::<Vec<_>>(),
-            )
-        });
-        SetWindowTextW(window, wide(lang.t("title")).as_ptr());
-        for (id, label) in labels {
-            let h = child(window, id);
-            SetWindowTextW(h, wide(&label).as_ptr());
-            let enabled = match id {
-                SWITCH => can,
-                DP | HDMI | 20..=22 => !offline,
-                _ => true,
-            };
-            if !enabled && GetFocus() == h {
-                let current = inspect(|s| s.ui.selected.0 as usize);
-                SetFocus(child(window, current));
-            }
-            EnableWindow(h, enabled as i32);
-            if (20..=22).contains(&id) {
-                SendMessageW(h, TBM_SETPOS, 1, levels[id - LEVEL] as isize);
-            }
-        }
-        paint::layout(window);
-        RedrawWindow(window, null(), null_mut(), RDW_INVALIDATE | RDW_ALLCHILDREN);
-    }
-}
-
-fn tray_icon(hwnd: HWND, op: u32) -> bool {
-    let (icon, title) = inspect(|s| (s.icon, s.lang.t("title")));
-    let mut data = NOTIFYICONDATAW {
-        cbSize: size_of::<NOTIFYICONDATAW>() as u32,
-        hWnd: hwnd,
-        uID: 1,
-        uFlags: NIF_MESSAGE | NIF_TIP | NIF_ICON,
-        uCallbackMessage: ICON,
-        hIcon: icon,
-        ..Default::default()
-    };
-    for (out, ch) in data.szTip.iter_mut().zip(title.encode_utf16()) {
-        *out = ch;
-    }
-    unsafe { Shell_NotifyIconW(op, &data) != 0 }
-}
-
-fn popup(hwnd: HWND, menu_ids: &[usize], anchor: Option<usize>) {
-    unsafe {
-        let menu = CreatePopupMenu();
-        for &id in menu_ids {
-            AppendMenuW(
-                menu,
-                MF_STRING,
-                id,
-                wide(&inspect(|s| s.label(id))).as_ptr(),
-            );
-        }
-        let mut p = POINT::default();
-        if let Some(id) = anchor {
-            let mut r = RECT::default();
-            GetWindowRect(child(hwnd, id), &mut r);
-            p.x = r.right;
-            p.y = r.top;
-        } else {
-            GetCursorPos(&mut p);
-        }
-        SetForegroundWindow(hwnd);
-        let picked = TrackPopupMenu(
-            menu,
-            TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON,
-            p.x,
-            p.y,
-            0,
+        MessageBoxW(
             hwnd,
-            null(),
-        );
-        DestroyMenu(menu);
-        PostMessageW(hwnd, WM_NULL, 0, 0);
-        if picked != 0 {
-            command(hwnd, picked as usize);
-        }
+            wide(text).as_ptr(),
+            wide(title).as_ptr(),
+            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+        ) == IDYES
     }
 }
-
-fn command(hwnd: HWND, id: usize) {
+fn menu(hwnd: HWND, labels: &[String]) -> Option<usize> {
+    dropdown::pick(hwnd, labels, &[])
+}
+fn kind(s: Style) -> u8 {
+    match s {
+        Style::Edit => 1,
+        Style::Static => 2,
+        Style::Slider(_) => 3,
+        _ => 0,
+    }
+}
+fn node(id: usize) -> Option<view::Node> {
+    CURRENT.with_borrow(|s| s.nodes.get(id.checked_sub(1)?).cloned())
+}
+fn content(h: HWND) -> String {
     unsafe {
-        match id {
-            TRAY => {
-                if inspect(|s| s.tray) && tray_icon(hwnd, NIM_MODIFY) {
-                    ShowWindow(hwnd, SW_HIDE);
-                } else {
-                    mutate(|s| {
-                        s.status = ("tray_err", 0);
-                        s.detail = None;
-                    });
-                    sync(hwnd);
+        let mut b = vec![0u16; GetWindowTextLengthW(h).clamp(0, 4096) as usize + 1];
+        let n = GetWindowTextW(h, b.as_mut_ptr(), b.len() as i32);
+        String::from_utf16_lossy(&b[..n as usize])
+    }
+}
+fn collect_fields(a: &mut App) {
+    CURRENT.with_borrow(|s| {
+        for (i, n) in s.nodes.iter().enumerate() {
+            if let Act::Field(index) = n.action {
+                let v = content(child(a.hwnd, i + 1));
+                if a.field(index) != v {
+                    a.put(index, v);
+                    a.nav_dirty = true;
                 }
             }
-            OPEN => {
-                ShowWindow(hwnd, SW_RESTORE);
-                SetForegroundWindow(hwnd);
+        }
+    });
+}
+fn sync(a: &mut App) {
+    unsafe {
+        let hwnd = a.hwnd;
+        let dpi = GetDpiForWindow(hwnd).max(96) as i32;
+        let mut r = RECT::default();
+        GetClientRect(hwnd, &mut r);
+        if r.right <= 0 || r.bottom <= 0 {
+            return;
+        }
+        let (w, h) = (r.right * 96 / dpi, r.bottom * 96 / dpi);
+        let scene = Scene::compose(a, w, h);
+        a.scroll = a.scroll.clamp(0, (scene.bottom + 38 - h).max(0));
+        let dark = scene.colors.dark as i32;
+        let nodes = scene.nodes.clone();
+        let old = CURRENT.replace(scene);
+        if old.colors.dark as i32 != dark || old.nodes.is_empty() {
+            DwmSetWindowAttribute(hwnd, 20, (&dark as *const i32).cast(), 4);
+        }
+        let title = a.t(if a.tester.is_some() {
+            "apiTool"
+        } else {
+            "title"
+        });
+        if content(hwnd) != title {
+            SetWindowTextW(hwnd, wide(title).as_ptr());
+        }
+        let (mut font, last) = FONT.get();
+        let mut obsolete = null_mut();
+        if last != dpi {
+            obsolete = font;
+            font = CreateFontW(
+                -px(14, dpi),
+                0,
+                0,
+                0,
+                400,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                5,
+                0,
+                w!("Segoe UI"),
+            );
+            FONT.set((font, dpi));
+        }
+        install(hwnd, dpi, &old, &nodes, font);
+        if !obsolete.is_null() {
+            DeleteObject(obsolete);
+        }
+        InvalidateRect(hwnd, null(), 0);
+        if !cfg!(test) && a.tester.is_none() {
+            tray::update(a);
+        }
+        popup::refresh(a);
+    }
+}
+fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT) {
+    unsafe {
+        for (i, n) in old.nodes.iter().enumerate() {
+            if nodes.get(i).is_none_or(|m| kind(m.style) != kind(n.style)) {
+                DestroyWindow(child(hwnd, i + 1));
             }
-            EXIT => {
-                DestroyWindow(hwnd);
-            }
-            SCENARIO => popup(hwnd, &[40, 41, 42, 43], Some(SCENARIO)),
-            DETAILS => {
-                let (title, details) =
-                    inspect(|s| (s.status_text(), s.lang.t(s.detail.unwrap_or("ready"))));
-                MessageBoxW(
+        }
+        for (i, n) in nodes.iter().enumerate() {
+            let id = i + 1;
+            let mut h = child(hwnd, id);
+            let ty = kind(n.style);
+            if h.is_null() {
+                let (class, style) = match ty {
+                    1 => (w!("EDIT"), ES_AUTOHSCROLL as u32),
+                    2 => (w!("STATIC"), 0),
+                    3 => (TRACKBAR_CLASSW, TBS_NOTICKS),
+                    _ => (w!("BUTTON"), BS_OWNERDRAW as u32),
+                };
+                h = CreateWindowExW(
+                    0,
+                    class,
+                    null(),
+                    WS_CHILD | WS_CLIPSIBLINGS | if ty == 2 { 0 } else { WS_TABSTOP } | style,
+                    0,
+                    0,
+                    1,
+                    1,
                     hwnd,
-                    wide(details).as_ptr(),
-                    wide(&title).as_ptr(),
-                    MB_OK | MB_ICONINFORMATION,
+                    id as HMENU,
+                    GetModuleHandleW(null()),
+                    null(),
                 );
-            }
-            _ => {
-                mutate(|s| s.action(id));
-                if matches!(id, DE | EN) {
-                    tray_icon(hwnd, NIM_MODIFY);
+                if h.is_null() {
+                    continue;
                 }
-                sync(hwnd);
+                if ty != 1 {
+                    SetWindowSubclass(h, Some(control), id, 0);
+                } else {
+                    SendMessageW(h, EM_SETLIMITTEXT, 256, 0);
+                }
+                if ty == 3 {
+                    SendMessageW(h, TBM_SETRANGE, 0, 100 << 16);
+                }
             }
+            if ty == 1 {
+                SendMessageW(h, WM_SETFONT, font as usize, 0);
+                if n.action == Act::Field(0)
+                    && nodes.iter().any(|b| b.action == Act::HistoryEntry(2))
+                {
+                    SendMessageW(h, EM_SETCUEBANNER, 1, wide(&n.name).as_ptr() as isize);
+                } else {
+                    SendMessageW(h, EM_SETCUEBANNER, 0, w!("") as isize);
+                }
+            }
+            let text = if ty == 1 { &n.value } else { &n.name };
+            if content(h) != *text {
+                SetWindowTextW(h, wide(text).as_ptr());
+            }
+            if let Style::Slider(v) = n.style
+                && GetCapture() != h
+            {
+                SendMessageW(h, TBM_SETPOS, 0, v as isize);
+            }
+            EnableWindow(h, n.enabled as i32);
+            let (x, y, w, height) = n.rect;
+            SetWindowPos(
+                h,
+                null_mut(),
+                px(x, dpi),
+                px(y, dpi),
+                px(w.max(1), dpi),
+                px(height.max(1), dpi),
+                (if matches!(n.action, Act::Problem(..)) {
+                    0
+                } else {
+                    SWP_NOZORDER
+                }) | SWP_NOACTIVATE
+                    | SWP_SHOWWINDOW
+                    | SWP_NOREDRAW,
+            );
+            InvalidateRect(h, null(), 0);
         }
     }
 }
-
+fn event(f: impl FnOnce(&mut App) -> Check<bool>) {
+    let Some(mut a) = APP.with_borrow_mut(Option::take) else {
+        return;
+    };
+    collect_fields(&mut a);
+    let redraw = match f(&mut a) {
+        Ok(v) => v,
+        Err(k) => {
+            if k != "declined" {
+                a.notify(k, true)
+            }
+            true
+        }
+    };
+    if redraw {
+        sync(&mut a);
+    }
+    APP.set(Some(a));
+}
+fn dispatch(act: Act) {
+    event(|a| {
+        a.action(act)?;
+        Ok(true)
+    });
+}
+fn navigate_tab(hwnd: HWND, back: bool) {
+    unsafe {
+        let focus = GetFocus();
+        let ids = CURRENT.with_borrow(|s| {
+            s.nodes
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| n.enabled && n.style != Style::Static)
+                .map(|(i, _)| i + 1)
+                .collect::<Vec<_>>()
+        });
+        if ids.is_empty() {
+            return;
+        }
+        let pos = ids.iter().position(|&i| child(hwnd, i) == focus);
+        let next = if back {
+            (pos.unwrap_or(0) + ids.len() - 1) % ids.len()
+        } else {
+            pos.map_or(0, |p| (p + 1) % ids.len())
+        };
+        let id = ids[next];
+        let n = node(id).unwrap();
+        let height = CURRENT.with_borrow(|s| s.h);
+        let (_, y, _, h) = n.rect;
+        if y < 0 || y + h > height - 1 {
+            event(|a| {
+                a.scroll = (a.scroll + y - height / 2).max(0);
+                Ok(true)
+            });
+        }
+        SetFocus(child(hwnd, id));
+    }
+}
 unsafe extern "system" fn control(
     hwnd: HWND,
     msg: u32,
@@ -429,93 +331,136 @@ unsafe extern "system" fn control(
                 return 0;
             }
             WM_ERASEBKGND => return 1,
-            WM_SETCURSOR if id < LABEL && !(20..=22).contains(&id) => {
+            WM_SETCURSOR => {
                 SetCursor(LoadCursorW(null_mut(), IDC_HAND));
                 return 1;
             }
-            WM_MOUSEMOVE if inspect(|s| s.hover != id) => {
-                mutate(|s| s.hover = id);
-                let mut event = TRACKMOUSEEVENT {
+            WM_MOUSEMOVE if HOVER.get() != id => {
+                HOVER.set(id);
+                let mut track = TRACKMOUSEEVENT {
                     cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
                     dwFlags: TME_LEAVE,
                     hwndTrack: hwnd,
                     dwHoverTime: 0,
                 };
-                TrackMouseEvent(&mut event);
+                TrackMouseEvent(&mut track);
                 InvalidateRect(hwnd, null(), 0);
             }
             WM_MOUSELEAVE => {
-                mutate(|s| {
-                    if s.hover == id {
-                        s.hover = 0;
-                    }
-                });
+                if HOVER.get() == id {
+                    HOVER.set(0);
+                }
                 InvalidateRect(hwnd, null(), 0);
             }
             WM_SETFOCUS | WM_KILLFOCUS | WM_ENABLE | WM_LBUTTONDOWN | WM_LBUTTONUP => {
                 InvalidateRect(hwnd, null(), 0);
+            }
+            WM_MOUSEWHEEL | WM_MBUTTONUP => {
+                if let Some(Act::Slider(k)) = (if popup::is(GetParent(hwnd)) {
+                    popup::node_at(id)
+                } else {
+                    node(id)
+                })
+                .map(|n| n.action)
+                    && APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.cfg.wheel))
+                {
+                    let delta = if msg == WM_MBUTTONUP {
+                        0
+                    } else {
+                        (wp >> 16) as i16 as isize
+                    };
+                    PostMessageW(GetParent(hwnd), WHEEL, k + 1, delta);
+                } else if msg == WM_MOUSEWHEEL {
+                    PostMessageW(GetParent(hwnd), msg, wp, lp);
+                }
+                return 0;
             }
             _ => {}
         }
         DefSubclassProc(hwnd, msg, wp, lp)
     }
 }
-
 unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
-        if matches!(msg, WM_PAINT | WM_SIZE | WM_DESTROY) && STATE.with_borrow(Option::is_none) {
-            return DefWindowProcW(hwnd, msg, wp, lp);
-        }
         match msg {
-            WM_CREATE => {
-                for &id in IDS {
-                    let slider = (20..=22).contains(&id);
-                    let class = if id >= LABEL {
-                        w!("STATIC")
-                    } else if slider {
-                        TRACKBAR_CLASSW
-                    } else {
-                        w!("BUTTON")
-                    };
-                    let style = if id >= LABEL {
-                        0
-                    } else if slider {
-                        TBS_NOTICKS
-                    } else {
-                        BS_OWNERDRAW as u32
-                    };
-                    let h = CreateWindowExW(
-                        0,
-                        class,
-                        null(),
-                        WS_CHILD | (if id < LABEL { WS_TABSTOP } else { 0 }) | style,
-                        0,
-                        0,
-                        1,
-                        1,
-                        hwnd,
-                        id as HMENU,
-                        GetModuleHandleW(null()),
-                        null(),
-                    );
-                    if h.is_null() || SetWindowSubclass(h, Some(control), id, 0) == 0 {
-                        return -1;
+            WM_PAINT => {
+                paint::render(hwnd, 0);
+                return 0;
+            }
+            WM_ERASEBKGND => return 1,
+            WM_DRAWITEM => {
+                InvalidateRect(child(hwnd, wp), null(), 0);
+                return 1;
+            }
+            WM_CTLCOLOREDIT => {
+                let dc = wp as HDC;
+                let c = CURRENT.with_borrow(|s| s.colors);
+                SetTextColor(dc, paint::bgr(c.ink));
+                SetBkColor(dc, paint::bgr(c.panel));
+                SetDCBrushColor(dc, paint::bgr(c.panel));
+                return GetStockObject(DC_BRUSH) as isize;
+            }
+            WM_COMMAND if lp != 0 && wp >> 16 == EN_CHANGE as usize => {
+                if APP.with_borrow(|a| {
+                    a.as_ref()
+                        .is_some_and(|a| a.page == Page::News && a.dialog.is_none())
+                }) {
+                    PostMessageW(hwnd, FILTER, 0, 0);
+                }
+            }
+            FILTER => event(|a| {
+                if a.page != Page::News || a.dialog.is_some() {
+                    return Ok(false);
+                }
+                a.scroll = 0;
+                a.nav_dirty = false;
+                Ok(true)
+            }),
+            WM_COMMAND if lp != 0 && wp >> 16 == EN_KILLFOCUS as usize => {
+                event(|a| {
+                    if a.page == Page::Controls && a.dialog.is_none() && a.nav_dirty {
+                        a.save_numbers()?;
+                        return Ok(true);
                     }
-                    if slider {
-                        SendMessageW(h, TBM_SETRANGE, 0, 100 << 16);
+                    Ok(false)
+                });
+            }
+            WM_COMMAND if lp != 0 && wp >> 16 == 0 => {
+                let id = wp & 0xffff;
+                if node(id).is_some_and(|n| n.enabled && kind(n.style) == 0) {
+                    PostMessageW(hwnd, CLICK, id, lp);
+                }
+            }
+            CLICK if child(hwnd, wp) == lp as HWND => {
+                if let Some(n) = node(wp)
+                    && n.enabled
+                {
+                    dispatch(n.action);
+                }
+            }
+            WM_HSCROLL if lp != 0 => {
+                let h = lp as HWND;
+                let id = GetDlgCtrlID(h) as usize;
+                let value = SendMessageW(h, WM_USER, 0, 0).clamp(0, 100) as u8;
+                if let Some(Act::Slider(k)) = node(id).map(|n| n.action) {
+                    CURRENT.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(value));
+                    InvalidateRect(h, null(), 0);
+                    if wp & 0xffff == 8 {
+                        event(|a| {
+                            a.set_level(k, value)?;
+                            Ok(false)
+                        });
                     }
                 }
-                return 0;
             }
-            WM_GETMINMAXINFO => {
-                let m = &mut *(lp as *mut MINMAXINFO);
-                let dpi = GetDpiForWindow(hwnd) as i32;
-                m.ptMinTrackSize = POINT {
-                    x: px(774, dpi),
-                    y: px(640, dpi),
-                };
-                return 0;
-            }
+            WM_MOUSEWHEEL => event(|a| {
+                let delta = (wp >> 16) as i16 as i32;
+                let max = CURRENT.with_borrow(|s| (s.bottom - s.h + 38).max(0));
+                a.scroll = (a.scroll - delta * 74 / 120).clamp(0, max);
+                Ok(true)
+            }),
+            WM_SIZE if wp != SIZE_MINIMIZED as usize => event(|_| Ok(true)),
+            WM_SETTINGCHANGE => event(|_| Ok(true)),
             WM_DPICHANGED => {
                 let r = &*(lp as *const RECT);
                 SetWindowPos(
@@ -527,82 +472,116 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                     r.bottom - r.top,
                     SWP_NOZORDER | SWP_NOACTIVATE,
                 );
+            }
+            WM_GETMINMAXINFO => {
+                let dpi = GetDpiForWindow(hwnd).max(96) as i32;
+                (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT {
+                    x: px(920, dpi),
+                    y: px(654, dpi),
+                };
                 return 0;
             }
-            WM_SIZE if wp != SIZE_MINIMIZED as usize => {
-                paint::layout(hwnd);
-                InvalidateRect(hwnd, null(), 0);
-                return 0;
+            WM_TIMER if wp == 2 => {
+                KillTimer(hwnd, 2);
+                event(|a| {
+                    a.identifying = false;
+                    Ok(true)
+                })
             }
-            WM_PAINT => {
-                paint::render(hwnd, 0);
-                return 0;
+            WM_TIMER => event(|a| a.timer()),
+            REPLY => event(|a| {
+                let switching = a.monitor_mode.is_some();
+                a.receive();
+                if switching && a.monitor_mode.is_none() {
+                    a.keys();
+                }
+                a.after_reply();
+                Ok(true)
+            }),
+            WM_HOTKEY => event(|a| {
+                a.action(Act::Run(wp.saturating_sub(1)))?;
+                Ok(true)
+            }),
+            WHEEL => event(|a| {
+                a.wheel(wp, lp)?;
+                Ok(false)
+            }),
+            ICON => event(|a| {
+                tray::callback(a, wp, lp as u32)?;
+                Ok(true)
+            }),
+            WM_COPYDATA if APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.tester.is_none())) => {
+                return commands_ui::incoming(lp);
             }
-            WM_ERASEBKGND => return 1,
-            WM_DRAWITEM => {
-                let item = &*(lp as *const DRAWITEMSTRUCT);
-                InvalidateRect(item.hwndItem, null(), 0);
+            WM_CLOSE => event(|a| {
+                if a.cfg.hide && tray::ready() {
+                    ShowWindow(hwnd, SW_HIDE);
+                } else {
+                    a.action(Act::Quit)?;
+                }
+                Ok(false)
+            }),
+            FINISH => {
+                DestroyWindow(hwnd);
+            }
+            WM_QUERYENDSESSION => {
+                event(|a| {
+                    a.shutdown();
+                    Ok(false)
+                });
                 return 1;
             }
-            WM_COMMAND if wp >> 16 == 0 => {
-                command(hwnd, wp & 0xffff);
-                return 0;
-            }
-            WM_HSCROLL if lp != 0 => {
-                let h = lp as HWND;
-                let id = GetDlgCtrlID(h) as usize;
-                if (LEVEL..=22).contains(&id) {
-                    let value = SendMessageW(h, TBM_GETPOS, 0, 0) as u8;
-                    mutate(|s| {
-                        let d = s.ui.current();
-                        if d.status != Scenario::Offline && d.levels[id - LEVEL] != value {
-                            let _ = s.tx.send(Request::Change(vec![(
-                                d.id,
-                                Setting::Level(id - LEVEL, value),
-                            )]));
-                        }
-                    });
-                }
-                return 0;
-            }
-            REPLY => {
-                mutate(State::receive);
-                sync(hwnd);
-                return 0;
-            }
-            ICON => {
-                match lp as u32 {
-                    WM_LBUTTONUP => command(hwnd, OPEN),
-                    WM_RBUTTONUP => popup(hwnd, &[OPEN, EXIT], None),
-                    _ => {}
-                }
-                return 0;
-            }
             WM_DESTROY => {
-                tray_icon(hwnd, NIM_DELETE);
+                tray::remove(hwnd);
+                KillTimer(hwnd, 1);
                 PostQuitMessage(0);
-                return 0;
             }
-            _ => {}
+            _ if msg != 0 && msg == TASKBAR.get() => event(|_| {
+                tray::reset();
+                Ok(true)
+            }),
+            _ => return DefWindowProcW(hwnd, msg, wp, lp),
         }
-        if msg >= 0xc000 && STATE.with_borrow(|v| v.as_ref().is_some_and(|s| msg == s.taskbar)) {
-            let added = tray_icon(hwnd, NIM_ADD);
-            mutate(|s| s.tray = added);
-            if !added {
-                ShowWindow(hwnd, SW_SHOW);
-            }
-        }
-        DefWindowProcW(hwnd, msg, wp, lp)
+        0
     }
 }
-
 fn main() {
+    let _session = vector::Session::start();
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         InitCommonControlsEx(&INITCOMMONCONTROLSEX {
             dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
             dwICC: ICC_BAR_CLASSES,
         });
+        let mut args = std::env::args().skip(1).collect::<Vec<_>>();
+        if args.iter().any(|a| a == "-pluginUUID") {
+            deck::run(&args);
+            return;
+        }
+        let sandbox = args.first().is_some_and(|s| s == "--sandbox");
+        if sandbox {
+            args.remove(0);
+        }
+        let tester = args.first().is_some_and(|v| v == "--api-test");
+        let class_name = if tester && sandbox {
+            w!("DDCFlow.RustPreview.ApiDemo")
+        } else if tester {
+            w!("DDCFlow.RustPreview.ApiTest")
+        } else if sandbox {
+            w!("DDCFlow.RustPreview.Sandbox")
+        } else {
+            w!("DDCFlow.RustPreview.v1")
+        };
+        let other = FindWindowW(class_name, null());
+        if !other.is_null() {
+            if tester {
+                ShowWindow(other, SW_RESTORE);
+                SetForegroundWindow(other);
+            } else {
+                commands_ui::forward(other, &args);
+            }
+            return;
+        }
         let instance = GetModuleHandleW(null());
         let icon = paint::icon(instance);
         let class = WNDCLASSW {
@@ -611,7 +590,7 @@ fn main() {
             hIcon: icon,
             lpfnWndProc: Some(procedure),
             hCursor: LoadCursorW(null_mut(), IDC_ARROW),
-            lpszClassName: w!("DDCFlow.RustPreview.Simulator"),
+            lpszClassName: class_name,
             ..Default::default()
         };
         if RegisterClassW(&class) == 0 {
@@ -620,12 +599,12 @@ fn main() {
         let dpi = GetDpiForSystem() as i32;
         let mut area = RECT::default();
         SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut area as *mut RECT).cast(), 0);
-        let width = px(1080, dpi).min(area.right - area.left);
-        let height = px(782, dpi).min(area.bottom - area.top);
+        let width = px(1136, dpi).min(area.right - area.left);
+        let height = px(795, dpi).min(area.bottom - area.top);
         let hwnd = CreateWindowExW(
             0,
             class.lpszClassName,
-            wide(Lang::De.t("title")).as_ptr(),
+            wide(lang::t("de", "title")).as_ptr(),
             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             area.left + (area.right - area.left - width) / 2,
             area.top + (area.bottom - area.top - height) / 2,
@@ -639,65 +618,120 @@ fn main() {
         if hwnd.is_null() {
             return;
         }
-        let wake = hwnd as usize;
-        let ui = Overview::default();
-        let (tx, rx) = worker(
-            Simulator::new(ui.devices.clone()),
-            ui.devices.clone(),
-            Simulator::simulate,
-            move || {
-                PostMessageW(wake as HWND, REPLY, 0, 0);
-            },
-        );
-        let taskbar = RegisterWindowMessageW(w!("TaskbarCreated"));
-        STATE.with_borrow_mut(|v| {
-            *v = Some(State {
-                ui,
-                lang: Lang::De,
-                status: ("ready", 0),
-                detail: None,
-                hover: 0,
-                tx,
-                rx,
-                tray: false,
-                icon,
-                taskbar,
-            })
-        });
-        let dark = 1i32;
-        DwmSetWindowAttribute(hwnd, 20, (&dark as *const i32).cast(), 4);
-        let added = tray_icon(hwnd, NIM_ADD);
-        mutate(|s| s.tray = added);
-        sync(hwnd);
-        ShowWindow(hwnd, SW_SHOW);
-        UpdateWindow(hwnd);
+        TASKBAR.set(RegisterWindowMessageW(w!("TaskbarCreated")));
+        if !tester {
+            tray::init(icon, hwnd);
+        }
+        let mut a = App::new(hwnd, sandbox || tester);
+        if tester {
+            if let Some(l) = args.get(1).filter(|v| lang::NAMES.contains(&v.as_str())) {
+                a.cfg.lang = l.clone();
+            }
+            if let Some(theme) = args
+                .get(2)
+                .filter(|v| matches!(v.as_str(), "dark" | "light" | "system"))
+            {
+                a.cfg.theme = theme.clone();
+            }
+            a.begin_tester(sandbox);
+        }
+        a.run_login = args == ["--login"] && a.autostart;
+        let start_in_tray = args == ["--tray"];
+        if !tester && !a.run_login && !start_in_tray {
+            a.start_args = args;
+        }
+        if !tester {
+            a.start();
+        }
+        sync(&mut a);
+        let hidden = (a.run_login || start_in_tray) && tray::ready();
+        APP.set(Some(a));
+        SetTimer(hwnd, 1, 1000, None);
+        if !hidden {
+            ShowWindow(hwnd, SW_SHOW);
+            UpdateWindow(hwnd);
+        }
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
-            if msg.message == WM_KEYDOWN && (msg.hwnd == hwnd || IsChild(hwnd, msg.hwnd) != 0) {
-                match msg.wParam as u16 {
-                    VK_TAB => {
-                        let next = GetNextDlgTabItem(
-                            hwnd,
-                            if msg.hwnd == hwnd {
-                                null_mut()
-                            } else {
-                                msg.hwnd
-                            },
-                            (GetKeyState(VK_SHIFT as i32) < 0) as i32,
-                        );
-                        SetFocus(next);
+            if popup::key(&msg) {
+                continue;
+            }
+            if matches!(msg.message, WM_KEYDOWN | WM_SYSKEYDOWN)
+                && IsChild(hwnd, msg.hwnd) != 0
+                && node(GetDlgCtrlID(msg.hwnd) as usize)
+                    .is_some_and(|n| n.action == Act::Field(100))
+                && APP.with_borrow(|a| {
+                    a.as_ref()
+                        .is_some_and(|a| matches!(a.dialog, Some(Dialog::Profile(_))))
+                })
+            {
+                let vk = msg.wParam as u16;
+                if vk == VK_DELETE || vk == VK_BACK {
+                    SetWindowTextW(msg.hwnd, w!(""));
+                    continue;
+                }
+                if !matches!(vk, VK_TAB | VK_ESCAPE | VK_RETURN) {
+                    let mut parts = vec![];
+                    if GetKeyState(VK_CONTROL as i32) < 0 {
+                        parts.push("Ctrl".to_owned());
+                    }
+                    if GetKeyState(VK_MENU as i32) < 0 {
+                        parts.push("Alt".to_owned());
+                    }
+                    if GetKeyState(VK_SHIFT as i32) < 0 {
+                        parts.push("Shift".to_owned());
+                    }
+                    if !parts.is_empty() && matches!(vk,48..=57|65..=90|VK_F1..=VK_F24) {
+                        parts.push(if vk >= VK_F1 {
+                            format!("F{}", vk - VK_F1 + 1)
+                        } else {
+                            (vk as u8 as char).to_string()
+                        });
+                        SetWindowTextW(msg.hwnd, wide(&parts.join("+")).as_ptr());
                         continue;
                     }
-                    VK_RETURN => {
+                }
+            }
+            if msg.message == WM_KEYDOWN && (msg.hwnd == hwnd || IsChild(hwnd, msg.hwnd) != 0) {
+                let editing =
+                    node(GetDlgCtrlID(msg.hwnd) as usize).is_some_and(|n| n.style == Style::Edit);
+                match msg.wParam as u16 {
+                    VK_TAB => {
+                        navigate_tab(hwnd, GetKeyState(VK_SHIFT as i32) < 0);
+                        continue;
+                    }
+                    VK_ESCAPE => {
+                        if APP.with_borrow(|v| v.as_ref().is_some_and(|a| a.dialog.is_some())) {
+                            dispatch(Act::Cancel);
+                            continue;
+                        }
+                    }
+                    VK_RETURN if !editing => {
                         if msg.lParam & (1 << 30) == 0 {
                             SendMessageW(msg.hwnd, BM_CLICK, 0, 0);
                         }
                         continue;
                     }
-                    49..=52 if !inspect(|s| s.ui.single) => {
-                        let id = msg.wParam - 48;
-                        SetFocus(child(hwnd, id));
-                        command(hwnd, id);
+                    49..=57 if !editing => {
+                        event(|a| {
+                            if a.page == Page::Home
+                                && a.dialog.is_none()
+                                && !a.single
+                                && msg.wParam - 49 < a.panels.len()
+                            {
+                                a.action(Act::Select(msg.wParam - 49))?;
+                                return Ok(true);
+                            }
+                            Ok(false)
+                        });
+                        continue;
+                    }
+                    VK_NEXT | VK_PRIOR if !editing => {
+                        let step = if msg.wParam as u16 == VK_NEXT { 1 } else { -1 };
+                        event(|a| {
+                            a.scroll = (a.scroll + step * 440).max(0);
+                            Ok(true)
+                        });
                         continue;
                     }
                     _ => {}
@@ -706,6 +740,8 @@ fn main() {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        APP.set(None);
+        DeleteObject(FONT.get().0);
         DestroyIcon(icon);
     }
 }

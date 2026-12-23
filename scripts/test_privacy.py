@@ -7,6 +7,22 @@ import privacy as p
 
 
 class Checks(unittest.TestCase):
+    def test_separate_companion_files_are_checked(self):
+        import package
+        folder = package.UUID + ".sdPlugin/"
+        manifest = folder + "manifest.json"
+        image = folder + "images/action.svg"
+        for k, data in package.deck(b"").items():
+            if k.endswith(".exe"):
+                continue
+            self.assertFalse(p.package(k, data, []))
+        hires = folder + "images/plugin" + "@2x.png"
+        self.assertIn("unknown", p.package(hires, package.plugin_png(56) + b"x", []))
+        self.assertIn("email", p.package(hires.replace("plugin", "modified"), package.plugin_png(56), []))
+        self.assertIn("identity", p.package(manifest, b"{}", []))
+        self.assertIn("unknown", p.package(image, package.symbol(20) + b" ", []))
+        self.assertIn("email", p.package(manifest, package.deck(b"")[manifest] + b"example" + b"@example.invalid", []))
+
     def test_examples_are_masked(self):
         cases = {
             "email": "fiction" + "@" + "sample.invalid",
@@ -36,6 +52,13 @@ class Checks(unittest.TestCase):
         ]
         for kind, value in samples:
             self.assertTrue(kind in p.inspect_text(value), kind)
+
+    def test_exact_system_device_only(self):
+        prefix = "\\" * 2 + ".\\"
+        self.assertFalse(p.inspect_text(prefix + "NUL"))
+        for tail in ["NULfake", "NUL\\folder", "server", "pipe\\another"]:
+            self.assertIn("path", p.inspect_text(prefix + tail))
+        self.assertIn("device", p.inspect_bytes(bytes([0]+[255]*6+[0]), [], True))
 
     def test_utf16_at_both_alignments(self):
         marker = ("fiction" + "@sample.invalid").encode("utf-16le")

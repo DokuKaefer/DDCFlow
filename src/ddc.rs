@@ -1,0 +1,1037 @@
+// Copyright DokuKaefer
+// SPDX-License-Identifier: GPL-3.0-only
+//! Windows monitor enumeration. A physical handle never survives the operation
+//! that opened it. Re-resolve the EDID identity before every write.
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::{HashMap, HashSet},
+    mem::size_of,
+    ptr::{null, null_mut},
+    sync::{LazyLock, Mutex},
+    time::{Duration, Instant},
+};
+use windows_sys::Win32::{
+    Devices::Display::*,
+    Foundation::{GetLastError, HANDLE, RECT},
+    Graphics::Gdi::*,
+};
+use winreg::{RegKey, enums::HKEY_LOCAL_MACHINE};
+
+#[derive(Default, Serialize, Debug, Clone)]
+pub struct Display {
+    pub id: String,
+    pub model: String,
+    pub unit_code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edid_info: Option<EdidInfo>,
+    pub number: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub input: Option<u32>,
+    pub ports: Vec<u8>,
+    pub brightness: Option<u8>,
+    pub contrast: Option<u8>,
+    pub volume: Option<u8>,
+    pub blocked: bool,
+}
+impl Display {
+    #[cfg(test)]
+    pub fn redact(&mut self) {
+        self.id.clear();
+        self.edid_info = None;
+        self.unit_code.clear()
+    }
+}
+
+// A following wheel batch can arrive while a panel is still applying the last value.
+// Keep only recent deadlines, never monitor handles. Different panels run in parallel.
+const SETTLE: Duration = Duration::from_millis(80);
+#[derive(Default)]
+struct RecentWrites(HashMap<String, Instant>);
+impl RecentWrites {
+    fn record(&mut self, id: &str, now: Instant) {
+        self.0.retain(|_, deadline| *deadline > now);
+        self.0.insert(id.to_owned(), now + SETTLE);
+    }
+    fn pause(&self, id: &str, now: Instant) -> Duration {
+        self.0
+            .get(id)
+            .map(|d| d.saturating_duration_since(now))
+            .unwrap_or_default()
+    }
+}
+static RECENT: LazyLock<Mutex<RecentWrites>> = LazyLock::new(Default::default);
+
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+pub enum ReadFailure {
+    System { windows: u32 },
+    Invalid { current: u32, max: u32 },
+}
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum DdcFailure {
+    Read {
+        code: u8,
+        attempts: usize,
+        #[serde(flatten)]
+        reason: ReadFailure,
+    },
+    Write {
+        code: u8,
+        windows: u32,
+    },
+}
+
+fn read_control(
+    code: u8,
+    mut read: impl FnMut() -> Result<(u32, u32), u32>,
+    mut pause: impl FnMut(Duration),
+) -> Result<(u32, u32), DdcFailure> {
+    let delays = [60, 120];
+    let mut retries = delays.into_iter();
+    loop {
+        let reason = match read() {
+            Ok((v, m)) if (1..=65535).contains(&m) && v <= m => return Ok((v, m)),
+            Ok((current, max)) => ReadFailure::Invalid { current, max },
+            Err(windows) => ReadFailure::System { windows },
+        };
+        let Some(delay) = retries.next() else {
+            return Err(DdcFailure::Read {
+                code,
+                attempts: 1 + delays.len(),
+                reason,
+            });
+        };
+        pause(Duration::from_millis(delay));
+    }
+}
+
+struct Physical {
+    raw: usize,
+    info: Display,
+}
+impl Physical {
+    fn handle(&self) -> HANDLE {
+        self.raw as HANDLE
+    }
+    fn read(&self, code: u8) -> Result<(u32, u32), u32> {
+        let (mut value, mut max) = (0, 0);
+        // SAFETY: this object's valid handle has exactly one owner and both
+        // outputs live until the call returns. The feature type is optional.
+        let ok = unsafe {
+            GetVCPFeatureAndVCPFeatureReply(self.handle(), code, null_mut(), &mut value, &mut max)
+        };
+        if ok == 0 {
+            // SAFETY: capture this thread's error immediately after the failed call.
+            Err(unsafe { GetLastError() })
+        } else {
+            Ok((value, max))
+        }
+    }
+    fn control(&self, code: u8) -> Result<(u32, u32), DdcFailure> {
+        // Release the lock before waiting so another monitor can read or finish a write.
+        let delay = RECENT.lock().unwrap().pause(&self.info.id, Instant::now());
+        if !delay.is_zero() {
+            std::thread::sleep(delay);
+        }
+        read_control(code, || self.read(code), std::thread::sleep)
+    }
+    fn percent(&self, code: u8) -> Option<u8> {
+        let (v, max) = self.control(code).ok()?;
+        Some(((v * 100 + max / 2) / max) as u8)
+    }
+    fn capabilities_text(&self) -> String {
+        let mut len = 0;
+        // SAFETY: length includes the null terminator. Refuse unreasonable
+        // lengths and pass the full initialized buffer to the Windows API.
+        if unsafe { GetCapabilitiesStringLength(self.handle(), &mut len) } == 0
+            || !(1..=65536).contains(&len)
+        {
+            return String::new();
+        }
+        let mut data = vec![0u8; len as usize];
+        if unsafe { CapabilitiesRequestAndCapabilitiesReply(self.handle(), data.as_mut_ptr(), len) }
+            == 0
+        {
+            return String::new();
+        }
+        String::from_utf8_lossy(&data).into_owned()
+    }
+    fn query(mut self, mode: Mode) -> Display {
+        if mode == Mode::Brightness {
+            if !self.info.blocked {
+                self.info.brightness = self.percent(0x10);
+            }
+            return std::mem::take(&mut self.info);
+        }
+        if !self.info.blocked && mode != Mode::Ports {
+            self.info.input = self.read(0x60).ok().map(|p| p.0);
+            self.info.brightness = self.percent(0x10);
+            self.info.contrast = self.percent(0x12);
+            self.info.volume = self.percent(0x62);
+        }
+        if !self.info.blocked && mode != Mode::Quick {
+            self.info.ports = inputs(&self.capabilities_text());
+        }
+        if mode != Mode::Ports
+            && let Some(i @ 1..=255) = self.info.input
+            && !self.info.ports.contains(&(i as u8))
+        {
+            self.info.ports.push(i as u8);
+        }
+        std::mem::take(&mut self.info)
+    }
+    fn apply(&self, change: &Change) -> Result<(), DdcFailure> {
+        let mut writes = vec![];
+        for (code, percentage) in [
+            (0x10, change.brightness),
+            (0x12, change.contrast),
+            (0x62, change.volume),
+        ] {
+            if let Some(p) = percentage {
+                let (v, max) = self.control(code)?;
+                let new = (u32::from(p) * max + 50) / 100;
+                if v != new {
+                    writes.push((code, new))
+                }
+            }
+        }
+        // Switching sources may disconnect the DDC/CI channel. Always do it last.
+        if let Some(i) = change.input {
+            writes.push((0x60, u32::from(i)))
+        }
+        for (code, value) in writes {
+            self.write(code, value)?;
+        }
+        Ok(())
+    }
+    fn write(&self, code: u8, value: u32) -> Result<(), DdcFailure> {
+        // SAFETY: only the four supported features can reach this call.
+        if unsafe { SetVCPFeature(self.handle(), code, value) } == 0 {
+            // SAFETY: this is the error for the failed write on this thread.
+            return Err(DdcFailure::Write {
+                code,
+                windows: unsafe { GetLastError() },
+            });
+        }
+        if code != 0x60 {
+            RECENT.lock().unwrap().record(&self.info.id, Instant::now());
+        }
+        Ok(())
+    }
+}
+impl Drop for Physical {
+    fn drop(&mut self) {
+        // SAFETY: never duplicate or close this physical handle elsewhere.
+        unsafe {
+            DestroyPhysicalMonitor(self.handle());
+        }
+    }
+}
+
+// Keep top-level feature numbers separate from nested enumerated values.
+fn vcp_list(caps: &str) -> Vec<u8> {
+    let lower = caps.to_ascii_lowercase();
+    let Some((_, tail)) = lower.split_once("vcp(") else {
+        return vec![];
+    };
+    let mut list = std::collections::BTreeSet::new();
+    let mut depth = 0;
+    let mut digits = String::new();
+    for ch in tail.chars().chain([')']) {
+        if ch.is_ascii_hexdigit() {
+            digits.push(ch);
+            continue;
+        }
+        if depth == 0
+            && digits.len() <= 2
+            && let Ok(code) = u8::from_str_radix(&digits, 16)
+        {
+            list.insert(code);
+        }
+        digits.clear();
+        match ch {
+            '(' => depth += 1,
+            ')' if depth == 0 => break,
+            ')' => depth -= 1,
+            _ => (),
+        }
+    }
+    list.into_iter().collect()
+}
+
+pub type Reading = (u8, Result<(u32, u32), u32>);
+#[derive(Serialize)]
+pub struct Inspection {
+    pub advertised: Vec<u8>,
+    pub readings: Vec<Reading>,
+}
+
+pub fn inspect_display(id: String, code: Option<u8>) -> Result<Inspection, String> {
+    let panel = enumerate()?
+        .into_iter()
+        .find(|p| p.info.id == id && !p.info.blocked)
+        .ok_or("disconnected")?;
+    let advertised = if code.is_none() {
+        vcp_list(&panel.capabilities_text())
+    } else {
+        vec![]
+    };
+    let codes = code.map_or_else(|| vec![0x10, 0x12, 0x60, 0x62], |n| vec![n]);
+    // Read VCP only. Never probe arbitrary unrequested vendor controls.
+    Ok(Inspection {
+        advertised,
+        readings: codes.into_iter().map(|n| (n, panel.read(n))).collect(),
+    })
+}
+
+#[test]
+fn separates_vcp_features_from_enumerated_values() {
+    assert_eq!(
+        vcp_list("(vcp(10 12 60(01 03 0F 11) 62 D6(01 04) 10) mccs_ver(2.2))"),
+        vec![16, 18, 96, 98, 214]
+    );
+    assert!(vcp_list("model(60)").is_empty());
+    assert_eq!(vcp_list("VCP(DF 99 1000 60(11 12"), vec![96, 153, 223]);
+}
+
+fn inputs(caps: &str) -> Vec<u8> {
+    let lower = caps.to_ascii_lowercase();
+    let Some((_, tail)) = lower.split_once("vcp(") else {
+        return vec![];
+    };
+    let mut list = vec![];
+    let mut depth = 0;
+    let mut digits = String::new();
+    let mut source = false;
+    for ch in tail.chars() {
+        if ch.is_ascii_hexdigit() {
+            digits.push(ch);
+            continue;
+        }
+        if depth == 0 && !digits.is_empty() {
+            source = digits == "60"
+        }
+        if depth == 1
+            && source
+            && let Ok(v @ 1..=255) = u8::from_str_radix(&digits, 16)
+            && !list.contains(&v)
+        {
+            list.push(v)
+        }
+        digits.clear();
+        match ch {
+            '(' => depth += 1,
+            ')' if depth == 0 || (depth == 1 && source) => break,
+            ')' => depth -= 1,
+            _ => (),
+        }
+    }
+    list
+}
+fn wide(s: &[u16]) -> String {
+    String::from_utf16_lossy(&s[..s.iter().position(|v| *v == 0).unwrap_or(s.len())])
+}
+fn edid_header(bytes: &[u8]) -> bool {
+    bytes.len() >= 128
+        && bytes[0] == 0
+        && bytes[7] == 0
+        && bytes[1..7].iter().all(|v| *v == u8::MAX)
+}
+
+// Optional details from the cached Windows EDID. A broken checksum must
+// never change a saved monitor's identity or require another DDC request.
+#[derive(Debug, Serialize, Clone)]
+pub struct EdidInfo {
+    pub manufacturer: Option<String>,
+    pub year: Option<u16>,
+    pub week: Option<u8>,
+    pub model_year: bool,
+    pub size_cm: Option<(u8, u8)>,
+}
+
+fn edid_info(bytes: &[u8]) -> Option<EdidInfo> {
+    if !edid_header(bytes)
+        || bytes[18] != 1
+        || bytes[..128].iter().copied().fold(0u8, u8::wrapping_add) != 0
+    {
+        return None;
+    }
+    let vendor = u16::from_be_bytes([bytes[8], bytes[9]]);
+    let letters = [10, 5, 0].map(|shift| ((vendor >> shift) & 31) as u8);
+    let manufacturer = (vendor < 0x8000 && letters.iter().all(|n| (1..=26).contains(n)))
+        .then(|| letters.map(|n| (b'@' + n) as char).into_iter().collect());
+    // EDID 1.4 distinguishes a model year from the manufacturing date.
+    let model_year = bytes[19] >= 4 && bytes[16] == 255;
+    let year = ((bytes[16] <= 54 || model_year) && (bytes[19] < 4 || bytes[17] >= 16))
+        .then(|| 1990 + u16::from(bytes[17]));
+    let week = (year.is_some() && (1..=54).contains(&bytes[16])).then_some(bytes[16]);
+    // A single non-zero dimension encodes an aspect ratio in EDID 1.4.
+    let size_cm = (bytes[21] != 0 && bytes[22] != 0).then_some((bytes[21], bytes[22]));
+    Some(EdidInfo {
+        manufacturer,
+        year,
+        week,
+        model_year,
+        size_cm,
+    })
+}
+
+fn edid(bytes: &[u8]) -> (String, String) {
+    if !edid_header(bytes) {
+        return Default::default();
+    }
+    let field = |tag: u8| {
+        bytes[54..126]
+            .as_chunks::<18>()
+            .0
+            .iter()
+            .find(|b| b[..4] == [0, 0, 0, tag])
+            .map(|b| {
+                String::from_utf8_lossy(&b[5..18])
+                    .trim_matches(|c: char| c.is_whitespace() || c == '\0')
+                    .to_string()
+            })
+            .unwrap_or_default()
+    };
+    let mut unit_code = field(0xff);
+    let num = u32::from_le_bytes(bytes[12..16].try_into().unwrap());
+    if unit_code.is_empty() && num != 0 && num != u32::MAX {
+        unit_code = num.to_string()
+    }
+    (field(0xfc), unit_code)
+}
+
+fn identity(path: &str, number: String, rect: RECT) -> Display {
+    let mut d = Display {
+        number,
+        x: rect.left,
+        y: rect.top,
+        width: rect.right - rect.left,
+        height: rect.bottom - rect.top,
+        ..Default::default()
+    };
+    let parts = path.split('#').collect::<Vec<_>>();
+    if parts.len() < 3 {
+        d.blocked = true;
+        return d;
+    }
+    let key = format!(
+        r"SYSTEM\CurrentControlSet\Enum\DISPLAY\{}\{}\Device Parameters",
+        parts[1], parts[2]
+    );
+    let bytes = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey(key)
+        .and_then(|k| k.get_raw_value("EDID"));
+    if let Ok(b) = bytes {
+        (d.model, d.unit_code) = edid(&b.bytes);
+        d.edid_info = edid_info(&b.bytes);
+    }
+    if d.model.is_empty() {
+        d.model = parts[1].to_owned()
+    }
+    d.id = if d.unit_code.is_empty() {
+        format!("path:{}:{}", parts[1], parts[2])
+    } else {
+        format!("edid:{}:{}", parts[1], d.unit_code)
+    };
+    d
+}
+unsafe extern "system" fn collect(h: HMONITOR, _: HDC, _: *mut RECT, ctx: isize) -> i32 {
+    // SAFETY: EnumDisplayMonitors invokes this synchronously with a pointer
+    // to enumerate's Vec. Win32 buffers declare the exact allocated size.
+    let out = unsafe { &mut *(ctx as *mut Vec<Physical>) };
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+    if unsafe { GetMonitorInfoW(h, &mut info.monitorInfo) } == 0 {
+        return 1;
+    }
+    let mut device = DISPLAY_DEVICEW {
+        cb: size_of::<DISPLAY_DEVICEW>() as u32,
+        ..Default::default()
+    };
+    let mut paths = Vec::new();
+    for index in 0..32 {
+        if unsafe { EnumDisplayDevicesW(info.szDevice.as_ptr(), index, &mut device, 1) } == 0 {
+            break;
+        }
+        if device.StateFlags & 1 != 0 {
+            paths.push(wide(&device.DeviceID))
+        }
+    }
+    let mut count = 0;
+    if unsafe { GetNumberOfPhysicalMonitorsFromHMONITOR(h, &mut count) } == 0
+        || !(1..=32).contains(&count)
+    {
+        return 1;
+    }
+    let mut physical = vec![PHYSICAL_MONITOR::default(); count as usize];
+    if unsafe { GetPhysicalMonitorsFromHMONITOR(h, count, physical.as_mut_ptr()) } == 0 {
+        return 1;
+    }
+    let number = wide(&info.szDevice)
+        .trim_start_matches(r"\\.\DISPLAY")
+        .to_owned();
+    for (i, p) in physical.into_iter().enumerate() {
+        let path = paths.get(i).map_or("", String::as_str);
+        let mut d = identity(path, number.clone(), info.monitorInfo.rcMonitor);
+        // Never infer mapping between a cloned logical display and multiple panels.
+        d.blocked |= count != 1 || paths.len() != 1;
+        if d.blocked {
+            d.id = format!("blocked:{number}:{i}")
+        }
+        if d.model.is_empty() {
+            let name = p.szPhysicalMonitorDescription;
+            d.model = wide(&name)
+        }
+        out.push(Physical {
+            raw: p.hPhysicalMonitor as usize,
+            info: d,
+        });
+    }
+    1
+}
+// The GDI suffix and path priority need not match Settings. Order the
+// connectors by their target IDs. Never use these labels for DDC writes.
+fn active_paths() -> Vec<(String, u32, i32, i32, u32, u32)> {
+    for _ in 0..3 {
+        let (mut n, mut m) = (0, 0);
+        // SAFETY: supply initialized arrays of the lengths returned by Windows.
+        if unsafe { GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut n, &mut m) } != 0 {
+            return vec![];
+        }
+        let mut paths = vec![DISPLAYCONFIG_PATH_INFO::default(); n as usize];
+        let mut modes = vec![DISPLAYCONFIG_MODE_INFO::default(); m as usize];
+        let result = unsafe {
+            QueryDisplayConfig(
+                QDC_ONLY_ACTIVE_PATHS,
+                &mut n,
+                paths.as_mut_ptr(),
+                &mut m,
+                modes.as_mut_ptr(),
+                null_mut(),
+            )
+        };
+        if result == 122 {
+            continue;
+        }
+        if result != 0 {
+            return vec![];
+        }
+        let mut data = vec![];
+        for path in &paths[..n as usize] {
+            let source = path.sourceInfo;
+            let mut query = DISPLAYCONFIG_SOURCE_DEVICE_NAME {
+                header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                    r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+                    size: size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>() as u32,
+                    adapterId: source.adapterId,
+                    id: source.id,
+                },
+                ..Default::default()
+            };
+            // SAFETY: the header identifies this source-name buffer. Without
+            // virtual mode awareness, modeInfoIdx is the active union member.
+            if unsafe { DisplayConfigGetDeviceInfo(&mut query.header) } != 0 {
+                return vec![];
+            }
+            let Some(mode) = modes.get(unsafe { source.Anonymous.modeInfoIdx } as usize) else {
+                return vec![];
+            };
+            if mode.infoType != DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE {
+                return vec![];
+            }
+            let s = unsafe { mode.Anonymous.sourceMode };
+            let gdi = wide(&query.viewGdiDeviceName);
+            data.push((
+                gdi.trim_start_matches(r"\\.\DISPLAY").to_owned(),
+                path.targetInfo.id,
+                s.position.x,
+                s.position.y,
+                s.width,
+                s.height,
+            ));
+        }
+        data.sort_by_key(|v| v.1);
+        return data;
+    }
+    vec![]
+}
+pub fn layout_key() -> String {
+    format!("{:?}", active_paths())
+}
+
+pub fn identify() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    // Non-activating, transient windows on a dedicated thread. No DDC writes.
+    std::thread::spawn(|| {
+        let monitors = active_paths();
+        let mut windows = Vec::new();
+        // SAFETY: class STATIC belongs to user32. Windows and font are
+        // created, used and destroyed entirely on this thread.
+        unsafe {
+            let font = CreateFontW(
+                -90,
+                0,
+                0,
+                0,
+                700,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                5,
+                0,
+                windows_sys::w!("Segoe UI"),
+            );
+            for (i, (_, _, x, y, w, h)) in monitors.iter().enumerate() {
+                let title = format!("{}\0", i + 1).encode_utf16().collect::<Vec<_>>();
+                let hwnd = CreateWindowExW(
+                    WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                    windows_sys::w!("STATIC"),
+                    title.as_ptr(),
+                    WS_POPUP | 0x201,
+                    x + (*w as i32 - 156) / 2,
+                    y + (*h as i32 - 122) / 2,
+                    156,
+                    122,
+                    null_mut(),
+                    null_mut(),
+                    null_mut(),
+                    null(),
+                );
+                if !hwnd.is_null() {
+                    SendMessageW(hwnd, WM_SETFONT, font as usize, 0);
+                    ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+                    UpdateWindow(hwnd);
+                    windows.push(hwnd);
+                }
+            }
+            let start = std::time::Instant::now();
+            while start.elapsed().as_millis() < 2200 {
+                let mut msg = MSG::default();
+                while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                    DispatchMessageW(&msg);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(32));
+            }
+            for hwnd in windows {
+                DestroyWindow(hwnd);
+            }
+            if !font.is_null() {
+                DeleteObject(font);
+            }
+        }
+    });
+}
+
+fn enumerate() -> Result<Vec<Physical>, String> {
+    let mut panels = Vec::<Physical>::new();
+    // SAFETY: the callback borrows the vector only during enumeration.
+    if unsafe {
+        EnumDisplayMonitors(
+            null_mut(),
+            null(),
+            Some(collect),
+            &mut panels as *mut _ as isize,
+        )
+    } == 0
+    {
+        return Err(std::io::Error::last_os_error().to_string());
+    }
+    let order = active_paths();
+    for p in &mut panels {
+        if let Some((i, (_, _, x, y, w, h))) =
+            order.iter().enumerate().find(|(_, v)| v.0 == p.info.number)
+        {
+            p.info.number = (i + 1).to_string();
+            p.info.x = *x;
+            p.info.y = *y;
+            p.info.width = *w as i32;
+            p.info.height = *h as i32;
+        }
+    }
+    let mut known = HashSet::new();
+    let mut duplicates = HashSet::new();
+    for p in &panels {
+        if !known.insert(p.info.id.clone()) {
+            duplicates.insert(p.info.id.clone());
+        }
+    }
+    for p in &mut panels {
+        if duplicates.contains(&p.info.id) {
+            p.info.blocked = true;
+            p.info.id = format!("blocked:{}", p.info.number)
+        }
+    }
+    panels.sort_by_key(|p| (p.info.y, p.info.x));
+    Ok(panels)
+}
+#[derive(Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Brightness,
+    Quick,
+    Ports,
+    Full,
+}
+pub fn scan(mode: Mode) -> Result<Vec<Display>, String> {
+    let jobs = enumerate()?
+        .into_iter()
+        .map(|m| std::thread::spawn(move || m.query(mode)))
+        .collect::<Vec<_>>();
+    jobs.into_iter()
+        .map(|t| t.join().map_err(|_| "DDC/CI".to_string()))
+        .collect()
+}
+
+#[derive(Clone, Deserialize, Default)]
+pub struct Change {
+    pub id: String,
+    pub input: Option<u8>,
+    pub brightness: Option<u8>,
+    pub contrast: Option<u8>,
+    pub volume: Option<u8>,
+}
+fn validate(changes: &[Change]) -> bool {
+    let mut ids = HashSet::new();
+    !changes.is_empty()
+        && changes.iter().all(|c| {
+            !c.id.is_empty()
+                && ids.insert(&c.id)
+                && c.input != Some(0)
+                && [c.brightness, c.contrast, c.volume]
+                    .into_iter()
+                    .flatten()
+                    .all(|p| p <= 100)
+                && (c.input.is_some()
+                    || c.brightness.is_some()
+                    || c.contrast.is_some()
+                    || c.volume.is_some())
+        })
+}
+#[derive(Serialize)]
+pub struct Outcome {
+    pub id: String,
+    pub error: Option<DdcFailure>,
+}
+pub fn apply(changes: Vec<Change>) -> Result<Vec<Outcome>, String> {
+    if !validate(&changes) {
+        return Err("invalid".into());
+    }
+    let mut available = enumerate()?;
+    // Resolve every target before the first source change can mutate the topology.
+    let mut plan = Vec::new();
+    for change in changes {
+        let Some(i) = available
+            .iter()
+            .position(|p| !p.info.blocked && p.info.id == change.id)
+        else {
+            return Err("disconnected".into());
+        };
+        plan.push((available.swap_remove(i), change));
+    }
+    let jobs = plan
+        .into_iter()
+        .map(|(panel, c)| {
+            std::thread::spawn(move || {
+                let error = panel.apply(&c).err();
+                Outcome { id: c.id, error }
+            })
+        })
+        .collect::<Vec<_>>();
+    jobs.into_iter()
+        .map(|j| j.join().map_err(|_| "DDC/CI".to_owned()))
+        .collect()
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Control {
+    Brightness,
+    Contrast,
+    Volume,
+}
+
+#[derive(Deserialize)]
+pub struct Adjustment {
+    pub ids: Vec<String>,
+    pub field: Control,
+    pub delta: i16,
+    pub toggle: Option<[u8; 2]>,
+    pub layout: String,
+}
+
+#[derive(Serialize)]
+pub struct Adjusted {
+    pub id: String,
+    pub value: Result<u8, DdcFailure>,
+}
+
+fn next_percent(current: u8, delta: i16, toggle: Option<[u8; 2]>) -> u8 {
+    if let Some([a, b]) = toggle {
+        if current.abs_diff(a) < current.abs_diff(b) {
+            b
+        } else {
+            a
+        }
+    } else {
+        (i32::from(current) + i32::from(delta)).clamp(0, 100) as u8
+    }
+}
+
+// Both closures run at most once. Only the read helper retries, so a relative
+// step or a middle-click toggle cannot be applied twice.
+fn adjust_control(
+    delta: i16,
+    toggle: Option<[u8; 2]>,
+    read: impl FnOnce() -> Result<(u32, u32), DdcFailure>,
+    write: impl FnOnce(u32) -> Result<(), DdcFailure>,
+) -> Result<u8, DdcFailure> {
+    let (raw, max) = read()?;
+    let current = ((raw * 100 + max / 2) / max) as u8;
+    let next = next_percent(current, delta, toggle);
+    let target = (u32::from(next) * max + 50) / 100;
+    if target != raw {
+        write(target)?;
+    }
+    Ok(((target * 100 + max / 2) / max) as u8)
+}
+
+pub fn adjust(request: Adjustment) -> Result<Vec<Adjusted>, String> {
+    let Adjustment {
+        ids,
+        field,
+        delta,
+        toggle,
+        layout,
+    } = request;
+    let code = match field {
+        Control::Brightness => 0x10,
+        Control::Contrast => 0x12,
+        Control::Volume => 0x62,
+    };
+    if ids.is_empty()
+        || toggle.is_some_and(|[a, b]| a > 100 || b > 100 || a == b || delta != 0)
+        || (toggle.is_none() && (delta == 0 || !(-100..=100).contains(&delta)))
+    {
+        return Err("invalid".into());
+    }
+    let panels = enumerate()?
+        .into_iter()
+        .filter(|p| !p.info.blocked && ids.contains(&p.info.id))
+        .collect::<Vec<_>>();
+    if panels.len() != ids.len() || layout_key() != layout {
+        return Err("disconnected".into());
+    }
+    let tasks = panels
+        .into_iter()
+        .map(|panel| {
+            std::thread::spawn(move || {
+                let value = adjust_control(
+                    delta,
+                    toggle,
+                    || panel.control(code),
+                    |value| panel.write(code, value),
+                );
+                Adjusted {
+                    id: panel.info.id.clone(),
+                    value,
+                }
+            })
+        })
+        .collect::<Vec<_>>();
+    tasks
+        .into_iter()
+        .map(|t| t.join().map_err(|_| "DDC/CI".to_string()))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn busy_monitor_recovers_on_third_read_with_one_relative_write() {
+        let mut replies = [Err(31), Ok((130, 100)), Ok((80, 200))].into_iter();
+        let mut waits = Vec::new();
+        let mut writes = Vec::new();
+        let value = adjust_control(
+            5,
+            None,
+            || {
+                read_control(
+                    0x10,
+                    || replies.next().unwrap(),
+                    |delay| waits.push(delay.as_millis()),
+                )
+            },
+            |v| {
+                writes.push(v);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(waits, [60, 120]);
+        assert_eq!(writes, [90]);
+        assert_eq!(value, 45);
+    }
+
+    #[test]
+    fn exhausted_reads_report_only_the_last_failure_and_never_write() {
+        let mut attempts = 0;
+        let error = adjust_control(
+            5,
+            None,
+            || {
+                read_control(
+                    0x10,
+                    || {
+                        attempts += 1;
+                        Err(30 + attempts)
+                    },
+                    |_| {},
+                )
+            },
+            |_| panic!("failed read must not write"),
+        )
+        .unwrap_err();
+        assert_eq!(attempts, 3);
+        assert_eq!(
+            serde_json::to_value(error).unwrap(),
+            serde_json::json!({"kind":"read","code":16,"attempts":3,"windows":33})
+        );
+        let invalid = read_control(0x62, || Ok((0, 0)), |_| {}).unwrap_err();
+        assert_eq!(
+            serde_json::to_value(invalid).unwrap(),
+            serde_json::json!({"kind":"read","code":98,"attempts":3,"current":0,"max":0})
+        );
+    }
+
+    #[test]
+    fn successful_read_does_not_wait_and_write_errors_are_not_retried() {
+        let mut writes = 0;
+        let error = adjust_control(
+            0,
+            Some([25, 75]),
+            || read_control(0x12, || Ok((25, 100)), |_| panic!("unexpected retry")),
+            |v| {
+                writes += 1;
+                assert_eq!(v, 75);
+                Err(DdcFailure::Write {
+                    code: 0x12,
+                    windows: 31,
+                })
+            },
+        )
+        .unwrap_err();
+        assert_eq!(writes, 1);
+        assert_eq!(
+            serde_json::to_value(error).unwrap(),
+            serde_json::json!({"kind":"write","code":18,"windows":31})
+        );
+    }
+
+    #[test]
+    fn only_a_recently_written_monitor_needs_time_to_settle() {
+        let mut recent = RecentWrites::default();
+        let now = Instant::now();
+        recent.record("center", now);
+        let later = now + Duration::from_millis(15);
+        assert_eq!(recent.pause("center", later), Duration::from_millis(65));
+        assert_eq!(recent.pause("left", later), Duration::ZERO);
+        let later = now + Duration::from_millis(85);
+        assert_eq!(recent.pause("center", later), Duration::ZERO);
+        recent.record("left", later);
+        assert_eq!(recent.0.len(), 1);
+    }
+
+    #[test]
+    fn relative_wheels_clamp_and_middle_click_toggles_the_nearer_value() {
+        assert_eq!(next_percent(42, 10, None), 52);
+        assert_eq!(next_percent(95, 15, None), 100);
+        assert_eq!(next_percent(3, -15, None), 0);
+        let toggle = Some([30, 80]);
+        assert_eq!(next_percent(85, 0, toggle), 30);
+        assert_eq!(next_percent(30, 0, toggle), 80);
+        assert_eq!(next_percent(80, 0, toggle), 30);
+    }
+    #[test]
+    fn caps() {
+        assert_eq!(
+            inputs("(vcp(10 14(60 02) 60(03 0F 11 11) 62)foo(60))"),
+            [3, 15, 17]
+        );
+        assert!(inputs("vcp(10 60 62(01))").is_empty())
+    }
+    #[test]
+    fn optional_edid_fields_do_not_affect_identity_or_diagnostic_exports() {
+        let mut data = [0u8; 128];
+        data[1..7].fill(255);
+        data[8..10].copy_from_slice(&0x0443u16.to_be_bytes()); // ABC
+        data[16..20].copy_from_slice(&[12, 32, 1, 4]);
+        data[21..23].copy_from_slice(&[60, 34]);
+        let checksum = |b: &mut [u8]| {
+            b[127] = b[..127].iter().copied().fold(0u8, u8::wrapping_sub);
+        };
+        checksum(&mut data);
+        let info = edid_info(&data).unwrap();
+        assert_eq!(info.manufacturer.as_deref(), Some("ABC"));
+        assert_eq!(
+            (info.year, info.week, info.model_year),
+            (Some(2022), Some(12), false)
+        );
+        assert_eq!(info.size_cm, Some((60, 34)));
+        let mut display = Display {
+            edid_info: Some(info),
+            ..Default::default()
+        };
+        display.redact();
+        assert!(
+            serde_json::to_value(display)
+                .unwrap()
+                .get("edid_info")
+                .is_none()
+        );
+        data[16] = 255;
+        data[21] = 0;
+        data[8] = 0;
+        checksum(&mut data);
+        let info = edid_info(&data).unwrap();
+        assert_eq!(
+            (info.year, info.week, info.model_year),
+            (Some(2022), None, true)
+        );
+        assert!(info.size_cm.is_none() && info.manufacturer.is_none());
+        data[16] = 55;
+        checksum(&mut data);
+        assert!(edid_info(&data).unwrap().year.is_none());
+        data[127] ^= 1;
+        assert!(edid_info(&data).is_none());
+        assert!(edid_info(&data[..32]).is_none());
+    }
+    #[test]
+    fn serial_as_text() {
+        let mut data = [0u8; 128];
+        data[1..7].fill(255);
+        data[57] = 255;
+        data[59..72].copy_from_slice(b"0000000001234");
+        assert_eq!(edid(&data).1, "0000000001234")
+    }
+    #[test]
+    fn bounds() {
+        let mut a = Change {
+            id: "test".into(),
+            input: Some(17),
+            ..Default::default()
+        };
+        assert!(validate(std::slice::from_ref(&a)));
+        assert!(!validate(&[a.clone(), a.clone()]));
+        a.contrast = Some(101);
+        assert!(!validate(&[a]));
+    }
+}

@@ -1,0 +1,788 @@
+accept	Add profiles
+activeInput	Active
+activeMatrix	LCD (active matrix)
+addBinding	Add binding
+addFavorite	Show in tray menu
+addPort	Add input
+addProfile	New profile
+advertised	Advertised
+allProfiles	All profiles
+allScreens	All monitors
+allowHint	Leave unchecked to disable schedules, app rules and brightness sync, and clear the sign-in and shutdown assignments.
+allowRules	Enable automation from this file
+altKey	Alt
+apertureGrille	CRT (aperture grille)
+apiAccepted	Request accepted. Check DDCFlow for a prompt and verify the picture on the display.
+apiActive	Running · Local only
+apiBadReply	The response does not match the DDCFlow API.
+apiBusy	The API is busy. Try again shortly.
+apiCheck	Check connection
+apiChoose	Select a profile…
+apiConfirm	Send “{name}” to DDCFlow? This may switch inputs and temporarily leave a screen blank.
+apiCopyError	Copy failed. Select the response and press Ctrl+C.
+apiFailed	Interface unavailable. Check whether another DDCFlow instance is running.
+apiGone	Profile no longer available. Read the profiles again.
+apiHint	Apps running under your Windows account can read profile names and monitor values and request saved profiles. Input confirmation still applies.
+apiInterrupted	No complete response. Check the current input before requesting a profile again.
+apiLaunchError	Could not open the local API tester.
+apiMonitors	Read monitors
+apiNoProfiles	No profiles are saved in DDCFlow.
+apiOffline	Cannot reach DDCFlow. Start the app and check “Allow local access” in Settings → Stream Deck and local API.
+apiOpen	Open API tester
+apiProfiles	Read profiles
+apiReadHint	The connection check reads the latest monitor values. All three queries leave monitors unchanged.
+apiResponse	API response
+apiSelectHint	Selecting a profile leaves inputs unchanged.
+apiTool	Local API tester
+apiToolHint	Check the connection in a separate window without changing the access setting.
+apiUnavailable	DDCFlow could not process the request.
+apiUntried	Connection unverified
+apiWaiting	Waiting for DDCFlow…
+appOpen	Open DDCFlow
+appQuit	Quit
+appReadError	Could not load the application list.
+appTheme	Match DDCFlow
+appearance	Appearance
+apply	Apply
+applying	Sent
+askDelete	Delete profile?
+askFirst	Ask before switching
+assign	Assign inputs
+auto	Start with Windows
+autoRules	Rules
+back	Back
+backToControls	Back to controls
+backupDone	Configuration saved
+backupExport	Export JSON
+backupFailed	Backup or restore failed. Check the destination and write permissions.
+backupHint	The JSON file includes profiles, device identifiers, shortcuts, rules and history. Keep it private. Files are stored in the backups subfolder.
+backupImport	Import JSON
+backupInvalid	Invalid DDCFlow configuration or file larger than 8 MB.
+backupPreview	Review restore
+backupRestore	Back up and restore
+backupWarning	DDCFlow saves a backup before replacing your settings and reloading the window. Your local history is preserved.
+backups	Configuration backups
+basics	Basic controls
+batchFailed	{count} without a valid response
+batchHint	Write commands, tables and reserved codes are locked. Read events, unknown codes and manufacturer-specific codes individually.
+batchProgress	Queried {done} of {total}
+batchStopped	Canceled
+batchWaiting	Reading capabilities…
+bindingInactive	Disabled
+blocked	Ambiguous display identity
+blueGain	Blue gain
+bottom	Bottom
+bottomLeft	Bottom left
+bottomRight	Bottom right
+brightness	Brightness
+busy	Sending commands…
+busyError	The monitor is busy.
+cancel	Cancel
+captureHint	Save current inputs as a profile or create your own assignments.
+changelog	Changelog
+changelogOnUpdateHint	Opens What’s new once when you first start a new version.
+changesAdded	Added
+changesChanged	Changed
+changesFixed	Fixed
+changesRemoved	Removed
+chooseFavorites	Choose favorites
+clearSearch	Clear search
+cliBusy	Command skipped. Finish the current action in DDCFlow and try again.
+cliControl	A requested monitor control is unavailable. Check the sliders under Monitors.
+cliDuplicate	Choose only one input per monitor in a single command line.
+cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
+cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
+cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
+cliScan	Could not refresh the displays. No commands were sent.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.0.exe --profile "Laptop" or DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
+clockTime	Time
+close	Close
+codeExample	e.g. 0x60
+colorPreset	Color preset
+configFile	Configuration file
+confirm	Switch input?
+connected	{count} connected
+connection	Device path
+connectionLabel	DDC/CI
+contrast	Contrast
+controls	Controls
+copy	Copy
+copyError	Copy failed. Select the text and press Ctrl+C.
+create	From current inputs
+ctrlKey	Ctrl
+current	Current input
+customColor	Custom color
+dark	Dark
+ddcAttempts	Read attempts
+ddcCode	VCP code
+ddcDetails	Details
+ddcInvalid	Invalid response
+ddcMonitor	Monitor “{name}”
+ddcRange	{value} of {max}
+ddcReady	Connected
+ddcWindows	Windows error code
+deckHint	Use Stream Deck with the local API. The first press selects the first profile. Hold for 0.75 seconds to cycle. Tap to request the selected profile.
+declined	Declined
+delete	Delete
+deleteGroup	Delete monitor group?
+deleteGroupHint	Delete “{name}”? Your profiles stay unchanged.
+deleteRule	Delete rule?
+demo	Demo
+desktopShortcut	Create desktop shortcut
+diagGood	All four basic controls responded. Input switching was not tested.
+diagHint	Quick check reads four basic values. Read all also checks usage hours and other supported features.
+diagReport	Report without serial numbers or device IDs
+diagnostics	Diagnostics
+direct	Confirm before switching input
+directHint	Also applies to the tray menu, keyboard shortcuts, desktop shortcuts and command lines.
+discard	Discard
+disconnect	A display is unavailable. Refresh your monitors.
+display	Display
+dontask	Switch immediately next time
+duplicate	Name or shortcut already in use.
+duplicateMonitor	Choose a unique monitor name.
+edidMade	Manufactured
+edidModelYear	Model year
+edidPanel	Image size
+edidSize	{width} × {height} cm
+edidSource	Device details from EDID
+edidVendor	Manufacturer ID · EDID
+edidWeek	{year} · Week {week}
+edit	Edit
+editGroup	Edit monitor group
+editPlan	Edit schedule
+editProfile	Edit profile
+empty	No profiles yet
+emptyPlansHint	Choose “New schedule” to switch profiles or dim your monitors in the evening.
+endDate	Through
+ended	Ended
+enterRule	Activate profile
+error	Error
+everyDay	Daily
+example	Suggestions use the inputs reported by your monitors. Saving does not switch inputs.
+exitRule	Follow-up profile
+fadeDuration	Transition in minutes (0 for instant)
+fadeMinutes	Over {n} min
+failed	Failed
+favoriteHint	Use the star to choose favorites for the tray menu.
+favorites	Favorites
+firmware	Firmware
+firstValue	First value
+fri	Fri
+genericDevice	Monitor {number}
+globalWheel	Global shortcuts
+globalWheelHint	Use the wheel in other apps with the selected modifier keys. Plain scrolling stays available.
+greenGain	Green gain
+groupDuplicate	A group with this name already exists.
+groupExample	Group displays to adjust them together and leave other monitors unchanged.
+groupFirst	No monitor group yet. Select Edit, then New group.
+groupHint	Select a saved group as the target of any wheel or middle-click binding.
+groupLocked	This group is still in use
+groupName	Group name
+groupPlaceholder	e.g. Desk
+groupRequired	Enter a name and select at least one display.
+groupSaveFirst	Save your changes before opening the bindings.
+groupStaged	New groups are saved together with the rule.
+groupUsed	Change the target or remove the binding before deleting. Disabled bindings count too.
+groups	Monitor groups
+hFrequency	Horizontal frequency
+help	Custom profile names and labels stay the same when you change languages.
+hex	Input value, e.g. 0x11
+hide	Keep running in the tray on close
+hideHint	Right-click the tray icon to quit.
+hideSymbols	Hide all
+historyLimit	The last 100 runs, including skipped runs, are stored in the local configuration.
+hotkeyHelp	Ctrl, Alt or Shift with a letter, digit or function key. Delete clears the shortcut.
+identify	Identify
+importButton	Import ClickMonitorDDC XML settings
+importChoose	Choose monitor…
+importCollision	A monitor has multiple assignments. Check the monitor mapping.
+importCommand	Original command
+importCommit	Import ({count})
+importCount	{selected} of {total} selected
+importDefaultName	Menu entry {number}
+importDuplicate	Name already in use. Rename to import.
+importEmpty	This file contains no menu entries with commands.
+importFile	ClickMonitorDDC.xml
+importImplicit	No monitor specified
+importInvalid	Invalid ClickMonitorDDC configuration. Choose an original ClickMonitorDDC.xml file.
+importInvalidName	Enter a name between 1 and 48 characters.
+importItem	Select entry {number}
+importLoading	Reading file…
+importLocation	Look in %APPDATA%\ClickMonitorDDC or the ClickMonitorDDC application folder.
+importMapped	{matched} of {total} matched
+importMatch	Target monitor for {source}
+importMissingPort	Unknown target input. Check the mapping or add the port under Inputs.
+importMonitors	Monitor mapping
+importName	Profile name for entry {number}
+importNotice	Only new profiles will be added. No inputs will switch.
+importOther	Change file
+importPick	Choose XML file
+importPreview	Preview
+importReadError	Could not read the file. Choose a readable XML file.
+importSame	Same inputs as “{name}”
+importSource	ClickMonitorDDC {version}
+importStart	Open your ClickMonitorDDC.xml to preview menu entries, choose profiles and match monitors.
+importSuccess	Import complete ({count})
+importTitle	Import ClickMonitorDDC profiles
+importTooLarge	Choose an XML file up to 1 MB.
+importUnmapped	Match the monitor above.
+importUnsupported	Only input switches using “s” are supported. This entry will be skipped.
+inUse	A profile uses this input.
+inactive	Check DDC/CI in your monitor menu and the cable connection.
+inspectNow	Check DDC/CI
+installed	Installed
+integrations	Stream Deck and local API
+interrupted	Interrupted
+intro	Switch multiple displays with one click or shortcut.
+invalidChange	Invalid monitor values.
+invalidCode	Enter a unique value between 1 and 255.
+keep	Unchanged
+keepId	Keep identifier
+key	Keyboard shortcut
+language	Language
+languageError	Unable to read the language folder.
+languageHelp	Add translations
+languagePartial	Some translations are missing or invalid. Default text is shown instead.
+languageSkipped	Could not load these files
+languageTip	Click Reload to create a template. In the configuration folder, copy language/en.json to language/it.json, translate the text and reload languages.
+languageUnavailable	The saved language is currently unavailable.
+latitude	Latitude
+layout	Windows layout
+left	Left
+light	Light
+listed	Yes
+loaded	Language files reloaded
+localApi	Allow local access
+location	Location
+locationHint	Enter approximate coordinates for your town. DDCFlow saves them in the configuration and calculates sunrise and sunset offline in Windows local time. Use negative values for west and south.
+locationRange	Latitude must be between −90 and 90, longitude between −180 and 180.
+loginHint	Enable startup in Settings.
+loginRule	At sign-in
+longitude	Longitude
+manageBindings	Manage bindings
+manageGroups	Manage monitor groups
+manual	Manual VCP value for input select (0x60).
+manualVcp	Manual only
+mappingConflict	A display is assigned more than once. Review the mapping.
+mappingHint	Match any different displays. Unchanged entries keep their saved identifier.
+maskSerial	Hide serial number
+membersCount	{count} selected
+middle	Center
+middleClick	Middle click
+milliseconds	{ms} ms
+missed	Missed run
+missing	Discard unsaved changes?
+missingCaps	The display did not return a feature list. Individual controls may still respond.
+missingTarget	Missing profile or group
+mon	Mon
+monitor	Monitor
+monitorDdc	Display readings (DDC/CI)
+monitorDetails	Monitor information
+monitorHint	Use Read all to see usage hours and other details when the display reports them.
+monitorHz	Refresh rate
+monitorMissing	Monitor or setting unavailable
+monitorName	Monitor name
+monitorOrigin	Windows · {width} × {height}
+moreMonitorInfo	More display details
+myPlans	My schedules
+needDays	Choose at least one weekday.
+needLocation	Enter a latitude between −90 and 90 and a longitude between −180 and 180.
+needName	Enter a name.
+needProfile	Create a profile first.
+needTime	Choose a valid future time.
+needValue	Select at least one monitor setting.
+newGroup	New group
+newPlan	New schedule
+newRule	New rule
+next	Choose input
+nextFavorites	More favorites
+noChanges	No matching changes
+noGroups	No groups yet
+noHistory	No runs yet
+noPlans	No schedules yet
+noPrompt	Without confirmation
+noSource	Add inputs on the Inputs page.
+noUpcoming	No upcoming runs
+notFound	No monitors detected
+notread	No DDC/CI response
+offline	Disconnected
+onExit	On exit
+onMax	On maximize
+onRestore	When no window is maximized
+onRun	On launch
+onlyOnce	Once
+openConfig	Open configuration folder
+openLanguages	Open language folder
+osd	On-screen display
+osdDuration	Display duration
+osdError	Could not show the on-screen display.
+osdHint	After a wheel or middle-click adjustment, each affected monitor briefly shows its own value.
+osdLang	OSD language
+osdPosition	Position
+osdPreview	Preview on selected monitor
+osdShow	Show changed values
+overSliders	Scroll over sliders
+overview	Monitors
+partial	Partially applied
+partialRead	Some values are missing. Check DDC/CI on the display and try a direct connection without a dock.
+pauseDay	Pause for today
+pausedToday	Paused for today
+pendingHint	Not verified yet. Refresh to check.
+pickMembers	Select displays in the layout. Click again to deselect.
+pipeAddress	DDCFlow.RustPreview.v1
+placeholder	e.g. Office
+planConflict	Overlaps with “{name}”. Change the time, duration or target.
+planDate	Date
+planDependency	Deleting this item disables its schedules. You can assign a new target later.
+planExample	e.g. Evening light
+planInvalid	Check the settings and enter a transition of 0 to 720 minutes.
+planName	Name
+planPreview	Preview
+planProfile	Profile
+planValues	Monitor settings
+platformError	DDCFlow requires Windows.
+portDp1	DisplayPort 1
+portDp2	DisplayPort 2
+portDvi1	DVI
+portDvi2	DVI 2
+portHdmi1	HDMI 1
+portHdmi2	HDMI 2
+portLabel	Label
+portVga1	VGA 1
+portVga2	VGA 2
+portable	Portable
+portableHint	Settings and profiles are stored in “DDCFlow-Rust.data” beside the EXE.
+portableMode	Use portable mode
+portsLoading	Detecting inputs…
+powerMode	Power mode
+powerOff	Off
+powerOn	On
+powerStandby	Standby
+powerSuspend	Suspend
+press	Press shortcut
+previousFavorites	Previous favorites
+primaryScreen	Primary monitor
+processExample	e.g. studio.exe
+processName	Running app or executable name
+profileAll	All to {input}
+profileName	Profile name
+profileOne	{monitor} to {input}
+profileWarn	Shortcut unavailable
+profiles	Profiles
+programHint	Choose a profile for the next launch or when a window is maximized.
+programRules	Application profiles
+quick	Quick switch
+quickMenu	Quick controls
+quickVcp	Quick check
+ranAt	Recorded
+reachability	Connection
+readAllVcp	Read all
+readBrightness	Could not read the brightness. Please try again.
+readCode	Read
+readContrast	Could not read the contrast. Please try again.
+readError	Read failed
+readVolume	Could not read the monitor volume. Please try again.
+reading	Reading monitors…
+readingValue	Value / maximum
+redGain	Red gain
+refresh	Refresh
+releaseVersion	Version {version}
+reloadLanguages	Reload
+remove	Remove
+removeFavorite	Remove from tray menu
+reportCopied	Report copied
+required	Enter a name and assign at least one input.
+rescan	Detect inputs again
+reset	Clear selection
+resume	Resume
+revealSerial	Show serial number
+right	Right
+ruleDuplicate	A rule already exists for this trigger.
+ruleInvalid	Enter an EXE file name and choose a profile.
+ruleOff	No action
+ruleWarning	Active rules switch inputs without confirmation. An input without a signal may leave the display blank.
+runHistory	History
+running	Running
+sat	Sat
+save	Save
+saved	Saved
+scanFailed	Unable to read monitors.
+scheduleBusy	DDCFlow was busy.
+scheduleHint	Schedules run while DDCFlow is open, including in the tray. Missed runs are skipped.
+scheduleOverlap	Another schedule is already controlling the same setting or input.
+scheduledConfirm	Confirm this switch within one minute of the scheduled time. After that it will be skipped.
+schedules	Automation
+searchAgain	Try another version or a different keyword.
+searchHistory	Search changes
+secondValue	Second value
+sent	Command sent
+serial	Serial number
+sessionHint	Sign-in uses DDCFlow startup. At shutdown, DDCFlow must still be running and the monitors must be reachable.
+sessionRules	Windows sign-in and shutdown
+settings	Settings
+settingsError	The settings could not be loaded.
+shadowMask	CRT (shadow mask)
+shiftKey	Shift
+shortcutCreated	Created {file} on the desktop.
+shortcutDemo	The Windows app creates the shortcut. This demo leaves your desktop unchanged.
+shortcutExists	A file with this name already exists on your desktop. Rename it before creating another shortcut.
+shortcutFailed	Couldn't create the desktop shortcut. Check the saved profile and desktop folder permissions.
+showChangelogOnUpdate	Show changelog after updates
+shutdownRule	At shutdown or restart
+silentWarning	This schedule changes inputs automatically, even if other switches require confirmation.
+skipOnce	Skip once
+skipped	Skipped
+sourceHint	Name each display and its inputs.
+sources	Inputs
+startDate	From
+startHint	Starts in the system tray.
+storage	Storage
+storageBackedUp	Location changed. The previous destination files have been backed up in the new folder.
+storageBackup	Before replacing the destination files, DDCFlow will save them in a backup-… subfolder.
+storageChanged	The storage location changed outside DDCFlow. Restart the app.
+storageConflict	The destination already contains settings. Load those settings or transfer your current settings and profiles. The source files will stay in place.
+storageDestination	New location
+storageFailed	Could not switch. Check write permissions for the app and destination folders.
+storageRollback	The destination could not be fully restored. Check the backup and the source folder.
+storageSaved	Settings copied and location changed.
+storageTransfer	DDCFlow will copy your settings and profiles to the new location. The originals will stay in their current folder.
+storageWriteError	Could not save settings. Check the storage location and write permissions.
+success	Completed
+sun	Sun
+sunrise	Sunrise
+sunset	Sunset
+switch	Switch
+switchPortable	Enable portable mode?
+switchUser	Switch to the user folder?
+symbolColor	Color
+symbolHelp	Scroll on a number to adjust it or middle-click to switch between two values. Use the sliders button to customize both actions. Look under the arrow on the Windows taskbar for hidden icons.
+symbolHint	Choose a monitor and show individual values next to DDCFlow. All additional tray icons are off by default.
+symbols	Tray icons
+syncDependency	Deleting this group will turn off brightness sync.
+syncEnabled	Enable brightness sync
+syncEvery	Every {seconds} seconds
+syncGroup	Target group
+syncGroupHint	Choose a target group from Controls → Monitor groups or create one while editing here.
+syncHint	When enabled, the target displays adopt the source brightness percentage. Changes on the source display or in DDCFlow carry over at the next check.
+syncInterval	Check interval
+syncPreview	Click a display to select the source. Only blue targets follow. The preview leaves all values unchanged.
+syncRequired	Choose a source and a group containing another display.
+syncRule	Sync brightness
+syncSource	Source display
+syncTarget	Target
+system	System
+takeCurrent	Use current
+techEl	EL
+techLcos	LCoS
+techMoving	Dynamic MEMS
+techOled	OLED
+techPlasma	Plasma
+techStatic	Static MEMS
+templates	Profile presets
+theme	Theme
+thu	Thu
+today	Today
+top	Top
+topLeft	Top left
+topRight	Top right
+trayError	The tray menu is unavailable.
+trayFavorite	Show as a favorite in the tray menu
+trayInput	Input
+trayLocked	Close the dialog in the main window or save your changes first.
+trayPin	Pin menu
+trayUnpin	Unpin menu
+trayWheel	Tray icon
+trayWheelHint	Scroll over the DDCFlow icon in the Windows notification area.
+trigger	Trigger
+try	Preview presets
+tue	Tue
+unavailable	Unavailable
+underPointer	Under the pointer
+undoSkip	Restore run on {date}
+unknown	Unknown
+upNext	Up next
+usageHint	Active time reported by the display, excluding standby.
+usageHours	Usage hours
+useExisting	Load existing
+useGroup	Use group
+userFolder	User folder
+userFolderHint	Settings and profiles are stored in your Windows user folder.
+vFrequency	Vertical frequency
+vacation	Vacation mode
+vacationHint	Pause all schedules for the selected dates. They resume automatically the following day.
+vcp00	VCP code page
+vcp01	CRT degaussing
+vcp02	Control change indicator
+vcp03	Soft keys
+vcp04	Reset all settings
+vcp05	Reset brightness and contrast
+vcp06	Reset screen geometry
+vcp08	Reset color settings
+vcp0A	Reset TV settings
+vcp0B	Color temperature step
+vcp0C	Requested color temperature
+vcp0E	Pixel clock
+vcp11	Skin tone adjustment
+vcp17	Vision compensation
+vcp1C	Focus
+vcp1E	Auto adjustment
+vcp1F	Auto color adjustment
+vcp20	Horizontal position
+vcp22	Image width
+vcp24	Horizontal pincushion
+vcp26	Horizontal pincushion balance
+vcp28	Horizontal red/blue convergence
+vcp29	Horizontal magenta/green convergence
+vcp2A	Horizontal linearity
+vcp2C	Horizontal linearity balance
+vcp2E	Grayscale range
+vcp30	Vertical position
+vcp32	Image height
+vcp34	Vertical pincushion
+vcp36	Vertical pincushion balance
+vcp38	Vertical red/blue convergence
+vcp39	Vertical magenta/green convergence
+vcp3A	Vertical linearity
+vcp3C	Vertical linearity balance
+vcp3E	Pixel clock phase
+vcp40	Horizontal skew
+vcp41	Vertical skew
+vcp42	Horizontal keystone
+vcp43	Vertical keystone
+vcp44	Image rotation
+vcp46	Upper corner flare
+vcp48	Upper corner hook
+vcp4A	Lower corner flare
+vcp4C	Lower corner hook
+vcp52	Active control
+vcp54	Display performance preservation
+vcp56	Horizontal moiré
+vcp58	Vertical moiré
+vcp59	Saturation · Red
+vcp5A	Saturation · Yellow
+vcp5B	Saturation · Green
+vcp5C	Saturation · Cyan
+vcp5D	Saturation · Blue
+vcp5E	Saturation · Magenta
+vcp63	Speaker pair
+vcp64	Microphone level
+vcp65	Audio jack status
+vcp66	Ambient light sensor
+vcp6B	White backlight
+vcp6C	Red black level
+vcp6D	Red backlight
+vcp6E	Green black level
+vcp6F	Green backlight
+vcp70	Blue black level
+vcp71	Blue backlight
+vcp72	Gamma
+vcp73	Color table size
+vcp74	Single color table entry
+vcp75	Color table block
+vcp76	Monitor function call
+vcp78	Display identification data
+vcp7C	Zoom
+vcp82	Flip horizontally
+vcp84	Flip vertically
+vcp86	Image scaling
+vcp87	Sharpness
+vcp88	Scan velocity modulation
+vcp8A	Saturation
+vcp8B	Change TV channel
+vcp8C	TV sharpness
+vcp8D	Mute / blank screen
+vcp8E	TV contrast
+vcp8F	Treble
+vcp90	Hue
+vcp91	Bass
+vcp92	TV black level
+vcp93	Stereo balance
+vcp94	Audio processing mode
+vcp95	Window left edge
+vcp96	Window top edge
+vcp97	Window right edge
+vcp98	Window bottom edge
+vcp9A	Window background
+vcp9B	Hue · Red
+vcp9C	Hue · Yellow
+vcp9D	Hue · Green
+vcp9E	Hue · Cyan
+vcp9F	Hue · Blue
+vcpA0	Hue · Magenta
+vcpA2	Toggle auto adjustment
+vcpA4	Window mask
+vcpA5	Window selection
+vcpA6	Window dimensions
+vcpA7	Window transparency
+vcpAA	Screen orientation
+vcpB0	Save or restore settings
+vcpB2	Subpixel layout
+vcpB4	Source signal timing
+vcpB5	Source color encoding
+vcpB6	Display technology
+vcpB7	DPVL display status
+vcpB8	DPVL packet count
+vcpB9	DPVL X origin
+vcpBA	DPVL Y origin
+vcpBB	DPVL header errors
+vcpBC	DPVL data errors
+vcpBD	DPVL client identifier
+vcpBE	DPVL connection control
+vcpC0	Monitor usage hours
+vcpC2	Display descriptor length
+vcpC3	Display descriptor transfer
+vcpC4	Show display descriptor
+vcpC6	Application enable key
+vcpC8	Display controller ID
+vcpC9	Monitor firmware version
+vcpCA	On-screen menu (OSD)
+vcpCC	On-screen menu language (OSD)
+vcpCD	Status indicators
+vcpCE	Auxiliary screen size
+vcpCF	Auxiliary screen data
+vcpCode	Code
+vcpD0	Output selection
+vcpD2	Asset tag
+vcpD4	Stereoscopic video mode
+vcpD7	Auxiliary power output
+vcpDA	Scan mode
+vcpDB	Picture mode
+vcpDC	Monitor application preset
+vcpDE	Temporary storage
+vcpEventHint	Reading consumes the next change notification from the monitor.
+vcpExplorer	VCP explorer
+vcpFeature	Feature
+vcpHint	Read-only diagnostics. Enter a code in hex with 0x or in decimal, such as 0x10 or 16 for brightness.
+vcpMissing	No value reported by the display
+vcpNoRead	Cannot be read in diagnostics
+vcpReserved	Reserved code
+vcpTable	Table data
+vcpUnknown	Unknown feature
+vcpVersion	VCP version
+vcpWriteOnly	Write only
+vendorCode	Manufacturer-specific feature
+volume	Volume
+waiting	Awaiting confirmation
+warn	The screen may go blank. You may need the physical monitor buttons to switch back.
+wed	Wed
+weekdays	Mon–Fri
+weekend	Sat–Sun
+whatsNew	What’s new?
+wheel	Mouse wheel
+wheelAction	Control
+wheelCombo	Gesture
+wheelNoTarget	No connected monitor in this selection supports the control.
+wheelRange	Choose a step from 1 to 100 and two different toggle values from 0 to 100.
+wheelSteps	Step per notch
+wheelTarget	Target
+wheelUnavailable	Windows could not enable wheel control. Turn it off and on to retry.
+win	Windows integration
+writeBrightness	Could not adjust the brightness. Check the current value.
+writeContrast	Could not adjust the contrast. Check the current value.
+writeError	Write failed
+writeFailed	At least one DDC command failed.
+writeInput	Could not switch inputs. Check the active input on the monitor.
+writeVolume	Could not adjust the monitor volume. Check the current value.
+title	DDCFlow · Rust preview
+brand	DDCFlow
+simulation	Simulation
+readonly	Read only
+real	Windows monitors
+unlock	Enable controls
+unlockHint	Changes affect real monitors. Access lasts until exit.
+activeMode	Hardware control enabled
+mode	Operating mode
+inTray	Hide to tray
+firstStep	Read Windows monitors only
+notebook	Laptop
+desktop	Desktop
+console	Console
+scenario	Read test
+normal	Normal operation
+temp	Temporary error
+down	Unavailable
+partialInputs	Incomplete inputs
+ready	Ready
+retry	Read succeeded on retry after 60 ms.
+failedRead	No reply after three attempts, with 60 and 120 ms delays.
+incomplete	Saved inputs remain available.
+localKeys	Enable global profile shortcuts
+single	Single monitor
+oneMore	More actions
+tabs	Sections
+previewVersion	Native Rust preview
+news	Monitor overview, profiles, inputs, controls, automation and diagnostics in a native Windows window.
+sandboxHint	The simulator does not control real monitors.
+shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
+dismiss	Close
+modeNotice	Read only. Test profiles are stored separately.
+languageList	Deutsch · English · Français · Español
+toggleValues	Middle click
+backupInfo	Imported rules, schedules and external access stay disabled.
+backupSafe	Open the private backup folder
+xmlSafe	Only import unambiguous input switches.
+onlyToday	Today
+useActions	Advanced controls
+program	Application (.exe)
+pause	Pause
+realNotice	Locked in read-only mode. Enable in Settings.
+miniHint	Scroll for more
+settingsSafe	Separate settings for simulation and physical monitors.
+globalHint	Ctrl + Alt + wheel or middle click
+noMapping	Ambiguous monitor mapping. Nothing changed.
+chosen	Selected
+unitHour	h
+noAction	No action
+vcpResult	Value / maximum
+on	On
+off	Off
+unlinked	Unlinked
+newsTitle	Monitor controls and diagnostics
+newsLook	Sliders have smoother edges. Drop-downs follow the light or dark theme and work with the keyboard.
+newsTray	Right-click the tray icon for sliders, inputs and favorite profiles.
+newsRead	Read Windows monitors in Settings. Changes stay locked until you enable them.
+newsInspect	Diagnostics shows readings and reported features. Stop the scan or copy a report without device IDs.
+newsRules	Profiles, schedules and monitor groups let you switch inputs and synchronize brightness.
+newsStart	Try four simulated monitors
+newsDemo	Select a display and try different inputs, brightness, contrast and volume.
+newsFix	Improved
+newsAdd	New
+menuLocale33	Slovak
+menuLocale12	Turkish
+menuLocale2	English
+menuLocale21	Estonian
+menuLocale25	Hindi
+menuLocale28	Lithuanian
+menuLocale37	Vietnamese
+menuLocale14	Portuguese (Brazil)
+menuLocale7	Korean
+menuLocale23	Greek
+menuLocale9	Russian
+menuLocale1	Chinese (Traditional)
+menuLocale24	Hebrew
+menuLocale20	Dutch
+menuLocale27	Latvian
+menuLocale13	Chinese (Simplified)
+menuLocale35	Thai
+menuLocale4	German
+menuLocale22	Finnish
+menuLocale36	Ukrainian
+menuLocale32	Serbian
+menuLocale3	French
+menuLocale6	Japanese
+menuLocale18	Czech
+menuLocale15	Arabic
+menuLocale5	Italian
+menuLocale26	Hungarian
+menuLocale8	Portuguese (Portugal)
+menuLocale30	Polish
+menuLocale17	Croatian
+menuLocale29	Norwegian
+menuLocale31	Romanian
+menuLocale19	Danish
+menuLocale10	Spanish
+menuLocale11	Swedish
+menuLocale34	Slovenian
+menuLocale16	Bulgarian

@@ -1,0 +1,756 @@
+use super::*;
+use commands::Update;
+use engine::{Diagnostics, Job, Reply, Worker};
+use std::collections::{BTreeMap, HashSet};
+use std::time::{Duration, Instant};
+use workspace::Profile;
+
+pub const POSITION: [&str; 9] = [
+    "topLeft",
+    "top",
+    "topRight",
+    "left",
+    "middle",
+    "right",
+    "bottomLeft",
+    "bottom",
+    "bottomRight",
+];
+pub fn unique() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let time = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    format!("{time}-{}", NEXT.fetch_add(1, Ordering::Relaxed))
+}
+pub fn today() -> (String, u16, u8, u16, i32) {
+    use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GetSystemTime};
+    fn date(t: SYSTEMTIME) -> (i32, u16) {
+        let year = t.wYear as i32;
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        let day = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][t.wMonth as usize - 1]
+            + t.wDay
+            + u16::from(t.wMonth > 2 && leap);
+        let y = year - 1;
+        (
+            (365 * y + y / 4 - y / 100 + y / 400 + day as i32) * 1440
+                + t.wHour as i32 * 60
+                + t.wMinute as i32,
+            day,
+        )
+    }
+    let mut d = SYSTEMTIME::default();
+    let mut utc = SYSTEMTIME::default();
+    unsafe {
+        GetLocalTime(&mut d);
+        GetSystemTime(&mut utc);
+    }
+    let (n, day) = date(d);
+    (
+        format!("{:04}-{:02}-{:02}", d.wYear, d.wMonth, d.wDay),
+        d.wHour * 60 + d.wMinute,
+        ((d.wDayOfWeek + 6) % 7) as u8,
+        day,
+        n - date(utc).0,
+    )
+}
+pub struct App {
+    pub hwnd: HWND,
+    pub cfg: Config,
+    pub store: store::Store,
+    pub page: Page,
+    pub tab: usize,
+    pub dialog: Option<Dialog>,
+    pub panels: Vec<ddc::Display>,
+    pub selected: usize,
+    pub pending: Option<u8>,
+    pub real: bool,
+    pub unlocked: bool,
+    pub single: bool,
+    pub identifying: bool,
+    pub autostart: bool,
+    pub fields: BTreeMap<usize, String>,
+    pub info: Diagnostics,
+    pub languages: lang::Languages,
+    pub problems: Vec<(String, ddc::DdcFailure, bool)>,
+    pub more: bool,
+    pub reveal: bool,
+    pub progress: Option<usize>,
+    pub scroll: i32,
+    pub error: bool,
+    pub notice: String,
+    pub busy: bool,
+    pub sync_fields: Option<BTreeMap<usize, String>>,
+    pub staged_groups: Vec<workspace::Group>,
+    pub preview: import::Preview,
+    pub pending_config: Option<Config>,
+    pub worker: Worker,
+    pub jobs: usize,
+    pub osd: std::collections::VecDeque<(usize, Vec<String>)>,
+    pub notice_at: Instant,
+    pub key_ids: Vec<i32>,
+    pub tester: Option<tester::Tester>,
+    pub api: pipe::Server,
+    pub active_rules: HashSet<usize>,
+    pub tick: u32,
+    pub last_minute: String,
+    pub locked_save: bool,
+    pub run_login: bool,
+    pub fading: Vec<Fade>,
+    pub start_args: Vec<String>,
+    pub monitor_mode: Option<(bool, Config)>,
+    pub nav_dirty: bool,
+    pub expanded: Option<usize>,
+    pub wheel_offset: [i32; 3],
+}
+impl App {
+    pub fn new(hwnd: HWND, sandbox: bool) -> Self {
+        let addr = hwnd as usize;
+        let store = store::Store::new(sandbox);
+        let loaded = store.load(false);
+        let locked = loaded.is_err();
+        let cfg = loaded.unwrap_or_else(|_| Config::demo());
+        let mut m = Self {
+            hwnd,
+            cfg,
+            languages: lang::Languages::load(&store, false).unwrap_or_default(),
+            store,
+            page: Page::Home,
+            tab: 0,
+            dialog: None,
+            panels: engine::demo(),
+            selected: 0,
+            pending: Some(15),
+            real: false,
+            unlocked: false,
+            single: false,
+            identifying: false,
+            autostart: !sandbox && store::registered(),
+            fields: BTreeMap::new(),
+            info: Diagnostics::default(),
+            problems: vec![],
+            more: false,
+            reveal: false,
+            progress: None,
+            scroll: 0,
+            error: false,
+            notice: String::new(),
+            busy: false,
+            sync_fields: None,
+            staged_groups: vec![],
+            preview: Default::default(),
+            pending_config: None,
+            worker: Worker::start(move || unsafe {
+                PostMessageW(addr as HWND, REPLY, 0, 0);
+            }),
+            jobs: 0,
+            osd: Default::default(),
+            notice_at: Instant::now(),
+            key_ids: vec![],
+            tester: None,
+            api: pipe::Server::default(),
+            active_rules: HashSet::new(),
+            tick: 0,
+            last_minute: String::new(),
+            locked_save: locked,
+            run_login: false,
+            fading: vec![],
+            start_args: vec![],
+            monitor_mode: None,
+            nav_dirty: false,
+            expanded: None,
+            wheel_offset: [0; 3],
+        };
+        m.merge_ports();
+        if locked {
+            m.notify("storageFailed", true);
+        }
+        m
+    }
+    pub fn current(&self) -> &ddc::Display {
+        &self.panels[self.selected]
+    }
+    pub fn dark(&self) -> bool {
+        match self.cfg.theme.as_str() {
+            "light" => false,
+            "system" => store::system_dark(),
+            _ => true,
+        }
+    }
+    pub fn t(&self, k: &str) -> &str {
+        self.languages.lookup(&self.cfg.lang, k)
+    }
+    pub fn name(&self, i: usize) -> String {
+        let d = &self.panels[i];
+        if let Some(p) = self.cfg.devices.get(&d.id)
+            && !p.name.is_empty()
+        {
+            return p.name.clone();
+        }
+        let key = if !self.real {
+            ["middle", "top", "left", "right"].get(i).copied()
+        } else {
+            let row: Vec<_> = self
+                .order()
+                .into_iter()
+                .filter(|&j| {
+                    self.panels[j].y + self.panels[j].height
+                        > self.panels.iter().map(|m| m.y).max().unwrap_or_default() + 80
+                })
+                .collect();
+            if row.len() + 1 == self.panels.len() && !row.contains(&i) {
+                Some("top")
+            } else if (2..=3).contains(&row.len()) && row.contains(&i) {
+                Some(if row.first() == Some(&i) {
+                    "left"
+                } else if row.last() == Some(&i) {
+                    "right"
+                } else {
+                    "middle"
+                })
+            } else {
+                None
+            }
+        };
+        if let Some(k) = key {
+            self.t(k).into()
+        } else {
+            format!("{} {}", self.t("monitor"), d.number)
+        }
+    }
+    pub fn order(&self) -> Vec<usize> {
+        let mut ids = (0..self.panels.len()).collect::<Vec<_>>();
+        ids.sort_by_key(|&i| (self.panels[i].y, self.panels[i].x));
+        ids
+    }
+    pub fn standard(&self, n: u8) -> String {
+        let key = lang::port_key(n);
+        if key.is_empty() {
+            format!("0x{n:02X}")
+        } else {
+            self.t(key).into()
+        }
+    }
+    pub fn port(&self, i: usize, n: u8) -> String {
+        self.cfg
+            .devices
+            .get(&self.panels[i].id)
+            .and_then(|d| d.labels.get(&n))
+            .cloned()
+            .unwrap_or_else(|| self.standard(n))
+    }
+    pub fn describe(&self, i: usize, n: u8, active: bool) -> String {
+        let mut value = self.standard(n);
+        let alias = self.port(i, n);
+        if value != alias {
+            value.push_str(" · ");
+            value.push_str(&alias);
+        }
+        if active && self.panels[i].input == Some(u32::from(n)) {
+            value.push_str(" · ");
+            value.push_str(self.t("activeInput"));
+        }
+        value
+    }
+    pub fn active(&self, i: usize) -> String {
+        self.panels[i]
+            .input
+            .and_then(|n| u8::try_from(n).ok())
+            .map(|n| self.port(i, n))
+            .unwrap_or_else(|| self.t("unknown").into())
+    }
+    pub fn ports(&self, i: usize) -> Vec<u8> {
+        let d = &self.panels[i];
+        let mut list = d.ports.clone();
+        if let Some(p) = self.cfg.devices.get(&d.id) {
+            list.extend(&p.ports);
+        }
+        if let Some(n) = d.input
+            && let Ok(n) = u8::try_from(n)
+        {
+            list.push(n)
+        }
+        list.sort();
+        list.retain(|n| *n > 0);
+        list.dedup();
+        list
+    }
+    pub fn profile_name(&self, p: &Profile) -> String {
+        if p.name.is_empty() {
+            self.t(&p.id).into()
+        } else {
+            p.name.clone()
+        }
+    }
+    pub fn profile_label(&self, id: &str) -> String {
+        self.cfg
+            .profiles
+            .iter()
+            .find(|p| p.id == id)
+            .map(|p| self.profile_name(p))
+            .unwrap_or_else(|| self.t("noAction").into())
+    }
+    pub fn target_name(&self, id: &str) -> String {
+        if id.is_empty() {
+            return self.t("allScreens").into();
+        }
+        if let Some(i) = self.panels.iter().position(|m| m.id == id) {
+            return self.name(i);
+        }
+        self.cfg
+            .groups
+            .iter()
+            .chain(&self.staged_groups)
+            .find(|g| g.id == id)
+            .map(|g| g.name.clone())
+            .unwrap_or(self.t("offline").into())
+    }
+    pub fn members(&self, id: &str) -> Vec<String> {
+        if id.is_empty() {
+            return self
+                .panels
+                .iter()
+                .filter(|d| !d.blocked)
+                .map(|d| d.id.clone())
+                .collect();
+        }
+        if let Some(g) = self
+            .cfg
+            .groups
+            .iter()
+            .chain(&self.staged_groups)
+            .find(|g| g.id == id)
+        {
+            return g.members.clone();
+        }
+        vec![id.to_string()]
+    }
+    pub fn merge_ports(&mut self) {
+        for i in 0..self.panels.len() {
+            let ports = self.ports(i);
+            self.cfg
+                .devices
+                .entry(self.panels[i].id.clone())
+                .or_default()
+                .ports = ports;
+        }
+    }
+    pub fn feature(&self, n: u8) -> String {
+        let key = match n {
+            16 => "brightness",
+            18 => "contrast",
+            20 => "colorPreset",
+            22 => "redGain",
+            24 => "greenGain",
+            26 => "blueGain",
+            96 => "trayInput",
+            98 => "volume",
+            172 => "hFrequency",
+            174 => "vFrequency",
+            214 => "powerMode",
+            223 => "vcpVersion",
+            224.. => "vendorCode",
+            _ => "",
+        };
+        let label = if key.is_empty() {
+            self.t(&format!("vcp{n:02X}"))
+        } else {
+            self.t(key)
+        };
+        if label == "…" {
+            self.t("vcpUnknown").into()
+        } else {
+            label.into()
+        }
+    }
+    pub fn reading(&self, n: u8) -> String {
+        if n == 96 {
+            if self.info.id == self.current().id
+                && let Some(Some((v, _))) = self.info.values.get(&96)
+                && let Ok(port) = u8::try_from(*v)
+            {
+                return self.port(self.selected, port);
+            }
+            return self.active(self.selected);
+        }
+        if self.info.id != self.current().id {
+            return "—".into();
+        }
+        let Some(Some((v, max))) = self.info.values.get(&n).copied() else {
+            return "—".into();
+        };
+        let separator = match self.cfg.lang.as_str() {
+            "de" | "es" => ".",
+            "fr" => " ",
+            _ => ",",
+        };
+        let decimal = if ["de", "es", "fr"].contains(&self.cfg.lang.as_str()) {
+            ","
+        } else {
+            "."
+        };
+        let high = if max == 0xffff { 0 } else { max };
+        let raw = high.saturating_mul(65536).saturating_add(v);
+        let feature = match n {
+            182 => [
+                "",
+                "shadowMask",
+                "apertureGrille",
+                "activeMatrix",
+                "techLcos",
+                "techPlasma",
+                "techOled",
+                "techEl",
+                "techMoving",
+                "techStatic",
+            ]
+            .get((v & 255) as usize)
+            .copied(),
+            214 => ["", "powerOn", "powerStandby", "powerSuspend", "powerOff"]
+                .get(v as usize)
+                .copied(),
+            _ => None,
+        };
+        if let Some(label) = feature.filter(|k| !k.is_empty()) {
+            return self.t(label).into();
+        }
+        match n {
+            172 | 174 | 192 if v > 65535 || max > 65535 || (max == 65535 && v == 65535) => {
+                "—".into()
+            }
+            192 if high > 255 => "—".into(),
+            192 => {
+                let mut hours = raw.to_string();
+                let mut at = hours.len();
+                while at > 3 && (self.cfg.lang != "es" || raw >= 10000) {
+                    at -= 3;
+                    hours.insert_str(at, separator);
+                }
+                format!("{} {}", hours, self.t("unitHour"))
+            }
+            172 | 174 if raw == 0 => "—".into(),
+            172 | 174 => {
+                let (factor, unit) = if n == 174 {
+                    (100.0, "Hz")
+                } else {
+                    (1000.0, "kHz")
+                };
+                let value = format!("{:.3}", raw as f64 / factor);
+                format!(
+                    "{} {unit}",
+                    value
+                        .trim_end_matches('0')
+                        .trim_end_matches('.')
+                        .replace('.', decimal)
+                )
+            }
+            201 | 223 if v == 0 || v >= 65535 => "—".into(),
+            201 | 223 => format!("{}.{}", v >> 8, v & 255),
+            204 if (1..=37).contains(&v) => {
+                let lang = if v == 16
+                    && self
+                        .info
+                        .values
+                        .get(&223)
+                        .copied()
+                        .flatten()
+                        .is_some_and(|p| p.0 == 0x0201)
+                {
+                    10
+                } else {
+                    v
+                };
+                self.t(&format!("menuLocale{lang}")).into()
+            }
+            _ if max == 0 => v.to_string(),
+            _ => format!("{v} / {max}"),
+        }
+    }
+    pub fn field(&self, i: usize) -> &str {
+        self.fields.get(&i).map(String::as_str).unwrap_or("")
+    }
+    pub fn put(&mut self, i: usize, value: impl ToString) {
+        self.fields.insert(i, value.to_string());
+    }
+    pub fn reset(&mut self) {
+        self.reveal = false;
+        if self.progress.is_some() {
+            self.stop_batch();
+        }
+        self.fields.clear();
+        self.expanded = None;
+        self.scroll = 0;
+        self.nav_dirty = false;
+        self.dialog = None;
+        self.staged_groups.clear();
+        self.sync_fields = None;
+        self.preview = Default::default();
+        self.pending_config = None;
+        if self.page == Page::Inputs {
+            self.put(0, self.name(self.selected));
+            for n in self.ports(self.selected) {
+                self.put(n as usize + 1, self.port(self.selected, n));
+            }
+        } else if self.page == Page::Controls {
+            self.put(
+                0,
+                if self.tab == 3 {
+                    self.cfg.duration
+                } else {
+                    self.cfg.steps as u32
+                },
+            );
+            self.put(1, self.cfg.toggle[0]);
+            self.put(2, self.cfg.toggle[1]);
+            self.put(3, self.cfg.step(1));
+            self.put(4, self.cfg.step(2));
+        }
+    }
+    pub fn notify(&mut self, k: &str, error: bool) {
+        self.error = error;
+        self.notice = if k.is_empty() {
+            String::new()
+        } else {
+            self.t(k).into()
+        };
+        self.notice_at = Instant::now();
+    }
+    pub fn can_write(&self) -> bool {
+        (!self.real || self.unlocked) && self.monitor_mode.is_none()
+    }
+    pub fn stop_batch(&self) {
+        self.worker
+            .stop
+            .store(true, std::sync::atomic::Ordering::Release);
+    }
+    pub fn send(&mut self, job: Job) -> Check<()> {
+        if self.monitor_mode.is_some() && !matches!(job, Job::Scan(_)) {
+            return Err("busyError");
+        }
+        if matches!(job, Job::Apply(_) | Job::Adjust(..) | Job::Sync(..)) && !self.can_write() {
+            return Err("realNotice");
+        }
+        if self.jobs > 20 {
+            return Err("busyError");
+        }
+        if matches!(job, Job::Inspect(..)) {
+            if self.jobs > 0 {
+                return Err("busyError");
+            }
+            self.worker
+                .stop
+                .store(false, std::sync::atomic::Ordering::Release);
+            if matches!(job, Job::Inspect(_, _, true)) {
+                self.progress = Some(0);
+            }
+        }
+        self.busy |= matches!(job, Job::Scan(_) | Job::Inspect(..) | Job::Test(..));
+        self.worker.send.send(job).map_err(|_| "platformError")?;
+        self.jobs += 1;
+        Ok(())
+    }
+    pub fn change(&mut self, ops: Vec<Update>, ask: bool) -> Check<()> {
+        if !self.can_write() {
+            return Err("realNotice");
+        }
+        if ops.is_empty()
+            || ops
+                .iter()
+                .any(|o| !self.panels.iter().any(|m| m.id == o.id && !m.blocked))
+        {
+            return Err("monitorMissing");
+        }
+        if ask
+            && ops.iter().any(|o| o.input.is_some())
+            && !confirm(self.hwnd, self.t("confirm"), self.t("warn"))
+        {
+            return Err("declined");
+        }
+        self.send(Job::Apply(ops))
+    }
+    pub fn activate(&mut self, id: &str) -> Check<()> {
+        let p = self
+            .cfg
+            .profiles
+            .iter()
+            .find(|p| p.id == id)
+            .ok_or("cliProfile")?;
+        self.change(commands::profile_plan(p), self.cfg.confirm)
+    }
+    pub fn targets(&self) -> Vec<commands::Target> {
+        self.panels
+            .iter()
+            .enumerate()
+            .map(|(i, d)| commands::Target {
+                names: vec![self.name(i), d.model.clone(), d.number.clone()],
+                key: d.id.clone(),
+                levels: engine::levels(d),
+                ports: self
+                    .ports(i)
+                    .into_iter()
+                    .map(|n| (n, self.port(i, n)))
+                    .collect(),
+            })
+            .collect()
+    }
+    pub fn cli(&mut self, args: &[String]) -> Check<()> {
+        match args {
+            [flag, id] if flag == "--profile-id" => self.activate(id),
+            [flag, name] if flag == "--profile" => {
+                let p = self
+                    .cfg
+                    .profiles
+                    .iter()
+                    .filter(|p| self.profile_name(p).to_lowercase() == name.trim().to_lowercase())
+                    .collect::<Vec<_>>();
+                if p.len() != 1 {
+                    return Err("cliProfile");
+                }
+                self.activate(&p[0].id.clone())
+            }
+            [flag] if flag == "--tray" => self.action(Act::Hide),
+            [flag] if flag == "--diagnose" => {
+                self.page = Page::Diagnostics;
+                self.reset();
+                self.send(Job::Inspect(self.current().id.clone(), None, true))
+            }
+            [] => Ok(()),
+            _ => self.change(
+                commands::plan(args, &self.targets(), self.selected)?,
+                self.cfg.confirm,
+            ),
+        }
+    }
+    pub fn receive(&mut self) {
+        while let Ok(reply) = self.worker.receive.try_recv() {
+            match reply {
+                Reply::Panels(list) => {
+                    if let Some((new, cfg)) = self.monitor_mode.take()
+                        && list
+                            .first()
+                            .is_some_and(|p| p.id.starts_with("panel-") == new)
+                    {
+                        self.real = new;
+                        self.cfg = cfg;
+                        self.problems.clear();
+                        self.locked_save = false;
+                        self.last_minute.clear();
+                        self.unlocked = false;
+                        self.single = false;
+                        self.fading.clear();
+                        self.active_rules.clear();
+                        self.page = Page::Home;
+                        self.info = Default::default();
+                        self.reset();
+                    }
+                    let id = self.current().id.clone();
+                    let prev = self.current().input;
+                    self.panels = list;
+                    self.selected = self.panels.iter().position(|m| m.id == id).unwrap_or(0);
+                    if self.current().id != id || self.current().input != prev {
+                        self.pending = self.current().input.and_then(|n| n.try_into().ok());
+                    }
+                    self.merge_ports();
+                }
+                Reply::Progress(data, total) => {
+                    self.info = data;
+                    self.progress = Some(total);
+                }
+                Reply::Report(mut data) => {
+                    if self.info.id == data.id && data.codes.is_empty() {
+                        self.info.values.append(&mut data.values);
+                    } else {
+                        self.info = data;
+                    }
+                }
+                Reply::Feedback(id, error) => {
+                    let mut expanded = false;
+                    self.problems.retain(|(device, _, open)| {
+                        if device == &id {
+                            expanded = *open;
+                            false
+                        } else {
+                            true
+                        }
+                    });
+                    if let Some(failure) = error {
+                        self.problems.insert(0, (id, failure, expanded));
+                    }
+                }
+                Reply::Adjusted(ok) => {
+                    if let Some((i, ids)) = self.osd.pop_front()
+                        && ok
+                        && self.cfg.osd
+                        && !self.store.sandbox
+                    {
+                        for id in ids {
+                            if let Some(j) = self.panels.iter().position(|m| m.id == id) {
+                                self.overlay_at(j, i);
+                                if !self.real {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                Reply::Notice(k) => {
+                    self.progress = None;
+                    self.jobs = self.jobs.saturating_sub(1);
+                    self.busy = self.jobs != 0;
+                    self.notify(
+                        k,
+                        !matches!(k, "" | "sent" | "ready" | "retry" | "batchStopped"),
+                    );
+                }
+            }
+        }
+    }
+    pub fn overlay(&self, i: usize) {
+        self.overlay_at(self.selected, i);
+    }
+    fn overlay_at(&self, j: usize, i: usize) {
+        let d = &self.panels[j];
+        if let Some(value) = engine::levels(d)[i] {
+            let (x, y, width, height) = if self.real {
+                (d.x, d.y, d.width, d.height)
+            } else {
+                (0, 0, unsafe { GetSystemMetrics(SM_CXSCREEN) }, unsafe {
+                    GetSystemMetrics(SM_CYSCREEN)
+                })
+            };
+            osd::display(osd::Overlay {
+                x,
+                y,
+                width,
+                height,
+                title: self.name(j),
+                label: self.t(LEVELS[i]).into(),
+                value,
+                dark: match self.cfg.osd_theme {
+                    1 => false,
+                    2 => true,
+                    _ => self.dark(),
+                },
+                position: self.cfg.position,
+                duration: self.cfg.duration,
+            });
+        }
+    }
+    pub fn expire(&mut self) -> bool {
+        if !self.notice.is_empty()
+            && self.notice_at.elapsed() > Duration::from_secs(if self.error { 9 } else { 4 })
+        {
+            self.notice.clear();
+            return true;
+        }
+        false
+    }
+}
+pub struct Fade {
+    pub begin: Instant,
+    pub seconds: u64,
+    pub initial: Vec<Update>,
+    pub final_values: [Option<u8>; 3],
+}

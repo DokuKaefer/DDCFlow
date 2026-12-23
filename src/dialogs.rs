@@ -1,0 +1,510 @@
+use super::*;
+use view::{Style::*, *};
+impl Scene {
+    pub fn dialog(&mut self, a: &App, d: Dialog) {
+        use Dialog::*;
+        let t = |k: &str| a.t(k);
+        let cfg = &a.cfg;
+        let (title, existing) = match d {
+            Templates => ("templates", false),
+            Profile(i) => {
+                if i < cfg.profiles.len() {
+                    ("editProfile", true)
+                } else {
+                    ("addProfile", false)
+                }
+            }
+            Group(i) => {
+                if i < cfg.groups.len() {
+                    ("editGroup", true)
+                } else {
+                    ("newGroup", false)
+                }
+            }
+            Schedule(i) => {
+                if i < cfg.plans.len() {
+                    ("editPlan", true)
+                } else {
+                    ("newPlan", false)
+                }
+            }
+            Rule(i) => ("programRules", i < cfg.rules.len()),
+            Sync => ("syncRule", false),
+            Location => ("location", false),
+            Vacation => ("vacation", false),
+            Session => ("sessionRules", false),
+            Restore => ("backupPreview", false),
+            Import => ("importTitle", false),
+            Api => ("apiTool", false),
+        };
+        let w = (self.w - 32).min(if matches!(d, Group(_) | Sync | Restore | Import | Api) {
+            840
+        } else if matches!(d, Profile(_)) {
+            490
+        } else {
+            620
+        });
+        let x = self.x + (self.w - w) / 2;
+        let top = if d == Sync || self.h < 720 {
+            18
+        } else if matches!(d, Group(_)) {
+            ((self.h - 549) / 2).max(16)
+        } else {
+            68
+        };
+        let pos = self.shapes.len();
+        let left = x + 25;
+        let r = x + w - 25;
+        let fw = w - 50;
+        let mut y = top + 66;
+        self.words(
+            (left, top + 17, fw - 42, 37),
+            t(title),
+            19,
+            650,
+            self.colors.ink,
+        );
+        self.button((r - 35, top + 16, 35, 35), "", "x", Icon, Act::Cancel)
+            .name = t("cancel").into();
+        let pair = |v: &mut Self, y: i32, l: &str, i: usize| {
+            v.text((left, y, 178, 38), t(l));
+            v.entry((left + 181, y, fw - 181, 38), a, i, t(l));
+        };
+        let pick = |v: &mut Self, y: i32, k: &'static str, text: String| {
+            v.text((left, y, 178, 37), t(k));
+            v.button(
+                (left + 181, y, fw - 181, 37),
+                text,
+                "",
+                Drop,
+                Act::Choice(k),
+            );
+        };
+        match d {
+            Templates => {
+                self.hint((left, y, fw, 46), t("example"));
+                y += 56;
+                for (n, name) in a.templates() {
+                    self.line(left, y, fw);
+                    self.sub((left, y + 6, fw, 27), name);
+                    let labels = a
+                        .order()
+                        .iter()
+                        .filter(|&&i| !a.panels[i].blocked)
+                        .map(|&i| format!("{} · {}", a.name(i), a.port(i, n)))
+                        .collect::<Vec<_>>()
+                        .join("   /   ");
+                    self.hint((left, y + 35, fw, 40), labels);
+                    y += 78;
+                }
+            }
+            Profile(_) | Group(_) => {
+                let group = matches!(d, Group(_));
+                let label = t(if group { "groupName" } else { "profileName" });
+                self.text((left, y, fw, 23), label);
+                self.entry((left, y + 27, fw, 39), a, 0, label);
+                y += 83;
+                if group {
+                    let selected = (1..=a.panels.len()).filter(|&i| a.field(i) == "1").count();
+                    self.hint((left, y, fw - 143, 24), t("pickMembers"));
+                    self.words(
+                        (r - 125, y, 125, 24),
+                        t("membersCount").replace("{count}", &selected.to_string()),
+                        12,
+                        600,
+                        self.colors.key,
+                    );
+                } else {
+                    self.sub((left, y, fw, 24), t("assign"));
+                }
+                y += 31;
+                if group {
+                    self.diagram(a, (left, y, fw, 273), false);
+                    y += 294;
+                } else {
+                    for i in a.order() {
+                        self.text((left, y, 164, 37), a.name(i));
+                        let n = a.field(i + 1).parse::<u8>().unwrap_or_default();
+                        self.button(
+                            (left + 176, y, fw - 176, 37),
+                            if n == 0 {
+                                t("keep").into()
+                            } else {
+                                a.port(i, n)
+                            },
+                            "",
+                            Drop,
+                            Act::Key(i + 1),
+                        );
+                        y += 48;
+                    }
+                    self.text((left, y + 5, fw, 24), t("key"));
+                    self.glyph((left, y + 33, 20, 38), "keyboard", self.colors.ink);
+                    self.entry((left + 28, y + 33, fw - 28, 38), a, 100, t("key"));
+                    self.button(
+                        (left, y + 74, 178, 28),
+                        t("reset"),
+                        "x",
+                        Flat,
+                        Act::ClearShortcut,
+                    );
+                    self.hint((left, y + 102, fw, 33), t("hotkeyHelp"));
+                    y += 139;
+                    self.button(
+                        (left, y, fw, 35),
+                        t("trayFavorite"),
+                        "",
+                        CheckBox(a.field(101) == "1"),
+                        Act::Key(101),
+                    );
+
+                    y += 45;
+                }
+            }
+            Schedule(_) => {
+                pair(self, y, "planName", 0);
+                y += 46;
+                pick(
+                    self,
+                    y,
+                    "trigger",
+                    t(match a.field(10) {
+                        "-1" => "sunrise",
+                        "1" => "sunset",
+                        _ => "clockTime",
+                    })
+                    .into(),
+                );
+                y += 46;
+                if a.field(10) == "0" {
+                    pair(self, y, "clockTime", 1)
+                } else {
+                    pair(self, y, "trigger", 11)
+                }
+                y += 46;
+                pair(self, y, "planDate", 2);
+                y += 46;
+                for (i, key) in ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+                    .iter()
+                    .enumerate()
+                {
+                    self.button(
+                        (left + i as i32 * fw / 7, y, fw / 7 - 5, 34),
+                        t(key),
+                        "",
+                        Tab(a.field(20 + i) == "1"),
+                        Act::Key(20 + i),
+                    );
+                }
+                y += 45;
+                pick(self, y, "planProfile", a.profile_label(a.field(3)));
+                y += 45;
+                if a.field(3).is_empty() {
+                    pick(self, y, "wheelTarget", a.target_name(a.field(4)));
+                    y += 48;
+                    for (i, key) in LEVELS.iter().enumerate() {
+                        let width = fw / 3;
+                        self.hint((left + width * i as i32, y, width, 24), t(key));
+                        self.entry(
+                            (left + width * i as i32, y + 24, width - 9, 38),
+                            a,
+                            5 + i,
+                            t(key),
+                        );
+                    }
+                    y += 72;
+                    pair(self, y, "fadeDuration", 12);
+                    y += 47;
+                }
+                for (i, k) in [(8, "askFirst"), (9, "on")] {
+                    self.button(
+                        (left, y, 55, 35),
+                        t(k),
+                        "",
+                        Toggle(a.field(i) == "1"),
+                        Act::Key(i),
+                    );
+                    self.text((left + 64, y, fw - 65, 35), t(k));
+                    y += 40;
+                }
+            }
+            Rule(_) | Session => {
+                if d != Session {
+                    self.text((left, y, fw, 25), t("processName"));
+                    self.entry((left, y + 29, fw - 154, 37), a, 0, t("program"));
+                    self.button(
+                        (r - 143, y + 29, 143, 37),
+                        t("running"),
+                        "",
+                        Drop,
+                        Act::PickProgram,
+                    );
+                    y += 75;
+                    self.button(
+                        (left, y, 55, 35),
+                        t("onMax"),
+                        "",
+                        Toggle(a.field(3) == "1"),
+                        Act::Key(3),
+                    );
+                    self.text((left + 64, y, fw - 65, 35), t("onMax"));
+                    y += 43;
+                }
+                for (i, k) in if d == Session {
+                    [(1, "loginRule"), (2, "shutdownRule")]
+                } else {
+                    [(1, "enterRule"), (2, "exitRule")]
+                } {
+                    pick(self, y, k, a.profile_label(a.field(i)));
+                    y += 47;
+                }
+                if d != Session {
+                    self.button(
+                        (left, y, 55, 35),
+                        t("on"),
+                        "",
+                        Toggle(a.field(4) == "1"),
+                        Act::Key(4),
+                    );
+                    self.text((left + 64, y, fw - 65, 35), t("on"));
+                    y += 40;
+                    self.hint((left, y, fw, 50), t("ruleWarning"));
+                    y += 55;
+                }
+            }
+            Sync => {
+                self.sub((left, y, fw - 67, 36), t("syncEnabled"));
+                self.button(
+                    (r - 53, y, 53, 35),
+                    t("syncEnabled"),
+                    "",
+                    Toggle(a.field(2) == "1"),
+                    Act::Key(2),
+                );
+                y += 41;
+                self.hint((left, y, fw, 44), t("syncHint"));
+                y += 51;
+                let col = (fw - 24) / 3;
+                for (i, (k, value)) in [
+                    (
+                        "syncSource",
+                        if let Some(value) = a
+                            .panels
+                            .iter()
+                            .find(|m| m.id == a.field(0))
+                            .and_then(|m| m.brightness)
+                        {
+                            format!("{} · {value} %", a.target_name(a.field(0)))
+                        } else {
+                            a.target_name(a.field(0))
+                        },
+                    ),
+                    (
+                        "syncGroup",
+                        if a.field(1).is_empty() {
+                            t("noGroups").into()
+                        } else {
+                            a.target_name(a.field(1))
+                        },
+                    ),
+                    (
+                        "syncInterval",
+                        t("syncEvery").replace("{seconds}", a.field(3)),
+                    ),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let lx = left + i as i32 * (col + 12);
+                    self.text((lx, y, col, 26), t(k));
+                    self.button((lx, y + 28, col, 37), value, "", Drop, Act::Choice(k));
+                }
+                y += 77;
+                self.hint((left, y, fw - 159, 46), t("syncGroupHint"));
+                self.button(
+                    (r - 141, y + 3, 141, 34),
+                    t("newGroup"),
+                    "plus",
+                    Plain,
+                    Act::NewSyncGroup,
+                );
+                y += 50;
+                self.diagram(a, (left, y, fw, 266), true);
+                y += 274;
+                let names: Vec<_> = a
+                    .panels
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, m)| {
+                        m.id != a.field(0)
+                            && !a.field(1).is_empty()
+                            && a.members(a.field(1)).contains(&m.id)
+                    })
+                    .map(|(i, _)| a.name(i))
+                    .collect();
+                self.text(
+                    (left, y, fw, 29),
+                    format!(
+                        "{} · {}    →    {} · {}",
+                        t("syncSource"),
+                        a.target_name(a.field(0)),
+                        t("syncTarget"),
+                        names.join(", ")
+                    ),
+                );
+                y += 30;
+                self.hint((left, y, fw, 45), t("syncPreview"));
+                y += 55;
+            }
+            Location | Vacation => {
+                let keys = if d == Location {
+                    ["latitude", "longitude", "locationHint"]
+                } else {
+                    ["startDate", "endDate", "vacationHint"]
+                };
+                pair(self, y, keys[0], 0);
+                y += 51;
+                pair(self, y, keys[1], 1);
+                y += 51;
+                self.hint((left, y, fw, 53), t(keys[2]));
+                y += 60;
+            }
+            Restore | Import => {
+                y = self.preview_rows(a, (left, y, fw, 0));
+            }
+            Api => {
+                self.hint((left, y, fw, 55), t("apiToolHint"));
+                y += 64;
+            }
+        }
+        y += 12;
+        if existing {
+            self.button(
+                (left, y, 118, 36),
+                t("delete"),
+                "trash-2",
+                Muted,
+                Act::Remove,
+            );
+        }
+        self.button(
+            (r - 217, y, 103, 36),
+            t(if d == Api { "close" } else { "cancel" }),
+            "",
+            Plain,
+            Act::Cancel,
+        );
+        if d != Api {
+            let (width, label) = if d == Templates {
+                (197, t("accept").into())
+            } else if d == Restore {
+                (221, t("backupRestore").to_owned())
+            } else if d == Import {
+                let count = (0..15).filter(|i| a.field(2000 + *i) == "1").count();
+                (
+                    180,
+                    t("importCommit").replace("{count}", &count.to_string()),
+                )
+            } else if a.sync_fields.is_some() {
+                (195, t("useGroup").into())
+            } else {
+                (105, t("save").into())
+            };
+            self.nodes.last_mut().unwrap().rect.0 = r - width - 112;
+            self.button(
+                (r - width, y, width, 36),
+                label,
+                "check",
+                Primary,
+                Act::Save,
+            );
+        }
+        self.bottom = y + 59;
+        for n in &mut self.nodes {
+            n.surface = self.colors.panel;
+        }
+        self.shapes.insert(
+            pos,
+            Shape::Panel(
+                (x, top, w, self.bottom - top),
+                self.colors.panel,
+                self.colors.edge,
+                14,
+            ),
+        );
+    }
+}
+
+impl Scene {
+    fn diagram(&mut self, a: &App, b: Rect, sync: bool) {
+        let (x, y, w, h) = b;
+        self.shapes.push(Shape::Grid(b));
+        self.hint((x + 15, y + 9, w - 160, 30), a.t("layout"));
+        self.button(
+            (x + w - 141, y + 9, 126, 30),
+            a.t("identify"),
+            "scan",
+            Plain,
+            Act::Identify,
+        );
+        let screens: Vec<_> = a
+            .panels
+            .iter()
+            .map(|m| Bounds {
+                x: m.x,
+                y: m.y,
+                width: m.width,
+                height: m.height,
+            })
+            .collect();
+        let followers = if sync && !a.field(1).is_empty() {
+            a.members(a.field(1))
+        } else {
+            vec![]
+        };
+        for (i, b) in monitor_core::fit(&screens, w - 36, h - 58)
+            .into_iter()
+            .enumerate()
+        {
+            let m = &a.panels[i];
+            let checked = if sync {
+                a.field(0) == m.id
+            } else {
+                a.field(i + 1) == "1"
+            };
+            let dest = !checked && followers.contains(&m.id);
+            let label = if a.identifying {
+                m.number.clone()
+            } else if sync {
+                format!(
+                    "{}\n{}\n{}",
+                    m.number,
+                    a.t(if checked {
+                        "syncSource"
+                    } else if dest {
+                        "syncTarget"
+                    } else {
+                        "unlinked"
+                    }),
+                    a.name(i)
+                )
+            } else {
+                format!("{}\n{}\n{}", m.number, a.name(i), a.active(i))
+            };
+            let gap = if checked { 0 } else { 3 };
+            let n = self.button(
+                (
+                    x + 18 + b.x + gap,
+                    y + 46 + b.y + gap,
+                    b.width - 2 * gap,
+                    b.height - 2 * gap,
+                ),
+                label,
+                "",
+                if dest { Follower } else { Tile(i, checked) },
+                Act::Key(if sync { 400 + i } else { i + 1 }),
+            );
+            n.enabled = !sync || (!m.blocked && m.brightness.is_some());
+        }
+    }
+}

@@ -1,0 +1,777 @@
+use super::*;
+pub type Rect = (i32, i32, i32, i32);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Home,
+    Profiles,
+    Inputs,
+    Controls,
+    Auto,
+    Diagnostics,
+    Settings,
+    News,
+}
+pub const PAGES: [(Page, &str, &str); 8] = [
+    (Page::Home, "overview", "monitor"),
+    (Page::Profiles, "profiles", "layers"),
+    (Page::Inputs, "sources", "cable"),
+    (Page::Controls, "controls", "mouse"),
+    (Page::Auto, "schedules", "calendar-clock"),
+    (Page::Diagnostics, "diagnostics", "activity"),
+    (Page::Settings, "settings", "settings"),
+    (Page::News, "whatsNew", "history"),
+];
+pub const LEVELS: [&str; 3] = ["brightness", "contrast", "volume"];
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dialog {
+    Templates,
+    Profile(usize),
+    Group(usize),
+    Schedule(usize),
+    Rule(usize),
+    Sync,
+    Location,
+    Vacation,
+    Session,
+    Import,
+    Restore,
+    Api,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Act {
+    Nav(Page),
+    Tab(usize),
+    Select(usize),
+    Refresh,
+    Identify,
+    Choose,
+    Switch,
+    Run(usize),
+    Edit(Dialog),
+    Favorite(usize),
+    Cancel,
+    Save,
+    Remove,
+    Field(usize),
+    Toggle(&'static str),
+    Set(&'static str, usize),
+    Choice(&'static str),
+    Slider(usize),
+    Name,
+    AddPort,
+    RemovePort(u8),
+    StopBatch,
+    HistoryEntry(usize),
+    Mapping(usize),
+    Reload,
+    NewSyncGroup,
+    ManageGroups,
+    Problem(usize, bool),
+    CopyApi,
+    LaunchApi,
+    PickProgram,
+    Reveal,
+    Hide,
+    Open,
+    Quit,
+    Inspect(Option<u8>, bool),
+    Manual,
+    Copy,
+    More,
+    Mode,
+    Unlock,
+    Test,
+    ViewOne,
+    Export,
+    Import,
+    Xml,
+    Folder,
+    Osd,
+    Enable(usize),
+    Skip(usize),
+    Key(usize),
+    CommitInputs,
+    Shortcut(usize),
+    ClearShortcut,
+    TryApi(usize),
+    Binding(usize, usize, usize),
+    Symbol(usize, usize),
+    Position(usize),
+    OsdSetting(bool),
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Style {
+    Plain,
+    Primary,
+    Flat,
+    Muted,
+    Nav(bool),
+    Tab(bool),
+    Tile(usize, bool),
+    Follower,
+    ErrorCard,
+    Toggle(bool),
+    CheckBox(bool),
+    Section(bool),
+    Device(bool),
+    Position(bool),
+    Slider(u8),
+    Edit,
+    Drop,
+    Icon,
+    Star(bool),
+    Brand,
+    ScheduleBar,
+    Link,
+    Static,
+    History,
+}
+#[derive(Clone)]
+pub struct Node {
+    pub rect: Rect,
+    pub value: String,
+    pub name: String,
+    pub icon: &'static str,
+    pub style: Style,
+    pub action: Act,
+    pub enabled: bool,
+    pub surface: u32,
+}
+pub enum Shape {
+    Panel(Rect, u32, u32, i32),
+    Text(Rect, String, i32, i32, u32, u32),
+    Glyph(Rect, &'static str, i32, u32),
+    Grid(Rect),
+    Mark(Rect),
+    Dot(i32, i32, u32),
+}
+#[derive(Clone, Copy)]
+pub struct Colors {
+    pub bg: u32,
+    pub panel: u32,
+    pub side: u32,
+    pub ink: u32,
+    pub muted: u32,
+    pub edge: u32,
+    pub key: u32,
+    pub on: u32,
+    pub soft: u32,
+    pub warn: u32,
+    pub dark: bool,
+}
+impl Colors {
+    pub fn new(dark: bool) -> Self {
+        if dark {
+            Self {
+                bg: 0x15181d,
+                panel: 0x20242b,
+                side: 0x1a1e24,
+                ink: 0xf1f5fb,
+                muted: 0xabb7c8,
+                edge: 0x373d47,
+                key: 0x66d7c6,
+                on: 0x07302d,
+                soft: 0x173d3c,
+                warn: 0xffbf83,
+                dark,
+            }
+        } else {
+            Self {
+                bg: 0xf6f8fa,
+                panel: 0xffffff,
+                side: 0xeef1f5,
+                ink: 0x192533,
+                muted: 0x526174,
+                edge: 0xdce2e9,
+                key: 0x026d68,
+                on: 0xffffff,
+                soft: 0xd6eee9,
+                warn: 0x86471f,
+                dark,
+            }
+        }
+    }
+}
+pub struct Scene {
+    pub under: Option<Box<Scene>>,
+    pub colors: Colors,
+    pub shapes: Vec<Shape>,
+    pub nodes: Vec<Node>,
+
+    pub x: i32,
+    pub w: i32,
+    pub h: i32,
+    pub bottom: i32,
+}
+impl Default for Scene {
+    fn default() -> Self {
+        Self {
+            colors: Colors::new(true),
+            under: None,
+            shapes: vec![],
+            nodes: vec![],
+
+            x: 0,
+            w: 0,
+            h: 0,
+            bottom: 0,
+        }
+    }
+}
+impl Scene {
+    pub fn panel(&mut self, r: Rect) {
+        let c = self.colors;
+        self.shapes.push(Shape::Panel(r, c.panel, c.edge, 14));
+    }
+    pub fn line(&mut self, x: i32, y: i32, w: i32) {
+        let c = self.colors.edge;
+        self.shapes.push(Shape::Panel((x, y, w, 1), c, c, 0));
+    }
+    pub fn words(&mut self, b: Rect, val: impl Into<String>, size: i32, weight: i32, col: u32) {
+        self.shapes
+            .push(Shape::Text(b, val.into(), size, weight, col, DT_LEFT));
+    }
+    pub fn text(&mut self, b: Rect, val: impl Into<String>) {
+        self.words(b, val, 14, 400, self.colors.ink);
+    }
+    pub fn hint(&mut self, b: Rect, val: impl Into<String>) {
+        self.words(b, val, 13, 400, self.colors.muted);
+    }
+    pub fn sub(&mut self, b: Rect, val: impl Into<String>) {
+        self.words(b, val, 15, 600, self.colors.ink);
+    }
+    pub fn glyph(&mut self, b: Rect, icon: &'static str, col: u32) {
+        self.shapes.push(Shape::Glyph(b, icon, 16, col));
+    }
+    pub fn button(
+        &mut self,
+        r: Rect,
+        label: impl Into<String>,
+        icon: &'static str,
+        style: Style,
+        action: Act,
+    ) -> &mut Node {
+        let value = label.into();
+        let (cx, cy) = (r.0 + r.2 / 2, r.1 + r.3 / 2);
+        let surface = self
+            .shapes
+            .iter()
+            .rev()
+            .find_map(|s| match *s {
+                Shape::Panel((x, y, w, h), color, _, _)
+                    if cx >= x && cx < x + w && cy >= y && cy < y + h =>
+                {
+                    Some(color)
+                }
+                Shape::Grid((x, y, w, h)) if cx >= x && cx < x + w && cy >= y && cy < y + h => {
+                    Some(self.colors.side)
+                }
+                _ => None,
+            })
+            .unwrap_or(self.colors.bg);
+        self.nodes.push(Node {
+            surface,
+            rect: r,
+            name: value.clone(),
+            value,
+            icon,
+            style,
+            action,
+            enabled: true,
+        });
+        self.nodes.last_mut().unwrap()
+    }
+    pub fn entry(&mut self, r: Rect, a: &App, i: usize, label: &str) {
+        let (x, y, w, h) = r;
+        let c = self.colors;
+        self.shapes.push(Shape::Panel(r, c.panel, c.edge, 8));
+        let n = self.button(
+            (x + 10, y + 7, w - 20, h - 14),
+            a.field(i),
+            "",
+            Style::Edit,
+            Act::Field(i),
+        );
+        n.name = label.into();
+    }
+    pub fn tabs(&mut self, a: &App, keys: &[&str], y: i32) {
+        self.line(self.x, y + 36, self.w);
+        let mut x = self.x;
+        for (i, key) in keys.iter().enumerate() {
+            let name = a.t(key);
+            let width = (32 + name.chars().count() as i32 * 7).min(self.w / keys.len() as i32 - 6);
+            self.button(
+                (x, y, width, 36),
+                name,
+                match *key {
+                    "wheel" => "mouse",
+                    "groups" => "layers",
+                    "symbols" => "panel-bottom",
+                    "osd" => "panel-top",
+                    "myPlans" => "calendar-days",
+                    "autoRules" => "sliders-horizontal",
+                    _ => "rotate-ccw-clock",
+                },
+                Style::Section(a.tab == i),
+                Act::Tab(i),
+            );
+            x += width + 6;
+        }
+    }
+    pub fn devices(&mut self, a: &App, y: i32) {
+        let c = self.colors;
+        self.shapes
+            .push(Shape::Panel((self.x, y, self.w, 38), c.side, c.side, 10));
+        let w = (self.w - 6) / a.panels.len().max(1) as i32;
+        for (pos, i) in a.order().into_iter().enumerate() {
+            self.button(
+                (self.x + 3 + w * pos as i32, y + 4, w - 2, 30),
+                format!("{}   {}", a.panels[i].number, a.name(i)),
+                "",
+                Style::Device(i == a.selected),
+                Act::Select(i),
+            );
+        }
+    }
+    pub fn compose(a: &App, width: i32, height: i32) -> Self {
+        let c = Colors::new(a.dark());
+        let side = if width < 880 { 164 } else { 198 };
+        let margin = if width < 940 { 18 } else { 32 };
+        let w = (width - side - 2 * margin).min(1096);
+        let x = side + (width - side - w) / 2;
+        let mut v = Self {
+            colors: c,
+
+            x,
+            w,
+            h: height,
+            ..Default::default()
+        };
+        let t = |k: &str| a.t(k);
+        v.shapes
+            .push(Shape::Panel((0, 0, side, height), c.side, c.side, 0));
+        v.shapes
+            .push(Shape::Panel((side - 1, 0, 1, height), c.edge, c.edge, 0));
+        v.shapes.push(Shape::Mark((22, 23, 34, 34)));
+        v.words((67, 23, 120, 34), t("brand"), 20, 700, c.ink);
+        for (i, &(page, key, icon)) in PAGES[..7].iter().enumerate() {
+            v.button(
+                (14, 89 + 49 * i as i32, side - 29, 43),
+                t(key),
+                icon,
+                Style::Nav(page == a.page),
+                Act::Nav(page),
+            );
+        }
+        v.line(14, height - 125, side - 29);
+        v.shapes.push(Shape::Dot(
+            27,
+            height - 99,
+            if a.real { c.key } else { 0x20bb90 },
+        ));
+        v.hint(
+            (37, height - 114, side - 48, 29),
+            t("connected").replace("{count}", &a.panels.len().to_string()),
+        );
+        if a.real {
+            v.button(
+                (14, height - 86, side - 29, 28),
+                t(if a.unlocked { "activeMode" } else { "readonly" }),
+                "",
+                Style::Flat,
+                Act::Nav(Page::Settings),
+            );
+        }
+        v.button(
+            (14, height - 54, side - 29, 48),
+            format!(
+                "{}\n{} · {}",
+                t("changelog"),
+                env!("CARGO_PKG_VERSION"),
+                if a.real { t("real") } else { t("demo") }
+            ),
+            PAGES[7].2,
+            Style::History,
+            Act::Nav(Page::News),
+        );
+        let mut offset = v.shapes.len();
+        let mut fixed = v.nodes.len();
+        {
+            let title = PAGES.iter().find(|p| p.0 == a.page).unwrap().1;
+            v.words((x, 25, w, 38), t(title), 27, 650, c.ink);
+            match a.page {
+                Page::Home => v.home(a),
+                Page::Profiles => v.profiles(a),
+                Page::Inputs => v.inputs(a),
+                Page::Controls => v.controls(a),
+                Page::Auto => v.automation(a),
+                Page::Diagnostics => v.diagnostics(a),
+                Page::Settings => v.settings(a),
+                Page::News => v.news(a),
+            }
+        }
+        if let Some(d) = a.dialog {
+            v = Self {
+                under: Some(Box::new(v)),
+                colors: c,
+                x: 0,
+                w: width,
+                h: height,
+                ..Default::default()
+            };
+            offset = 0;
+            fixed = 0;
+            if let Some(client) = &a.tester {
+                v.under = None;
+                v.test_page(a, client);
+            } else {
+                v.dialog(a, d);
+            }
+        }
+        let distance = a.scroll.min((v.bottom - height + 38).max(0));
+        for shape in &mut v.shapes[offset..] {
+            match shape {
+                Shape::Panel(r, ..)
+                | Shape::Text(r, ..)
+                | Shape::Glyph(r, ..)
+                | Shape::Grid(r)
+                | Shape::Mark(r) => r.1 -= distance,
+                Shape::Dot(_, y, _) => *y -= distance,
+            }
+        }
+        for n in &mut v.nodes[fixed..] {
+            n.rect.1 -= distance;
+        }
+        let extent = v.bottom + 38;
+        if extent > height {
+            let h = (height * height / extent).max(20);
+            v.shapes.push(Shape::Panel(
+                (width - 6, (height - h) * distance / (extent - height), 4, h),
+                c.muted,
+                c.muted,
+                2,
+            ));
+        }
+        if !a.notice.is_empty() || a.busy {
+            let text = if a.busy { t("reading") } else { &a.notice };
+            let x = if a.dialog.is_some() { 20 } else { x };
+            let w = if a.dialog.is_some() { width - 40 } else { w };
+            v.shapes
+                .push(Shape::Panel((x, height - 33, w, 32), c.side, c.edge, 7));
+            v.words(
+                (x + 10, height - 33, w - 20, 32),
+                text,
+                13,
+                500,
+                if a.error { c.warn } else { c.key },
+            );
+        }
+        if a.dialog.is_none() && a.page == Page::Home {
+            let mut top = 79;
+            for (i, (id, issue, show)) in a.problems.iter().enumerate() {
+                let Some(j) = a.panels.iter().position(|m| m.id == *id) else {
+                    continue;
+                };
+                let (code, attempts, extra, read) = match issue {
+                    ddc::DdcFailure::Write { code, windows } => (
+                        *code,
+                        String::new(),
+                        format!("{}   {windows}", t("ddcWindows")),
+                        false,
+                    ),
+                    ddc::DdcFailure::Read {
+                        code,
+                        attempts,
+                        reason,
+                    } => {
+                        let reason = match reason {
+                            ddc::ReadFailure::System { windows } => {
+                                format!("{}   {windows}", t("ddcWindows"))
+                            }
+                            ddc::ReadFailure::Invalid { current, max } => {
+                                format!("{}   {current} / {max}", t("ddcInvalid"))
+                            }
+                        };
+                        (
+                            *code,
+                            format!("{}   {attempts}", t("ddcAttempts")),
+                            reason,
+                            true,
+                        )
+                    }
+                };
+                let k = match (code, read) {
+                    (16, true) => "readBrightness",
+                    (18, true) => "readContrast",
+                    (98, true) => "readVolume",
+                    (16, false) => "writeBrightness",
+                    (18, false) => "writeContrast",
+                    (98, false) => "writeVolume",
+                    (96, false) => "writeInput",
+                    _ => "readError",
+                };
+                let mut lines = vec![
+                    t("ddcMonitor").replace("{name}", &a.name(j)),
+                    t(k).to_string(),
+                    t("ddcDetails").to_string(),
+                ];
+                if *show {
+                    lines.push(format!("{}   0x{code:02X}", t("ddcCode")));
+                    if !attempts.is_empty() {
+                        lines.push(attempts);
+                    }
+                    lines.push(extra);
+                }
+                let h = 107 + 22 * (lines.len() - 3) as i32;
+                if top + h > height - 34 {
+                    break;
+                }
+                v.button(
+                    (width - 398, top, 379, h),
+                    lines.join("\n"),
+                    "triangle-alert",
+                    Style::ErrorCard,
+                    Act::Problem(i, false),
+                );
+                let close = v.button(
+                    (width - 57, top + 6, 30, 30),
+                    "",
+                    "x",
+                    Style::Icon,
+                    Act::Problem(i, true),
+                );
+                close.name = t("close").into();
+                close.surface = c.panel;
+                top += h + 9;
+            }
+        }
+        v
+    }
+    fn home(&mut self, a: &App) {
+        let (x, w, h, c) = (self.x, self.w, self.h, self.colors);
+        let r = x + w;
+        let t = |k: &str| a.t(k);
+        self.button(
+            (r - 125, 26, 125, 36),
+            t("refresh"),
+            "refresh-cw",
+            Style::Plain,
+            Act::Refresh,
+        );
+        self.sub((x, 80, 240, 30), t("quick"));
+        self.button(
+            (r - 146, 80, 146, 30),
+            t("addProfile"),
+            "plus",
+            Style::Flat,
+            Act::Edit(Dialog::Profile(a.cfg.profiles.len())),
+        );
+        let (mut bx, mut y) = (x, 118);
+        for (i, p) in a.cfg.profiles.iter().enumerate() {
+            let name = a.profile_name(p);
+            let size = (28 + name.chars().count() as i32 * 7).min(250);
+            if bx + size > r {
+                bx = x;
+                y += 44;
+            }
+            self.button((bx, y, size, 36), name, "", Style::Plain, Act::Run(i))
+                .enabled = a.can_write();
+            bx += size + 8;
+        }
+        if a.cfg.profiles.is_empty() {
+            self.hint((x, y, w - 197, 36), t("captureHint"));
+            if !a.templates().is_empty() {
+                self.button(
+                    (r - 185, y, 185, 36),
+                    t("try"),
+                    "layers",
+                    Style::Plain,
+                    Act::Edit(Dialog::Templates),
+                );
+            }
+        }
+        y += 54;
+        let gh = (h * 34 / 100).clamp(181, 300);
+        self.shapes.push(Shape::Grid((x, y, w, gh + 54)));
+        self.words((x + 18, y + 13, 200, 30), t("layout"), 13, 600, c.muted);
+        self.button(
+            (r - 143, y + 13, 127, 30),
+            t("identify"),
+            "scan",
+            Style::Plain,
+            Act::Identify,
+        );
+        let list = if a.single {
+            vec![a.selected]
+        } else {
+            a.order()
+        };
+        let screens: Vec<_> = list
+            .iter()
+            .map(|&i| {
+                let m = &a.panels[i];
+                Bounds {
+                    x: m.x,
+                    y: m.y,
+                    width: m.width,
+                    height: m.height,
+                }
+            })
+            .collect();
+        let max = screens.iter().map(|b| b.width).max().unwrap_or(1).max(1);
+        let left = screens.iter().map(|b| b.x).min().unwrap_or(0);
+        let right = screens.iter().map(|b| b.x + b.width).max().unwrap_or(0);
+        let aw = (w - 50).min(((right - left) as i64 * 230 / max as i64) as i32);
+        let boxes = monitor_core::fit(&screens, aw, gh - 12);
+        for (&i, b) in list.iter().zip(boxes) {
+            let m = &a.panels[i];
+            let chosen = i == a.selected;
+            let label = if a.identifying {
+                m.number.clone()
+            } else {
+                format!("{}\n{}\n{}", m.number, a.name(i), a.active(i))
+            };
+            let n = self.button(
+                (
+                    x + (w - aw) / 2 + b.x + if chosen { 0 } else { 4 },
+                    y + 50 + b.y + if chosen { 0 } else { 4 },
+                    b.width + if chosen { 1 } else { -7 },
+                    b.height + if chosen { 1 } else { -7 },
+                ),
+                label,
+                "",
+                Style::Tile(i, chosen),
+                Act::Select(i),
+            );
+            n.name = format!(
+                "{} {} · {} · {} · {} {} × {} · {} {}",
+                t("display"),
+                m.number,
+                a.name(i),
+                m.model,
+                if chosen { t("chosen") } else { "" },
+                m.width,
+                m.height,
+                a.active(i),
+                if m.blocked {
+                    t("notread")
+                } else {
+                    t("connectionLabel")
+                }
+            );
+        }
+        y += gh + 72;
+        let d = &a.panels[a.selected];
+        self.panel((x, y, w, 144));
+        let split = x + 53 + ((w - 78) * 100 / 215).max(244);
+        self.shapes
+            .push(Shape::Panel((split, y + 22, 1, 100), c.edge, c.edge, 0));
+        self.shapes.push(Shape::Panel(
+            (x + 25, y + 25, 53, 34),
+            0x0d827c,
+            0x0d827c,
+            5,
+        ));
+        self.shapes.push(Shape::Text(
+            (x + 25, y + 24, 53, 34),
+            d.number.clone(),
+            17,
+            600,
+            0xffffff,
+            DT_CENTER,
+        ));
+        self.shapes
+            .push(Shape::Panel((x + 49, y + 59, 5, 4), c.muted, c.muted, 0));
+        self.shapes
+            .push(Shape::Panel((x + 41, y + 63, 21, 2), c.muted, c.muted, 0));
+        self.words(
+            (x + 91, y + 20, split - x - 224, 27),
+            a.name(a.selected),
+            19,
+            600,
+            c.ink,
+        );
+        self.hint(
+            (x + 91, y + 47, split - x - 96, 21),
+            format!("{} · {} × {}", d.model, d.width, d.height),
+        );
+        let ok = !d.blocked && (d.input.is_some() || engine::levels(d).iter().any(Option::is_some));
+        self.shapes.push(Shape::Dot(
+            split - 129,
+            y + 37,
+            if ok { 0x20b98e } else { c.warn },
+        ));
+        self.words(
+            (split - 119, y + 25, 56, 24),
+            t("connectionLabel"),
+            12,
+            400,
+            if ok { c.key } else { c.warn },
+        );
+        self.button(
+            (split - 63, y + 18, 36, 36),
+            "",
+            "info",
+            Style::Icon,
+            Act::Nav(Page::Diagnostics),
+        )
+        .name = t("monitorDetails").into();
+        let source = if let Some(n) = a.pending {
+            a.describe(a.selected, n, true)
+        } else {
+            t("next").into()
+        };
+        self.button(
+            (x + 25, y + 83, split - x - 179, 39),
+            source,
+            "",
+            Style::Drop,
+            Act::Choose,
+        )
+        .enabled = !d.blocked;
+        self.button(
+            (split - 144, y + 84, 116, 37),
+            t("switch"),
+            "arrow-right-left",
+            Style::Plain,
+            Act::Switch,
+        )
+        .enabled = a.can_write()
+            && !d.blocked
+            && a.pending.is_some()
+            && a.pending.map(u32::from) != d.input;
+        for (i, value) in engine::levels(d).into_iter().enumerate() {
+            let yy = y + 17 + 38 * i as i32;
+            let icon = ["sun", "contrast", "volume-2"][i];
+            self.glyph((split + 20, yy, 27, 34), icon, c.muted);
+            self.button(
+                (split + 51, yy, 84, 34),
+                t(LEVELS[i]),
+                "",
+                Style::Static,
+                Act::Name,
+            );
+            self.button(
+                (split + 137, yy, r - split - 196, 34),
+                t(LEVELS[i]),
+                "",
+                Style::Slider(value.unwrap_or_default()),
+                Act::Slider(i),
+            )
+            .enabled = value.is_some() && !d.blocked && a.can_write();
+            self.shapes.push(Shape::Text(
+                (r - 52, yy, 32, 34),
+                value.map(|n| n.to_string()).unwrap_or("—".into()),
+                13,
+                600,
+                c.ink,
+                DT_RIGHT,
+            ));
+        }
+        self.bottom = y + 144;
+        if d.blocked {
+            self.words((x, y + 149, w, 32), t("inactive"), 14, 500, c.warn);
+            self.bottom += 37;
+        }
+    }
+}

@@ -56,6 +56,13 @@ BLOCKED = re.compile(r"(?i)(^|/)(?:\.git|\.tools|\.local|\.env[^/]*|out|target|b
 
 
 def inspect_text(text, names=()):
+    # Windows device class prefix and this application's fixed local IPC endpoint.
+    # No computer name, user directory or network location is allowed here.
+    text = text.replace(r"\\.\DISPLAY", "DISPLAY").replace(
+        r"\\.\pipe\DDCFlow.RustPreview.v1", "DDCFlow.RustPreview.v1")
+    # Rust uses the reserved Windows null device. Only the exact device
+    # name is safe. Continue flagging any suffix, share or directory.
+    text = re.sub(r"\\\\\.\\NUL(?![\w$./\\-])", "NUL", text)
     hits = {key for key, pattern in RULES.items()
             if re.search(pattern, text, re.I)}
     lowered = text.casefold()
@@ -113,6 +120,28 @@ def package(name, data, names):
         hits |= check_exe(data, names)
         if b"NullsoftInst" in data or b"Inno Setup Setup Data" in data:
             hits.add("installer-needs-unpacking")
+    elif name == "com.dokukaefer.ddcflowrust.sdPlugin/manifest.json":
+        # The fixed public project identity is the only permitted manifest author.
+        identity_field = b'"Author": "' + b"DokuKaefer" + b'"'
+        if data.count(identity_field) != 1:
+            hits.add("identity")
+        hits |= inspect_bytes(data.replace(identity_field, b""), names)
+    elif name in {"com.dokukaefer.ddcflowrust.sdPlugin/images/plugin" + k + ".png"
+                  for k in ("", "@2x")}:
+        from package import plugin_png
+        if data != plugin_png(56 if "@2x" in name else 28):
+            hits.add("unknown")
+        elif "@2x" in name:
+            # The exact high-DPI asset name looks like an email address.
+            # Its full path and every byte, including PNG chunks, matched above.
+            hits.discard("email")
+    elif name in {"com.dokukaefer.ddcflowrust.sdPlugin/images/" + k + ".svg"
+                  for k in ("key", "action")}:
+        from package import symbol
+        label = Path(name).stem
+        if data != symbol({"key": 72, "action": 20}[label], label == "key"):
+            hits.add("unknown")
+        hits |= inspect_bytes(data, names)
     elif suffix in {".txt", ".md", ".json"} or Path(name).name == "LICENSE":
         hits |= inspect_bytes(data, names)
     else:

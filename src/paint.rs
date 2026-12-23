@@ -1,82 +1,6 @@
 use super::*;
-type Box2 = (i32, i32, i32, i32);
-const BG: u32 = 0x13161b;
-const PANEL: u32 = 0x1d2128;
-const GRID: u32 = 0x191d24;
-const EDGE: u32 = 0x333a45;
-const FG: u32 = 0xf2f5fa;
-const SOFT: u32 = 0xb3bfce;
-const CYAN: u32 = 0x56e1ce;
-const TEAL: u32 = 0x113e3d;
-const AMBER: u32 = 0xffc079;
-
-pub(super) struct Layout {
-    w: i32,
-    h: i32,
-    pad: i32,
-    grid: Box2,
-    card: i32,
-    split: i32,
-    profile: i32,
-    foot: i32,
-}
-impl Layout {
-    pub(super) fn new(w: i32, h: i32) -> Self {
-        let pad = if w < 880 { 18 } else { 28 };
-        let card = h - 298;
-        let y = if h < 675 { 117 } else { 137 };
-        Self {
-            w,
-            h,
-            pad,
-            grid: (pad, y, w - pad * 2, card - y - 14),
-            card,
-            split: (w * 47 / 100).max(385),
-            profile: h - 110,
-            foot: h - 44,
-        }
-    }
-    pub(super) fn button(&self, id: usize) -> Box2 {
-        let Self {
-            w,
-            pad: p,
-            grid: (_, y, _, _),
-            card: c,
-            split,
-            profile: b,
-            foot,
-            ..
-        } = *self;
-        let right = w - p;
-        let left = p + 22;
-        let offset = if w < 880 { 68 } else { 98 };
-        match id {
-            DE => (right - 233, 17, 40, 32),
-            EN => (right - 191, 17, 40, 32),
-            TRAY => (right - 136, 16, 136, 34),
-            SINGLE => (right - 309, (66 + y) / 2 - 17, 161, 34),
-            READ => (right - 138, (66 + y) / 2 - 17, 138, 34),
-            DP => (left, c + 104, 118, 39),
-            HDMI => (left + 121, c + 104, 82, 39),
-            SWITCH => (left + 215, c + 104, split - left - 234, 39),
-            50..=52 => (split + 47, c + 22 + 43 * (id - LABEL) as i32, 83, 40),
-            STATUS => (p + 19, foot + 1, w - p * 2 - 114, 42),
-            20..=22 => (
-                split + 131,
-                c + 22 + 43 * (id - LEVEL) as i32,
-                right - split - 201,
-                40,
-            ),
-            GROUP_DP => (p + offset, b + 9, 188, 38),
-            GROUP_HDMI => (p + offset + 197, b + 9, 147, 38),
-            SKIP => (p + offset + 348, b + 10, 164, 36),
-            SCENARIO => (right - 129, b + 10, 129, 36),
-            DETAILS => (right - 86, foot + 5, 86, 33),
-            _ => unreachable!(),
-        }
-    }
-}
-
+use view::*;
+type Box2 = Rect;
 fn dimensions(hwnd: HWND) -> (i32, i32, i32) {
     unsafe {
         let mut r = RECT::default();
@@ -84,64 +8,7 @@ fn dimensions(hwnd: HWND) -> (i32, i32, i32) {
         (r.right, r.bottom, GetDpiForWindow(hwnd).max(96) as i32)
     }
 }
-pub fn layout(hwnd: HWND) {
-    let (w, h, dpi) = dimensions(hwnd);
-    let l = Layout::new(w * 96 / dpi, h * 96 / dpi);
-    let (x, y, width, height) = l.grid;
-    let (devices, single, detail) = inspect(|s| {
-        (
-            s.ui.visible().cloned().collect::<Vec<_>>(),
-            s.ui.single,
-            s.detail.is_some(),
-        )
-    });
-    let bounds = fit(
-        &devices.iter().map(|d| d.bounds).collect::<Vec<_>>(),
-        width - 32,
-        (height - 24).min(if single { 230 } else { 410 }),
-    );
-    let offset = (height - 24 - (height - 24).min(if single { 230 } else { 410 })) / 2;
-    let place = |id, (x, y, w, h): Box2, show: bool| unsafe {
-        let control = child(hwnd, id);
-        SetWindowPos(
-            control,
-            null_mut(),
-            px(x, dpi),
-            px(y, dpi),
-            px(w, dpi),
-            px(h, dpi),
-            SWP_NOZORDER | SWP_NOACTIVATE | if show { SWP_SHOWWINDOW } else { SWP_HIDEWINDOW },
-        );
-    };
-    for &id in IDS {
-        if id <= 4 {
-            let idx = devices.iter().position(|d| d.id.0 as usize == id);
-            if let Some(b) = idx.and_then(|i| bounds.get(i)) {
-                place(
-                    id,
-                    (
-                        x + 16 + b.x + 4,
-                        y + 12 + b.y + 4 + offset,
-                        b.width - 8,
-                        b.height - 8,
-                    ),
-                    true,
-                )
-            } else {
-                place(id, (0, 0, 1, 1), false);
-            }
-        } else {
-            let visible = match id {
-                DETAILS => detail,
-                GROUP_DP | GROUP_HDMI | SKIP => !single,
-                _ => true,
-            };
-            place(id, l.button(id), visible)
-        }
-    }
-}
-
-fn bgr(c: u32) -> u32 {
+pub fn bgr(c: u32) -> u32 {
     (c & 255) << 16 | (c & 0xff00) | c >> 16
 }
 fn blend(a: u32, b: u32, t: f32) -> u32 {
@@ -159,43 +26,69 @@ struct Canvas {
     dpi: i32,
 }
 impl Canvas {
-    fn rect(&self, (x, y, w, h): Box2, r: i32, fill: u32, stroke: u32) {
-        unsafe {
-            SetDCBrushColor(self.dc, bgr(fill));
-            SetDCPenColor(self.dc, bgr(stroke));
-            RoundRect(self.dc, x, y, x + w, y + h, r * 2, r * 2);
+    fn layer(&self) -> vector::Layer {
+        vector::Layer::new(self.dc, self.dpi)
+    }
+    fn rect(&self, b: Box2, r: i32, fill: u32, stroke: u32) {
+        let (x, y, w, h) = b;
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        if r == 0 || w <= 2 || h <= 2 {
+            unsafe {
+                SetDCBrushColor(self.dc, bgr(fill));
+                FillRect(
+                    self.dc,
+                    &RECT {
+                        left: x,
+                        top: y,
+                        right: x + w,
+                        bottom: y + h,
+                    },
+                    GetStockObject(DC_BRUSH),
+                );
+            }
+        } else {
+            let end = if fill == 0x0d827c {
+                Some(0x06434c)
+            } else {
+                None
+            };
+            self.layer().rounded(
+                b,
+                r,
+                Some(if end.is_some() { 0x16aa9b } else { fill }),
+                (fill != stroke).then_some(stroke),
+                end,
+            );
         }
     }
     fn fill(&self, b: Box2, r: i32, c: u32) {
         self.rect(b, r, c, c)
     }
     fn dot(&self, x: i32, y: i32, r: i32, c: u32) {
-        self.fill((x - r, y - r, 2 * r + 1, 2 * r + 1), r, c)
+        self.layer()
+            .circle(x as f32 + 0.5, y as f32 + 0.5, r as f32 + 0.5, c)
     }
     fn text(&self, b: Box2, s: &str, size: i32, color: u32, weight: i32, align: u32) {
-        self.font(b, s, size, color, weight, align, false);
+        self.font(b, s, size, color, weight, align);
     }
     fn glyph(&self, b: Box2, s: &str, size: i32, color: u32) {
-        self.font(b, s, size, color, 400, DT_CENTER, true);
+        self.layer().icon(b, s, size, color);
     }
     #[allow(clippy::too_many_arguments)]
-    fn font(
-        &self,
-        (x, y, w, h): Box2,
-        s: &str,
-        size: i32,
-        color: u32,
-        weight: i32,
-        align: u32,
-        symbol: bool,
-    ) {
+    fn font(&self, (x, y, w, h): Box2, s: &str, size: i32, color: u32, weight: i32, align: u32) {
         unsafe {
             let font = CreateFontW(
                 -size,
                 0,
                 0,
                 0,
-                weight,
+                if (500..650).contains(&weight) {
+                    400
+                } else {
+                    weight
+                },
                 0,
                 0,
                 0,
@@ -204,8 +97,8 @@ impl Canvas {
                 0,
                 CLEARTYPE_QUALITY as u32,
                 0,
-                if symbol {
-                    w!("Segoe MDL2 Assets")
+                if (500..650).contains(&weight) {
+                    w!("Segoe UI Semibold")
                 } else {
                     w!("Segoe UI")
                 },
@@ -223,447 +116,467 @@ impl Canvas {
                 wide(s).as_ptr(),
                 -1,
                 &mut r,
-                DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS | align,
+                DT_NOPREFIX
+                    | DT_END_ELLIPSIS
+                    | align
+                    | if h >= 42 && s.chars().count() as i32 * size / 2 > w {
+                        DT_WORDBREAK
+                    } else {
+                        DT_VCENTER | DT_SINGLELINE
+                    },
             );
             SelectObject(self.dc, prev);
             DeleteObject(font);
         }
     }
     fn frame(&self, b: Box2, r: i32, c: u32) {
-        unsafe {
-            let prev = SelectObject(self.dc, GetStockObject(NULL_BRUSH));
-            self.rect(b, r, c, c);
-            SelectObject(self.dc, prev);
-        }
+        self.layer().rounded(b, r, None, Some(c), None)
     }
-    fn background(&self, s: &State) {
-        let l = Layout::new(self.w, self.h);
-        let Layout {
-            w,
-            h,
-            pad: p,
-            grid,
-            card: c,
-            split,
-            profile: b,
-            foot,
-        } = l;
-        let (x, y, width, height) = grid;
-        let t = |key: &str| s.lang.t(key);
-        let d = s.ui.current();
-        self.fill((0, 0, w, h), 0, BG);
-        self.fill((0, 0, w, 66), 0, 0x191d23);
-        self.fill((0, 65, w, 1), 0, 0x2a3039);
-        self.fill((p, 15, 37, 37), 9, 0x137a73);
-        self.frame((p + 6, 23, 25, 17), 3, 0xeafffe);
-        self.frame((p + 7, 24, 23, 15), 2, 0xeafffe);
-        self.fill((p + 17, 40, 3, 4), 0, FG);
-        self.fill((p + 12, 44, 13, 2), 0, FG);
-        self.glyph((p + 7, 22, 23, 19), "\u{e72a}", 14, FG);
-        self.text((p + 49, 0, 116, 65), t("brand"), 24, FG, 700, DT_LEFT);
-        self.rect((p + 173, 19, 114, 28), 14, 0x163433, 0x23504b);
-        self.dot(p + 189, 32, 3, CYAN);
-        self.text(
-            (p + 200, 18, 84, 28),
-            t("simulation"),
-            14,
-            CYAN,
-            600,
-            DT_LEFT,
-        );
-
-        self.text((p, 66, 156, y - 65), t("monitors"), 28, FG, 600, DT_LEFT);
-        self.fill((p + 142, (66 + y) / 2 - 12, 28, 25), 8, 0x2a3039);
-        self.text(
-            (p + 142, (66 + y) / 2 - 13, 28, 25),
-            &s.ui.visible().count().to_string(),
-            14,
-            SOFT,
-            600,
-            DT_CENTER,
-        );
-        self.rect(grid, 14, GRID, EDGE);
-        for col in (x + 16..x + width - 10).step_by(18) {
-            for row in (y + 15..y + height - 10).step_by(18) {
-                self.fill((col, row, 2, 2), 1, 0x303743);
-            }
+    fn back(&self, s: &Scene) {
+        let c = s.colors;
+        self.fill((0, 0, self.w, self.h), 0, c.bg);
+        if let Some(under) = &s.under {
+            self.backdrop(under);
         }
-        self.rect((p, c, w - p * 2, 168), 14, PANEL, EDGE);
-        self.fill((split, c + 22, 1, 124), 0, EDGE);
-        let offline = d.status == Scenario::Offline;
-        let accent = if offline { AMBER } else { CYAN };
-        let left = p + 22;
-        self.rect((left, c + 24, 50, 34), 6, TEAL, 0x318e86);
-        self.text(
-            (left, c + 22, 50, 36),
-            &d.id.0.to_string(),
-            19,
-            accent,
-            600,
-            DT_CENTER,
-        );
-        self.fill((left + 23, c + 58, 4, 5), 0, SOFT);
-        self.fill((left + 15, c + 63, 20, 2), 0, SOFT);
-        let name = format!("{}  ·  {}", t(&format!("pos{}", d.id.0)), t(d.model_key));
-        self.text(
-            (left + 66, c + 16, split - left - 72, 30),
-            &name,
-            19,
-            FG,
-            600,
-            DT_LEFT,
-        );
-        self.text(
-            (left + 66, c + 45, 103, 23),
-            &format!("{} × {}", d.bounds.width, d.bounds.height),
-            14,
-            SOFT,
-            400,
-            DT_LEFT,
-        );
-        self.dot(left + 177, c + 57, 3, accent);
-        self.text(
-            (left + 188, c + 45, 144, 23),
-            t(if offline { "inactive" } else { "connected" }),
-            14,
-            accent,
-            400,
-            DT_LEFT,
-        );
-        self.text(
-            (left, c + 73, split - left - 26, 25),
-            t("source"),
-            14,
-            SOFT,
-            500,
-            DT_LEFT,
-        );
-        for (i, symbol) in ["\u{e706}", "\u{e793}", "\u{e767}"].iter().enumerate() {
-            let (_, row, _, rh) = l.button(LEVEL + i);
-            if i == 1 {
-                let x = split + 28;
-                let y = row + rh / 2;
-                self.dot(x, y, 8, SOFT);
-                self.dot(x, y, 7, PANEL);
-                for i in -6..=6 {
-                    self.fill(
-                        (x, y + i, (49.0f32 - (i * i) as f32).sqrt() as i32, 1),
-                        0,
-                        SOFT,
-                    );
+        for shape in &s.shapes {
+            match shape {
+                Shape::Panel(r, bg, stroke, radius) => self.rect(*r, *radius, *bg, *stroke),
+                Shape::Text(r, label, size, weight, color, align) => {
+                    self.text(*r, label, *size, *color, *weight, *align)
                 }
-            } else {
-                self.glyph((split + 15, row, 26, rh), symbol, 17, SOFT);
+                Shape::Glyph(r, ch, size, color) => self.glyph(*r, ch, *size, *color),
+                Shape::Dot(x, y, color) => self.dot(*x, *y, 3, *color),
+                Shape::Grid((x, y, w, h)) => {
+                    self.rect((*x, *y, *w, *h), 14, c.side, c.edge);
+                    for i in (x + 8..x + w - 7).step_by(16) {
+                        for j in (y + 8..y + h - 7).step_by(16) {
+                            self.fill((i, j, 2, 2), 1, if c.dark { 0x373e49 } else { 0xc5cfdd });
+                        }
+                    }
+                }
+                Shape::Mark(b) => {
+                    let layer = self.layer();
+                    layer.rounded(*b, b.2 * 29 / 128, Some(0x12847c), None, Some(0x045054));
+                    layer.icon(*b, "mark", b.2, 0xf4fffe);
+                    layer.icon(*b, "mark-arrow", b.2, 0x7cf9cf);
+                }
             }
-
-            self.text(
-                (w - p - 68, row, 48, rh),
-                &format!("{} %", d.levels[i]),
-                14,
-                SOFT,
-                600,
-                DT_RIGHT,
-            );
         }
-        if !s.ui.single {
-            self.text((p, b + 7, 78, 40), t("profiles"), 17, FG, 600, DT_LEFT);
-        }
-        self.fill((0, foot, w, 1), 0, EDGE);
-        let alert = matches!(
-            s.status.0,
-            "failed" | "incomplete" | "blocked" | "invalid" | "tray_err"
-        );
-        self.dot(p + 4, foot + 22, 3, if alert { AMBER } else { CYAN });
     }
-
-    fn monitor(&self, s: &State, id: usize, focus: bool) {
-        let (w, h) = (self.w, self.h);
-        let d = s.ui.devices.iter().find(|d| d.id.0 as usize == id).unwrap();
-        let selected = d.id == s.ui.selected;
-        let offline = d.status == Scenario::Offline;
-        let border = if focus {
-            FG
-        } else if offline {
-            AMBER
-        } else if selected {
-            CYAN
-        } else if s.hover == id {
-            0x92abaa
-        } else {
-            0x505c6e
-        };
-        let (a, b) = if offline {
-            (0x463d3a, 0x2b2c34)
-        } else if selected {
-            (0x0b817a, 0x0a444b)
-        } else {
-            (0x374151, 0x242c38)
-        };
-        let line = if selected { 0x41c8b3 } else { 0x607492 };
-        let pw = px(w, self.dpi);
-        let ph = px(h, self.dpi);
-        let mut pixels = vec![GRID; (pw * ph) as usize];
-        let scale = self.dpi as f32 / 96.;
-        let radius = 10. * scale;
-        let edge = if focus || selected { 2. * scale } else { scale };
-        for x in 0..pw {
-            let u = x as f32 / pw as f32;
-            let xdist = (radius - (x.min(pw - 1 - x) as f32)).max(0.);
-            let wave = (u * 4.4 + id as f32 * 0.55).sin() * 0.16 + 0.78;
-            for y in 0..ph {
-                let v = y as f32 / ph as f32;
-                let ydist = (radius - (y.min(ph - 1 - y) as f32)).max(0.);
-                let distance = radius - (xdist * xdist + ydist * ydist).sqrt();
-                if distance < 0. {
+    fn backdrop(&self, s: &Scene) {
+        self.back(s);
+        unsafe {
+            let dc = self.dc;
+            for n in &s.nodes {
+                let (x, y, w, h) = n.rect;
+                if y + h < 0 || y >= self.h {
                     continue;
                 }
-                let base = blend(a, b, 0.22 + 0.60 * v + 0.25 * u);
-                let f = (v - wave) * 7.;
-                let glow = if f > -0.5 {
-                    (1. - ((f + 0.5).fract() - 0.5).abs() * 14.).max(0.) * 0.22
-                } else {
-                    0.
-                };
-                let tint = (glow + if v > wave { 0.13 } else { 0. }) * (u - 0.44).abs() * 1.7;
-                let fill = blend(base, line, tint);
-                let c = blend(fill, border, edge + 0.3 - distance);
-                pixels[(y * pw + x) as usize] = blend(GRID, c, distance + 0.35);
+                let save = SaveDC(dc);
+                SetViewportOrgEx(dc, px(x, self.dpi), px(y, self.dpi), null_mut());
+                Canvas {
+                    dc,
+                    w,
+                    h,
+                    dpi: self.dpi,
+                }
+                .draw(n, s.colors, null_mut(), usize::MAX);
+                RestoreDC(dc, save);
             }
-        }
-        let info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: pw,
-                biHeight: -ph,
-                biPlanes: 1,
-                biBitCount: 32,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        unsafe {
-            StretchDIBits(
-                self.dc,
+            let w = self.w;
+            let h = self.h;
+            let (sw, sh) = ((w / 5).max(1), (h / 5).max(1));
+            let small = CreateCompatibleDC(dc);
+            let bitmap = CreateCompatibleBitmap(dc, sw, sh);
+            let old = SelectObject(small, bitmap);
+            SetStretchBltMode(small, HALFTONE);
+            StretchBlt(small, 0, 0, sw, sh, dc, 0, 0, w, h, SRCCOPY);
+            let mode = SetStretchBltMode(dc, HALFTONE);
+            StretchBlt(dc, 0, 0, w, h, small, 0, 0, sw, sh, SRCCOPY);
+            SetStretchBltMode(dc, mode);
+            PatBlt(small, 0, 0, sw, sh, BLACKNESS);
+            GdiAlphaBlend(
+                dc,
                 0,
                 0,
                 w,
                 h,
+                small,
                 0,
                 0,
-                pw,
-                ph,
-                pixels.as_ptr().cast(),
-                &info,
-                DIB_RGB_COLORS,
-                SRCCOPY,
-            );
-        }
-        if selected && w > 125 {
-            self.dot(w - 19, 18, 9, CYAN);
-            self.glyph((w - 28, 9, 19, 19), "\u{e73e}", 12, TEAL);
-        }
-        let small = h < 94;
-        let middle = h / 2;
-        let (height, size) = if small { (23, 21) } else { (35, 31) };
-        let source = if offline {
-            s.lang.t("offline")
-        } else {
-            s.lang.source(d.source)
-        };
-        let name = s.lang.t(&format!("pos{id}"));
-        if h < 72 {
-            self.text(
-                (0, 0, w, h / 2 + 5),
-                &format!("{id} · {name}"),
-                14,
-                FG,
-                600,
-                DT_CENTER,
-            );
-            self.text((0, h / 2, w, h / 2), source, 12, SOFT, 400, DT_CENTER);
-        } else {
-            self.text(
-                (0, middle - height - 4, w, height),
-                &id.to_string(),
-                size,
-                FG,
-                600,
-                DT_CENTER,
-            );
-            self.text(
-                (0, middle - 5, w, 21),
-                name,
-                if small { 14 } else { 16 },
-                FG,
-                600,
-                DT_CENTER,
-            );
-            self.text(
-                (0, middle + 15, w, 19),
-                source,
-                if small { 12 } else { 14 },
-                if offline {
-                    AMBER
-                } else if selected {
-                    0xb9f9ee
-                } else {
-                    0xc3cfdf
+                sw,
+                sh,
+                BLENDFUNCTION {
+                    BlendOp: 0,
+                    BlendFlags: 0,
+                    SourceConstantAlpha: if s.colors.dark { 113 } else { 70 },
+                    AlphaFormat: 0,
                 },
+            );
+            SelectObject(small, old);
+            DeleteObject(bitmap);
+            DeleteDC(small);
+        }
+    }
+    fn tile(&self, n: &Node, c: Colors, chosen: bool, focus: bool, hover: bool) {
+        let (w, h) = (self.w, self.h);
+        self.fill((0, 0, w, h), 0, c.side);
+        let follower = matches!(n.style, Style::Follower);
+        let edge = if follower {
+            0x799eea
+        } else if focus && !chosen {
+            c.ink
+        } else if chosen || hover {
+            c.key
+        } else {
+            if c.dark { 0x515c70 } else { 0xaebccd }
+        };
+        let base = if follower {
+            0x365398
+        } else if chosen {
+            0x087e74
+        } else if c.dark {
+            0x3c4656
+        } else {
+            0xfafcfe
+        };
+        let end = if follower {
+            0x2d4376
+        } else if chosen {
+            0x0c525a
+        } else if c.dark {
+            0x2a303d
+        } else {
+            0xe2e8ef
+        };
+        let hover_color = |ink| {
+            if hover {
+                blend(ink, 0xffffff, 0.06)
+            } else {
+                ink
+            }
+        };
+        let layer = self.layer();
+        let gap = if chosen { 4 } else { 0 };
+        if chosen {
+            layer.rounded((0, 0, w, h), 11, Some(edge), None, None);
+            layer.rounded((2, 2, w - 4, h - 4), 9, Some(c.side), None, None);
+        }
+        layer.screen(
+            (gap, gap, w - 2 * gap, h - 2 * gap),
+            hover_color(base),
+            hover_color(end),
+            if chosen { 0x1c9989 } else { edge },
+            chosen,
+        );
+        drop(layer);
+        let mut lines = n.value.lines();
+        let number = lines.next().unwrap_or("");
+        let name = lines.next().unwrap_or("");
+        let port = lines.next().unwrap_or("");
+        let ink = if chosen || follower { 0xffffff } else { c.ink };
+        let show_label = w > 82 && h > 54 && !name.is_empty();
+        let show_input = w > 98 && h > 75 && !port.is_empty();
+        let y = (h - 31 - 16 * show_label as i32 - 17 * show_input as i32) / 2;
+        self.text(
+            (3, y, w - 6, 31),
+            number,
+            if name.is_empty() { 30 } else { 25 },
+            ink,
+            600,
+            DT_CENTER,
+        );
+        if show_label {
+            self.text((6, y + 30, w - 12, 16), name, 12, ink, 600, DT_CENTER);
+        }
+        if show_input {
+            self.text(
+                (6, y + 48, w - 12, 17),
+                port,
+                12,
+                blend(ink, base, 0.12),
                 400,
                 DT_CENTER,
             );
         }
     }
-    fn widget(&self, s: &State, id: usize, hwnd: HWND) {
+    fn draw(&self, n: &Node, c: Colors, hwnd: HWND, id: usize) {
+        use Style::*;
         let (w, h) = (self.w, self.h);
-        let focus = unsafe { GetFocus() == hwnd };
-        if id <= 4 {
-            self.monitor(s, id, focus);
-            return;
-        }
         let full = (0, 0, w, h);
-        if id >= LABEL {
-            if id == STATUS {
-                self.fill(full, 0, BG);
-                let warn = matches!(
-                    s.status.0,
-                    "failed" | "incomplete" | "blocked" | "invalid" | "tray_err"
+        let hover = HOVER.get() == id && n.enabled;
+        let focus = !hwnd.is_null()
+            && unsafe {
+                GetFocus() == hwnd
+                    && SendMessageW(hwnd, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS as isize == 0
+            };
+        let base = n.surface;
+        self.fill(full, 0, base);
+        match n.style {
+            ErrorCard => {
+                self.rect(full, 12, c.panel, c.edge);
+                let mut lines = n.value.lines();
+                self.glyph((12, 10, 26, 26), "triangle-alert", 21, c.warn);
+                self.text(
+                    (47, 8, w - 92, 26),
+                    lines.next().unwrap_or(""),
+                    14,
+                    c.ink,
+                    600,
+                    DT_LEFT,
                 );
                 self.text(
-                    full,
-                    &s.status_text(),
-                    14,
-                    if warn { AMBER } else { SOFT },
+                    (47, 35, w - 84, 42),
+                    lines.next().unwrap_or(""),
+                    13,
+                    c.muted,
                     400,
                     DT_LEFT,
                 );
-            } else {
-                self.fill(full, 0, PANEL);
-                self.text(full, &s.label(id), 15, FG, 400, DT_LEFT);
-            }
-            return;
-        }
-        let hover = s.hover == id;
-        let disabled = unsafe { IsWindowEnabled(hwnd) == 0 };
-        let bg = match id {
-            DE | EN | TRAY => 0x191d23,
-            DP | HDMI | SWITCH | 20..=22 => PANEL,
-            _ => BG,
-        };
-        self.fill(full, 0, bg);
-        if (20..=22).contains(&id) {
-            let v = s.ui.current().levels[id - LEVEL] as i32;
-            let x = 10 + (w - 20) * v / 100;
-            let mid = h / 2;
-            let fg = if disabled { 0x72808c } else { CYAN };
-            self.fill((9, mid - 2, w - 18, 5), 3, 0x434d5b);
-            self.fill((9, mid - 2, x - 8, 5), 3, fg);
-            self.dot(x, mid, 9, if hover || focus { 0x25736e } else { 0x303f47 });
-            self.dot(x, mid, 6, fg);
-        } else if id == SKIP {
-            self.rect(
-                (8, h / 2 - 8, 17, 17),
-                4,
-                if s.ui.skip_four { CYAN } else { 0x20262e },
-                if hover || s.ui.skip_four {
-                    CYAN
-                } else {
-                    0x718094
-                },
-            );
-            if s.ui.skip_four {
-                self.glyph((8, h / 2 - 9, 17, 18), "\u{e73e}", 13, TEAL);
-            }
-            self.text((34, 0, w - 34, h), s.lang.t("skip"), 14, SOFT, 400, DT_LEFT);
-        } else {
-            let chosen = match id {
-                DE => s.lang == Lang::De,
-                EN => s.lang == Lang::En,
-                DP => s.ui.pending == DisplayPort,
-                HDMI => s.ui.pending == Hdmi,
-                _ => false,
-            };
-            let (fill, stroke, fg) = if disabled && !chosen {
-                (0x282e36, 0x323944, 0x8390a0)
-            } else if id == SWITCH {
-                (CYAN, CYAN, 0x082a2c)
-            } else if chosen {
-                (TEAL, 0x318b81, CYAN)
-            } else if id == DETAILS {
-                (BG, BG, CYAN)
-            } else {
-                (0x252b34, 0x3a424e, FG)
-            };
-            let down = unsafe { SendMessageW(hwnd, BM_GETSTATE, 0, 0) & 4 != 0 };
-            let tint = if down {
-                0.16
-            } else if hover && !disabled {
-                0.07
-            } else {
-                0.
-            };
-            self.rect(
-                full,
-                8,
-                blend(fill, FG, tint),
-                if hover && !disabled { CYAN } else { stroke },
-            );
-            let label = match id {
-                DE => s.lang.t("de").into(),
-                EN => s.lang.t("en").into(),
-                DP => s.lang.t("dp").into(),
-                HDMI => s.lang.t("hdmi").into(),
-                _ => s.label(id),
-            };
-            let icon = match id {
-                TRAY => "\u{e896}",
-                SINGLE => "\u{e7f4}",
-                READ => "\u{e72c}",
-                GROUP_DP | GROUP_HDMI => "\u{e8ab}",
-                SCENARIO => "\u{e9d9}",
-                _ => "",
-            };
-            let start = if icon.is_empty() {
-                0
-            } else {
                 self.glyph(
-                    (9, 0, 23, h),
-                    icon,
-                    15,
-                    if id == GROUP_DP || id == GROUP_HDMI {
-                        CYAN
+                    (44, 75, 18, 24),
+                    if h > 108 {
+                        "chevron-up"
                     } else {
-                        SOFT
+                        "chevron-down"
                     },
+                    14,
+                    c.key,
                 );
-                25
-            };
-            let end = if id == SCENARIO {
-                self.glyph((w - 28, 0, 22, h), "\u{e70d}", 11, SOFT);
-                22
-            } else {
-                0
-            };
-            self.text(
-                (start, 0, w - start - end, h),
-                &label,
-                14,
-                fg,
-                600,
-                DT_CENTER,
-            );
+                self.text(
+                    (65, 75, w - 74, 24),
+                    lines.next().unwrap_or(""),
+                    12,
+                    c.key,
+                    600,
+                    DT_LEFT,
+                );
+                for (i, line) in lines.enumerate() {
+                    self.text(
+                        (48, 101 + i as i32 * 22, w - 66, 22),
+                        line,
+                        12,
+                        c.ink,
+                        500,
+                        DT_LEFT,
+                    );
+                }
+            }
+            Follower => {
+                self.tile(n, c, false, focus, hover);
+                return;
+            }
+            Tile(_, chosen) => {
+                self.tile(n, c, chosen, focus, hover);
+                return;
+            }
+            Edit => return,
+            Static => self.text(full, &n.value, 13, c.ink, 400, DT_LEFT),
+            Slider(v) => {
+                let x = 7.5 + (w - 15) as f32 * v as f32 / 100.;
+                let mid = h / 2;
+                let color = if n.enabled { c.key } else { c.muted };
+                let l = self.layer();
+                l.rounded((0, mid - 2, w, 5), 3, Some(c.edge), None, None);
+                l.rounded((0, mid - 2, x.ceil() as i32, 5), 3, Some(color), None, None);
+                for (r, ink) in [(8.5, c.edge), (7.5, c.panel), (5.5, color)] {
+                    l.circle(x, mid as f32 + 0.5, r, ink);
+                }
+            }
+            Toggle(on) => {
+                let bg = if on { c.key } else { 0x8493a6 };
+                self.fill((6, h / 2 - 11, 42, 23), 12, bg);
+                self.dot(
+                    if on { 36 } else { 17 },
+                    h / 2,
+                    8,
+                    if on { c.on } else { 0xffffff },
+                );
+            }
+            Position(on) => {
+                self.rect(
+                    full,
+                    6,
+                    if on { c.soft } else { c.side },
+                    if on { c.key } else { c.edge },
+                );
+                self.dot(
+                    w / 2,
+                    h / 2,
+                    if on { 4 } else { 3 },
+                    if on { c.key } else { c.muted },
+                );
+            }
+            CheckBox(on) => {
+                self.rect(
+                    (2, h / 2 - 7, 14, 14),
+                    2,
+                    if on { c.key } else { c.side },
+                    if on { c.key } else { c.muted },
+                );
+                if on {
+                    self.glyph((2, h / 2 - 7, 14, 14), "check", 14, c.on);
+                }
+                self.text((24, 0, w - 24, h), &n.value, 13, c.ink, 500, DT_LEFT);
+            }
+            Section(on) => {
+                let fg = if on { c.key } else { c.muted };
+                self.glyph((0, 0, 20, h - 4), n.icon, 16, fg);
+                self.text((25, 0, w - 25, h - 3), &n.value, 13, fg, 600, DT_LEFT);
+                if on {
+                    self.fill((0, h - 3, w, 3), 0, c.key);
+                }
+            }
+            Device(on) => {
+                let fg = if on { c.key } else { c.muted };
+                if on || hover {
+                    self.rect(full, 7, c.soft, if on { c.key } else { c.soft });
+                }
+                let (num, name) = n.value.split_once("   ").unwrap_or(("", n.value.as_str()));
+                let left = ((w - name.chars().count() as i32 * 7 - 27) / 2).max(3);
+                self.frame((left, h / 2 - 8, 19, 16), 3, fg);
+                self.text((left, h / 2 - 8, 19, 16), num, 11, fg, 500, DT_CENTER);
+                self.text(
+                    (left + 24, 0, w - left - 27, h),
+                    name,
+                    12,
+                    if on { fg } else { c.ink },
+                    600,
+                    DT_LEFT,
+                );
+            }
+            Brand => self.text(full, &n.value, 16, c.ink, 680, DT_LEFT),
+            ScheduleBar => {
+                self.fill(full, 8, c.soft);
+                self.glyph((8, 0, 20, h), n.icon, 15, c.key);
+                self.text((34, 0, w - 37, h), &n.value, 12, c.key, 600, DT_LEFT);
+            }
+            Link => {
+                self.glyph((0, 0, 20, h), n.icon, 15, c.key);
+                self.text((24, 0, w - 25, h), &n.value, 12, c.key, 600, DT_LEFT);
+            }
+            History => {
+                let mut lines = n.value.lines();
+                self.glyph((7, 0, 22, h), n.icon, 16, c.muted);
+                self.text(
+                    (36, 3, w - 47, 21),
+                    lines.next().unwrap_or(""),
+                    13,
+                    c.ink,
+                    550,
+                    DT_LEFT,
+                );
+                self.text(
+                    (36, 22, w - 40, 19),
+                    lines.next().unwrap_or(""),
+                    12,
+                    c.muted,
+                    400,
+                    DT_LEFT,
+                );
+                self.glyph((w - 23, 0, 21, h), "chevron-right", 11, c.muted);
+            }
+            Nav(active) => {
+                let fg = if active { c.key } else { c.muted };
+                if hover || active {
+                    self.fill(full, 8, if active { c.soft } else { c.panel });
+                }
+                self.glyph((11, 0, 24, h), n.icon, 17, fg);
+                self.text(
+                    (44, 0, w - 47, h),
+                    &n.value,
+                    14,
+                    fg,
+                    if active { 640 } else { 560 },
+                    DT_LEFT,
+                );
+            }
+            _ => {
+                let (fill, stroke, mut fg) = match n.style {
+                    Flat => (base, base, c.key),
+                    Muted if n.action == Act::Remove => {
+                        (base, base, if c.dark { 0xff9191 } else { 0x9b2828 })
+                    }
+                    Muted => (base, base, c.muted),
+                    Primary => (c.key, c.key, c.on),
+                    Star(true) => (c.panel, c.panel, 0xe6af4a),
+                    Icon | Star(false) => (c.panel, c.panel, c.muted),
+                    Tab(true) => (c.soft, c.key, c.key),
+                    Drop if base == c.panel && (n.action != Act::Choose || self.h == 36) => {
+                        (if c.dark { 0x15181d } else { 0xf6f8fa }, c.edge, c.ink)
+                    }
+                    _ => (c.panel, c.edge, c.ink),
+                };
+                if !n.enabled {
+                    fg = blend(fg, c.panel, 0.5)
+                }
+                self.rect(
+                    full,
+                    8,
+                    if hover {
+                        blend(fill, c.ink, 0.055)
+                    } else {
+                        fill
+                    },
+                    if hover { c.key } else { stroke },
+                );
+                if n.style == Drop {
+                    self.text(
+                        (12, 0, w - 41, h),
+                        &n.value,
+                        if h < 37 { 13 } else { 14 },
+                        fg,
+                        400,
+                        DT_LEFT,
+                    );
+                    let open = dropdown::opened(hwnd);
+                    self.glyph(
+                        (w - 34, 0, 26, h),
+                        if open { "chevron-up" } else { "chevron-down" },
+                        18,
+                        if open { c.key } else { c.muted },
+                    );
+                    if open {
+                        self.frame(full, 8, c.key);
+                    }
+                } else if n.value.is_empty() {
+                    self.glyph(
+                        full,
+                        if n.style == Star(true) && n.icon == "star" {
+                            "star-filled"
+                        } else {
+                            n.icon
+                        },
+                        16,
+                        fg,
+                    );
+                } else {
+                    let indent = if n.icon.is_empty() {
+                        0
+                    } else {
+                        let shift = ((w - 24 - n.value.chars().count() as i32 * 7) / 2).max(5);
+                        self.glyph((shift, 0, 17, h), n.icon, 15, fg);
+                        23
+                    };
+                    self.text((indent, 0, w - indent, h), &n.value, 13, fg, 550, DT_CENTER);
+                }
+            }
         }
         if focus {
-            self.frame((1, 1, w - 2, h - 2), 7, FG);
-            self.frame((2, 2, w - 4, h - 4), 6, 0xa2e9e9);
+            self.frame((1, 1, w - 2, h - 2), 7, c.key);
         }
     }
 }
-
 pub fn render(hwnd: HWND, id: usize) {
     unsafe {
         let mut ps = PAINTSTRUCT::default();
         let target = BeginPaint(hwnd, &mut ps);
+        render_into(hwnd, id, target);
+        EndPaint(hwnd, &ps);
+    }
+}
+fn render_into(hwnd: HWND, id: usize, target: HDC) {
+    unsafe {
         let (w, h, dpi) = dimensions(hwnd);
         if w > 0 && h > 0 {
             let dc = CreateCompatibleDC(target);
@@ -681,11 +594,18 @@ pub fn render(hwnd: HWND, id: usize) {
                 h: (h * 96 + dpi - 1) / dpi,
                 dpi,
             };
-            inspect(|s| {
+            let surface = if dropdown::is(hwnd) {
+                &dropdown::VIEW
+            } else if popup::is(if id == 0 { hwnd } else { GetParent(hwnd) }) {
+                &popup::VIEW
+            } else {
+                &CURRENT
+            };
+            surface.with_borrow(|scene| {
                 if id == 0 {
-                    canvas.background(s)
-                } else {
-                    canvas.widget(s, id, hwnd)
+                    canvas.back(scene)
+                } else if let Some(node) = scene.nodes.get(id - 1) {
+                    canvas.draw(node, scene.colors, hwnd, id)
                 }
             });
             SetMapMode(dc, MM_TEXT);
@@ -694,7 +614,6 @@ pub fn render(hwnd: HWND, id: usize) {
             DeleteObject(bitmap);
             DeleteDC(dc);
         }
-        EndPaint(hwnd, &ps);
     }
 }
 
@@ -726,5 +645,267 @@ pub fn icon(instance: HINSTANCE) -> HICON {
             [0; 128].as_ptr(),
             image.as_ptr().cast(),
         )
+    }
+}
+
+#[cfg(test)]
+fn snapshot(scene: &Scene, width: i32, name: &str) {
+    save_frame(scene, width, name, null_mut());
+}
+#[cfg(test)]
+pub fn window_frame(hwnd: HWND, name: &str) {
+    if std::env::var_os("DDCFLOW_VIEWS").is_none() {
+        return;
+    }
+    let (width, _, _) = dimensions(hwnd);
+    CURRENT.with_borrow(|s| save_frame(s, width, name, hwnd));
+}
+#[cfg(test)]
+fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
+    use std::fs;
+    let height = if hwnd.is_null() {
+        scene.h
+    } else {
+        dimensions(hwnd).1
+    };
+    let pixels = (width * height * 4) as usize;
+    let mut bmp = Vec::with_capacity(pixels + 54);
+    bmp.extend(b"BM");
+    bmp.extend(((pixels + 54) as u32).to_le_bytes());
+    bmp.extend([0; 4]);
+    for n in [
+        54,
+        40,
+        width,
+        -height,
+        0x200001,
+        0,
+        pixels as i32,
+        0,
+        0,
+        0,
+        0,
+    ] {
+        bmp.extend(n.to_le_bytes());
+    }
+    unsafe {
+        let dc = CreateCompatibleDC(null_mut());
+        let mut ptr = null_mut();
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: 40,
+                biWidth: width,
+                biHeight: -height,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut ptr, null_mut(), 0);
+        assert!(!ptr.is_null());
+        let old = SelectObject(dc, bitmap);
+        SetBkMode(dc, TRANSPARENT as i32);
+        SelectObject(dc, GetStockObject(DC_BRUSH));
+        SelectObject(dc, GetStockObject(DC_PEN));
+        let cv = Canvas {
+            dc,
+            w: width,
+            h: height,
+            dpi: 96,
+        };
+        if hwnd.is_null() {
+            cv.back(scene);
+        } else {
+            render_into(hwnd, 0, dc);
+        }
+        for (i, n) in scene.nodes.iter().enumerate() {
+            let (x, y, w, h) = n.rect;
+            if y + h < 0 || y >= height {
+                continue;
+            }
+            let saved = SaveDC(dc);
+            if !hwnd.is_null() {
+                let h = child(hwnd, i + 1);
+                let mut point = POINT::default();
+                MapWindowPoints(h, hwnd, &mut point, 1);
+                SetViewportOrgEx(dc, point.x, point.y, null_mut());
+                if n.style == Style::Edit {
+                    let text = content(h);
+                    let (_, _, dpi) = dimensions(h);
+                    let control = Canvas {
+                        dc,
+                        w: width,
+                        h: height,
+                        dpi,
+                    };
+                    control.text(
+                        (0, 0, px(w, dpi), px(n.rect.3, dpi)),
+                        &text,
+                        px(14, dpi),
+                        scene.colors.ink,
+                        400,
+                        DT_LEFT,
+                    );
+                } else {
+                    render_into(h, i + 1, dc);
+                }
+                RestoreDC(dc, saved);
+                continue;
+            }
+            SetViewportOrgEx(dc, x, y, null_mut());
+            let control = Canvas { dc, w, h, dpi: 96 };
+            if n.style == Style::Edit {
+                control.text((0, 0, w, h), &n.value, 14, scene.colors.ink, 400, DT_LEFT);
+            } else {
+                control.draw(n, scene.colors, null_mut(), usize::MAX);
+            }
+            RestoreDC(dc, saved);
+        }
+        GdiFlush();
+        bmp.extend_from_slice(std::slice::from_raw_parts(ptr.cast::<u8>(), pixels));
+        SelectObject(dc, old);
+        DeleteObject(bitmap);
+        DeleteDC(dc);
+    }
+    fs::create_dir_all("out/views").unwrap();
+    fs::write(format!("out/views/{name}.bmp"), bmp).unwrap();
+}
+#[test]
+fn render_synthetic_views() {
+    if std::env::var_os("DDCFLOW_VIEWS").is_none() {
+        return;
+    }
+    let _session = vector::Session::start();
+    let mut a = App::new(null_mut(), true);
+    a.action(Act::Inspect(None, true)).unwrap();
+    for _ in 0..100 {
+        a.receive();
+        if a.jobs == 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(a.jobs, 0);
+    for lang in ["de", "en"] {
+        a.cfg.lang = lang.into();
+        a.cfg.theme = if lang == "en" { "light" } else { "dark" }.into();
+        a.cfg.tray_wheel = true;
+        a.cfg.devices.entry("demo-1".into()).or_default().symbols[2] = true;
+        snapshot(&dropdown::preview(&a), 280, &format!("{lang}-dropdown"));
+        let mut empty = App::new(null_mut(), true);
+        empty.cfg.lang = a.cfg.lang.clone();
+        empty.cfg.theme = a.cfg.theme.clone();
+        empty.cfg.profiles.clear();
+        empty.page = Page::Profiles;
+        empty.edit(Dialog::Templates);
+        snapshot(
+            &Scene::compose(&empty, 1120, 756),
+            1120,
+            &format!("{lang}-templates"),
+        );
+        a.cfg.groups.clear();
+        a.cfg.sync = None;
+        a.cfg.plans.clear();
+        a.action(Act::Nav(Page::Home)).unwrap();
+        a.problems.push((
+            a.current().id.clone(),
+            ddc::DdcFailure::Read {
+                code: 16,
+                attempts: 3,
+                reason: ddc::ReadFailure::System { windows: 31 },
+            },
+            true,
+        ));
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-error"),
+        );
+        a.problems.clear();
+        snapshot(&popup::scene(&a), 430, &format!("{lang}-tray"));
+        a.cfg.plans.push(workspace::Schedule {
+            name: "Studio".into(),
+            time: "17:00".into(),
+            days: 127,
+            enabled: true,
+            profile: "notebook".into(),
+            ..Default::default()
+        });
+        a.cfg.groups.push(workspace::Group {
+            id: "screens".into(),
+            name: "Studio".into(),
+            members: vec!["demo-1".into(), "demo-3".into(), "demo-4".into()],
+        });
+        a.cfg.sync = Some(("demo-1".into(), "screens".into()));
+        snapshot(&popup::scene(&a), 430, &format!("{lang}-tray-schedule"));
+        a.action(Act::Nav(Page::Profiles)).unwrap();
+        a.preview_xml(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="&quot;Nova 27Q&quot; s HDMI" m_editbuffer15="HDMI" m_editbuffer1="&quot;Vela 24&quot; s DP1" m_editbuffer16="DP"/></settings>"#).unwrap();
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-import"),
+        );
+        a.reset();
+        a.action(Act::Nav(Page::Settings)).unwrap();
+        a.preview_backup(&serde_json::to_vec(&a.cfg).unwrap())
+            .unwrap();
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-backup"),
+        );
+        a.reset();
+        for (page, _, _) in view::PAGES {
+            a.action(Act::Nav(page)).unwrap();
+            for tab in 0..match page {
+                Page::Controls => 4,
+                Page::Auto => 3,
+                _ => 1,
+            } {
+                a.action(Act::Tab(tab)).unwrap();
+                let s = Scene::compose(&a, 1120, 756);
+                snapshot(&s, 1120, &format!("{lang}-{page:?}-{tab}"));
+                if s.bottom > 756 {
+                    a.scroll = s.bottom - 718;
+                    snapshot(
+                        &Scene::compose(&a, 1120, 756),
+                        1120,
+                        &format!("{lang}-{page:?}-{tab}-end"),
+                    );
+                    a.scroll = 0;
+                }
+            }
+        }
+        let mut api = App::new(null_mut(), true);
+        api.cfg.lang = a.cfg.lang.clone();
+        api.cfg.theme = a.cfg.theme.clone();
+        api.begin_tester(true);
+        api.test_request(1).unwrap();
+        snapshot(
+            &Scene::compose(&api, 1120, 756),
+            1120,
+            &format!("{lang}-api"),
+        );
+        for (page, d, name) in [
+            (Page::Profiles, Dialog::Profile(2), "editor"),
+            (Page::Controls, Dialog::Group(0), "group"),
+            (Page::Auto, Dialog::Schedule(0), "schedule"),
+            (Page::Auto, Dialog::Rule(0), "rule"),
+            (Page::Auto, Dialog::Sync, "sync"),
+            (Page::Auto, Dialog::Location, "location"),
+            (Page::Auto, Dialog::Vacation, "vacation"),
+            (Page::Auto, Dialog::Session, "session"),
+        ] {
+            a.action(Act::Nav(page)).unwrap();
+            a.action(Act::Edit(d)).unwrap();
+            snapshot(
+                &Scene::compose(&a, 1120, 756),
+                1120,
+                &format!("{lang}-{name}"),
+            );
+            a.reset();
+        }
     }
 }

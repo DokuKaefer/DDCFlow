@@ -1,0 +1,788 @@
+accept	Añadir perfiles
+activeInput	Activa
+activeMatrix	LCD (matriz activa)
+addBinding	Añadir asignación
+addFavorite	Mostrar en la bandeja
+addPort	Añadir entrada
+addProfile	Nuevo perfil
+advertised	Anunciado
+allProfiles	Todos los perfiles
+allScreens	Todas las pantallas
+allowHint	Sin marcar, se desactivan tareas, reglas y sincronización. Se borran las asignaciones de inicio de sesión y apagado.
+allowRules	Activar automatizaciones de este archivo
+altKey	Alt
+apertureGrille	CRT (rejilla de apertura)
+apiAccepted	Solicitud aceptada. Comprueba si DDCFlow pide confirmación y verifica la imagen del monitor.
+apiActive	Activa · Solo local
+apiBadReply	La respuesta no corresponde a la API de DDCFlow.
+apiBusy	La API está ocupada. Inténtalo de nuevo en unos segundos.
+apiCheck	Comprobar conexión
+apiChoose	Elegir perfil…
+apiConfirm	¿Enviar «{name}» a DDCFlow? Esto puede cambiar la entrada y dejar la pantalla temporalmente en negro.
+apiCopyError	Error al copiar. Selecciona la respuesta y pulsa Ctrl+C.
+apiFailed	Interfaz no disponible. Comprueba si hay otra instancia de DDCFlow.
+apiGone	Este perfil ya no está disponible. Vuelve a leer los perfiles.
+apiHint	Las aplicaciones de tu cuenta de Windows pueden leer los nombres de los perfiles y los valores de pantalla y solicitar perfiles. Se mantiene la confirmación de entrada si está activada.
+apiInterrupted	Respuesta incompleta. Comprueba la entrada antes de solicitar el perfil otra vez.
+apiLaunchError	No se pudo abrir la prueba de la API local.
+apiMonitors	Leer monitores
+apiNoProfiles	No hay perfiles guardados en DDCFlow.
+apiOffline	No se puede conectar a DDCFlow. Inicia la aplicación y comprueba el acceso local en Ajustes → Stream Deck y API local.
+apiOpen	Abrir la prueba
+apiProfiles	Leer perfiles
+apiReadHint	La prueba de conexión lee los últimos valores. Ninguna de las tres consultas cambia los monitores.
+apiResponse	Respuesta de la API
+apiSelectHint	Elegir un perfil no cambia las entradas.
+apiTool	Prueba de la API local
+apiToolHint	Comprueba la conexión en otra ventana sin cambiar la opción de acceso.
+apiUnavailable	DDCFlow no pudo procesar la solicitud.
+apiUntried	Conexión sin confirmar
+apiWaiting	Esperando a DDCFlow…
+appOpen	Abrir DDCFlow
+appQuit	Salir
+appReadError	No se pudo cargar la lista de aplicaciones.
+appTheme	Igual que DDCFlow
+appearance	Apariencia
+apply	Aplicar
+applying	Enviado
+askDelete	¿Eliminar perfil?
+askFirst	Preguntar antes de cambiar
+assign	Asignar entradas
+auto	Iniciar con Windows
+autoRules	Reglas
+back	Atrás
+backToControls	Volver a los controles
+backupDone	Configuración guardada
+backupExport	Exportar JSON
+backupFailed	Error al guardar o restaurar. Comprueba el destino y los permisos de escritura.
+backupHint	El JSON contiene perfiles, identificadores, atajos, reglas e historial. Mantenlo en privado. Los archivos se guardan en la subcarpeta backups.
+backupImport	Importar JSON
+backupInvalid	Configuración de DDCFlow no válida o archivo superior a 8 MB.
+backupPreview	Revisar restauración
+backupRestore	Guardar copia y restaurar
+backupWarning	DDCFlow guarda una copia antes de sustituir los ajustes y recargar la ventana. Se conserva el historial local.
+backups	Copias de configuración
+basics	Controles básicos
+batchFailed	{count} sin respuesta válida
+batchHint	Los comandos de escritura, tablas y códigos reservados están bloqueados. Consulta los eventos y códigos desconocidos o del fabricante por separado.
+batchProgress	{done} de {total} consultadas
+batchStopped	Cancelado
+batchWaiting	Leyendo funciones…
+bindingInactive	Desactivado
+blocked	Identidad de pantalla ambigua
+blueGain	Ganancia de azul
+bottom	Abajo
+bottomLeft	Abajo a la izquierda
+bottomRight	Abajo a la derecha
+brightness	Brillo
+busy	Enviando comandos…
+busyError	La pantalla está ocupada.
+cancel	Cancelar
+captureHint	Guarda las entradas actuales como perfil o crea tus propias asignaciones.
+changelog	Cambios
+changelogOnUpdateHint	Abre las novedades una vez al iniciar una nueva versión.
+changesAdded	Novedades
+changesChanged	Cambios
+changesFixed	Correcciones
+changesRemoved	Eliminaciones
+chooseFavorites	Elegir favoritos
+clearSearch	Borrar búsqueda
+cliBusy	Comando omitido. Finaliza la acción en DDCFlow y vuelve a intentarlo.
+cliControl	Un control solicitado no está disponible. Comprueba los controles en Pantallas.
+cliDuplicate	Elige una sola entrada por pantalla en cada línea de comandos.
+cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en Entradas.
+cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
+cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
+cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.0.exe --profile "Laptop" o DDCFlow-Rust-0.3.0.exe 1 b 50.
+cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
+clockTime	Hora
+close	Cerrar
+codeExample	P. ej. 0x60
+colorPreset	Preajuste de color
+configFile	Archivo de configuración
+confirm	¿Cambiar de entrada?
+connected	Conectadas · {count}
+connection	Ruta del dispositivo
+connectionLabel	DDC/CI
+contrast	Contraste
+controls	Controles
+copy	Copiar
+copyError	Error de copia. Selecciona el texto y pulsa Ctrl+C.
+create	Desde las entradas actuales
+ctrlKey	Ctrl
+current	Entrada actual
+customColor	Color personalizado
+dark	Oscuro
+ddcAttempts	Intentos de lectura
+ddcCode	Código VCP
+ddcDetails	Detalles
+ddcInvalid	Respuesta no válida
+ddcMonitor	Pantalla «{name}»
+ddcRange	{value} de {max}
+ddcReady	Conectada
+ddcWindows	Código de error de Windows
+deckHint	Usa Stream Deck con la API local. La primera pulsación elige el primer perfil. Mantén pulsado 0,75 segundos para avanzar. Pulsa brevemente para usar el perfil.
+declined	Rechazada
+delete	Eliminar
+deleteGroup	¿Eliminar el grupo de pantallas?
+deleteGroupHint	¿Eliminar «{name}»? Tus perfiles no cambiarán.
+deleteRule	¿Eliminar regla?
+demo	Demo
+desktopShortcut	Crear acceso directo en el escritorio
+diagGood	Los cuatro controles básicos han respondido. No se ha probado el cambio de entrada.
+diagHint	La prueba rápida lee cuatro valores básicos. «Leer todo» consulta también las horas de uso y otras funciones compatibles.
+diagReport	Informe sin números de serie ni identificadores de dispositivo
+diagnostics	Diagnóstico
+direct	Confirmar antes de cambiar de entrada
+directHint	También se aplica al menú de la bandeja, los atajos de teclado, los accesos del escritorio y la línea de comandos.
+discard	Descartar
+disconnect	Una pantalla no está disponible. Actualiza las pantallas.
+display	Pantalla
+dontask	Cambiar directamente la próxima vez
+duplicate	Nombre o atajo en uso.
+duplicateMonitor	Elige un nombre de pantalla único.
+edidMade	Fabricación
+edidModelYear	Año del modelo
+edidPanel	Área de imagen
+edidSize	{width} × {height} cm
+edidSource	Datos del monitor (EDID)
+edidVendor	Código del fabricante · EDID
+edidWeek	{year} · Semana {week}
+edit	Editar
+editGroup	Editar grupo de pantallas
+editPlan	Editar tarea
+editProfile	Editar perfil
+empty	Aún no hay perfiles
+emptyPlansHint	Elige «Nueva tarea» para cambiar de perfil o reducir el brillo al anochecer.
+endDate	Hasta
+ended	Finalizada
+enterRule	Activar perfil
+error	Error
+everyDay	Cada día
+example	Las sugerencias usan las entradas detectadas. Guardar no cambia ninguna entrada.
+exitRule	Perfil posterior
+fadeDuration	Transición en minutos (0 para cambio inmediato)
+fadeMinutes	En {n} min
+failed	Error
+favoriteHint	Usa la estrella para elegir los favoritos del menú de la bandeja.
+favorites	Favoritos
+firmware	Firmware
+firstValue	Primer valor
+fri	Vie
+genericDevice	Pantalla {number}
+globalWheel	Atajos globales
+globalWheelHint	Usa la rueda en otras aplicaciones con las teclas elegidas. El desplazamiento normal sigue disponible.
+greenGain	Ganancia de verde
+groupDuplicate	Ya existe un grupo con ese nombre.
+groupExample	Agrupa pantallas para ajustarlas juntas sin cambiar las demás.
+groupFirst	No hay grupos. Elige Editar y después Nuevo grupo.
+groupHint	Elige un grupo guardado como destino de la rueda o del clic central.
+groupLocked	Este grupo sigue en uso
+groupName	Nombre del grupo
+groupPlaceholder	P. ej. Escritorio
+groupRequired	Introduce un nombre y selecciona al menos una pantalla.
+groupSaveFirst	Guarda los cambios antes de abrir las asignaciones.
+groupStaged	Los grupos nuevos se guardan con la regla.
+groupUsed	Cambia el destino o quita la asignación antes de eliminar el grupo. También cuentan las asignaciones desactivadas.
+groups	Grupos de pantallas
+hFrequency	Frecuencia horizontal
+help	Los nombres y etiquetas personalizados no cambian al cambiar de idioma.
+hex	Valor de entrada, p. ej. 0x11
+hide	Seguir en la bandeja al cerrar
+hideHint	Haz clic derecho en el icono de la bandeja para salir.
+hideSymbols	Ocultar todo
+historyLimit	Las últimas 100 ejecuciones, incluidas las omitidas, se guardan en la configuración local.
+hotkeyHelp	Ctrl, Alt o Mayús con una letra, número o tecla de función. Supr borra el atajo.
+identify	Identificar
+importButton	Importar ajustes XML de ClickMonitorDDC
+importChoose	Elegir pantalla…
+importCollision	Hay varias asignaciones para una pantalla. Revisa las asignaciones.
+importCommand	Comando original
+importCommit	Importar ({count})
+importCount	{selected} de {total} seleccionados
+importDefaultName	Elemento de menú {number}
+importDuplicate	Ese nombre ya existe. Cámbialo para importar.
+importEmpty	El archivo no contiene elementos de menú con comandos.
+importFile	ClickMonitorDDC.xml
+importImplicit	Sin pantalla especificada
+importInvalid	Configuración de ClickMonitorDDC no válida. Elige un archivo ClickMonitorDDC.xml original.
+importInvalidName	Introduce un nombre de 1 a 48 caracteres.
+importItem	Seleccionar elemento {number}
+importLoading	Leyendo archivo…
+importLocation	Busca en %APPDATA%\ClickMonitorDDC o en la carpeta de ClickMonitorDDC.
+importMapped	{matched} de {total} asignadas
+importMatch	Pantalla de destino para {source}
+importMissingPort	Entrada de destino desconocida. Comprueba la asignación o añade el puerto en Entradas.
+importMonitors	Asignación de pantallas
+importName	Nombre del perfil del elemento {number}
+importNotice	Solo se añadirán perfiles nuevos. No se cambiarán las entradas.
+importOther	Cambiar archivo
+importPick	Elegir archivo XML
+importPreview	Vista previa
+importReadError	No se pudo leer el archivo. Elige un XML legible.
+importSame	Mismas entradas que «{name}»
+importSource	ClickMonitorDDC {version}
+importStart	Abre ClickMonitorDDC.xml para revisar el menú, elegir perfiles y asignar pantallas.
+importSuccess	Importación completada ({count})
+importTitle	Importar perfiles de ClickMonitorDDC
+importTooLarge	Elige un archivo XML de hasta 1 MB.
+importUnmapped	Asigna la pantalla arriba.
+importUnsupported	Solo se admiten cambios de entrada con «s». Se omitirá este elemento.
+inUse	Un perfil usa esta entrada.
+inactive	Comprueba DDC/CI en el menú de la pantalla y la conexión del cable.
+inspectNow	Comprobar DDC/CI
+installed	Instalada
+integrations	Stream Deck y API local
+interrupted	Interrumpida
+intro	Cambia varias pantallas con un clic o un atajo.
+invalidChange	Valores de pantalla no válidos.
+invalidCode	Introduce un valor único entre 1 y 255.
+keep	Sin cambios
+keepId	Conservar identificador
+key	Atajo de teclado
+language	Idioma
+languageError	No se pudo leer la carpeta de idiomas.
+languageHelp	Añadir traducciones
+languagePartial	Algunas traducciones faltan o no son válidas. Se muestra el texto predeterminado.
+languageSkipped	No se pudieron cargar estos archivos
+languageTip	Pulsa Recargar para crear la plantilla. Copia language/en.json como language/it.json en la carpeta de configuración, traduce los textos y recarga.
+languageUnavailable	El idioma guardado no está disponible.
+latitude	Latitud
+layout	Disposición de Windows
+left	Izquierda
+light	Claro
+listed	Sí
+loaded	Archivos de idioma recargados
+localApi	Permitir acceso local
+location	Ubicación
+locationHint	Introduce las coordenadas aproximadas de tu ciudad. DDCFlow las guarda en la configuración y calcula el amanecer y el atardecer sin conexión con la hora local de Windows. Usa valores negativos para el oeste y el sur.
+locationRange	La latitud debe estar entre −90 y 90 y la longitud entre −180 y 180.
+loginHint	Activa el inicio automático en Ajustes.
+loginRule	Al iniciar sesión
+longitude	Longitud
+manageBindings	Gestionar asignaciones
+manageGroups	Gestionar grupos
+manual	Valor VCP manual para seleccionar la entrada (0x60).
+manualVcp	Solo individual
+mappingConflict	Una pantalla se ha asignado varias veces. Revisa las asignaciones.
+mappingHint	Asigna las pantallas diferentes. Los elementos sin cambios conservan su identificador.
+maskSerial	Ocultar número de serie
+membersCount	Selección de {count} pantallas
+middle	Centro
+middleClick	Clic central
+milliseconds	{ms} ms
+missed	Hora vencida
+missing	¿Descartar cambios sin guardar?
+missingCaps	La pantalla no ha devuelto una lista de funciones. Algunos controles pueden responder.
+missingTarget	Falta el perfil o grupo
+mon	Lun
+monitor	Pantalla
+monitorDdc	Lecturas del monitor (DDC/CI)
+monitorDetails	Información del monitor
+monitorHint	Usa «Leer todo» para ver las horas de uso y otros datos que indique el monitor.
+monitorHz	Frecuencia vertical
+monitorMissing	Pantalla o ajuste no disponible
+monitorName	Nombre de la pantalla
+monitorOrigin	Windows · {width} × {height}
+moreMonitorInfo	Más datos del monitor
+myPlans	Mis tareas
+needDays	Elige al menos un día de la semana.
+needLocation	Introduce una latitud entre −90 y 90 y una longitud entre −180 y 180.
+needName	Introduce un nombre.
+needProfile	Primero crea un perfil.
+needTime	Elige una hora futura válida.
+needValue	Selecciona al menos un ajuste de pantalla.
+newGroup	Nuevo grupo
+newPlan	Nueva tarea
+newRule	Nueva regla
+next	Elegir entrada
+nextFavorites	Más favoritos
+noChanges	No hay cambios coincidentes
+noGroups	Aún no hay grupos
+noHistory	Aún no hay ejecuciones
+noPlans	Aún no hay tareas
+noPrompt	Sin confirmación
+noSource	Añade entradas en la página Entradas.
+noUpcoming	No hay tareas próximas
+notFound	No se detectaron pantallas
+notread	Sin respuesta DDC/CI
+offline	Desconectada
+onExit	Al cerrar
+onMax	Al maximizar
+onRestore	Cuando no haya ventanas maximizadas
+onRun	Al iniciar
+onlyOnce	Una vez
+openConfig	Abrir carpeta de configuración
+openLanguages	Abrir carpeta de idiomas
+osd	Indicador en pantalla
+osdDuration	Duración
+osdError	No se pudo mostrar el indicador en pantalla.
+osdHint	Tras un ajuste con la rueda o el clic central, cada pantalla afectada muestra brevemente su valor.
+osdLang	Idioma del menú
+osdPosition	Posición
+osdPreview	Vista previa en la pantalla seleccionada
+osdShow	Mostrar valores modificados
+overSliders	Rueda sobre los controles
+overview	Pantallas
+partial	Aplicada parcialmente
+partialRead	Faltan valores. Comprueba DDC/CI en la pantalla y prueba una conexión directa sin base.
+pauseDay	Pausar por hoy
+pausedToday	En pausa por hoy
+pendingHint	Aún sin verificar. Actualiza para comprobarlo.
+pickMembers	Selecciona las pantallas en el esquema. Vuelve a pulsar para desmarcarlas.
+pipeAddress	DDCFlow.RustPreview.v1
+placeholder	P. ej. Oficina
+planConflict	Coincide con «{name}». Cambia la hora, la duración o el destino.
+planDate	Fecha
+planDependency	Si eliminas este elemento se desactivarán sus tareas. Podrás asignar otro destino más adelante.
+planExample	P. ej. Luz nocturna
+planInvalid	Revisa los ajustes e introduce una transición de 0 a 720 minutos.
+planName	Nombre
+planPreview	Vista previa
+planProfile	Perfil
+planValues	Ajustes de pantalla
+platformError	DDCFlow requiere Windows.
+portDp1	DisplayPort 1
+portDp2	DisplayPort 2
+portDvi1	DVI
+portDvi2	DVI 2
+portHdmi1	HDMI 1
+portHdmi2	HDMI 2
+portLabel	Etiqueta
+portVga1	VGA 1
+portVga2	VGA 2
+portable	Portátil
+portableHint	Los ajustes y perfiles están en «DDCFlow-Rust.data» junto al ejecutable.
+portableMode	Usar modo portátil
+portsLoading	Detectando entradas…
+powerMode	Modo de energía
+powerOff	Apagado
+powerOn	Encendido
+powerStandby	En espera
+powerSuspend	Suspendido
+press	Pulsa las teclas
+previousFavorites	Favoritos anteriores
+primaryScreen	Pantalla principal
+processExample	P. ej. studio.exe
+processName	Aplicación abierta o nombre del ejecutable
+profileAll	Todas a {input}
+profileName	Nombre del perfil
+profileOne	{monitor} a {input}
+profileWarn	Atajo no disponible
+profiles	Perfiles
+programHint	Elige un perfil para el próximo inicio o al maximizar una ventana.
+programRules	Perfiles por aplicación
+quick	Cambio rápido
+quickMenu	Controles rápidos
+quickVcp	Prueba rápida
+ranAt	Registrada el
+reachability	Conexión
+readAllVcp	Leer todo
+readBrightness	No se pudo leer el brillo. Vuelve a intentarlo.
+readCode	Leer
+readContrast	No se pudo leer el contraste. Vuelve a intentarlo.
+readError	Error de lectura
+readVolume	No se pudo leer el volumen de la pantalla. Vuelve a intentarlo.
+reading	Leyendo pantallas…
+readingValue	Valor / máximo
+redGain	Ganancia de rojo
+refresh	Actualizar
+releaseVersion	Versión {version}
+reloadLanguages	Recargar
+remove	Quitar
+removeFavorite	Quitar de la bandeja
+reportCopied	Informe copiado
+required	Introduce un nombre y asigna al menos una entrada.
+rescan	Volver a detectar entradas
+reset	Borrar selección
+resume	Reanudar
+revealSerial	Mostrar número de serie
+right	Derecha
+ruleDuplicate	Ya existe una regla para este activador.
+ruleInvalid	Introduce un nombre de archivo EXE y elige un perfil.
+ruleOff	Sin acción
+ruleWarning	Las reglas activas cambian las entradas sin confirmación. Una entrada sin señal puede dejar la pantalla en negro.
+runHistory	Historial
+running	En curso
+sat	Sáb
+save	Guardar
+saved	Guardado
+scanFailed	No se pudieron leer las pantallas.
+scheduleBusy	DDCFlow estaba ocupado.
+scheduleHint	Las tareas se ejecutan mientras DDCFlow está abierto, incluso en la bandeja. Se omiten las tareas vencidas.
+scheduleOverlap	Otra tarea ya controla ese ajuste o entrada.
+scheduledConfirm	Confirma el cambio en el minuto siguiente a la hora prevista. Después se omitirá.
+schedules	Automatización
+searchAgain	Prueba otra versión o palabra clave.
+searchHistory	Buscar cambios
+secondValue	Segundo valor
+sent	Comando enviado
+serial	Número de serie
+sessionHint	El inicio de sesión usa el arranque automático de DDCFlow. Al apagar, DDCFlow debe seguir ejecutándose y las pantallas deben estar accesibles.
+sessionRules	Inicio de sesión y apagado de Windows
+settings	Ajustes
+settingsError	No se pudieron cargar los ajustes.
+shadowMask	CRT (máscara de sombra)
+shiftKey	Mayús
+shortcutCreated	Se ha creado {file} en el escritorio.
+shortcutDemo	La aplicación de Windows crea el acceso directo. Esta demo no modifica tu escritorio.
+shortcutExists	Ya hay un archivo con ese nombre en el escritorio. Cámbiale el nombre antes de crear otro acceso directo.
+shortcutFailed	No se pudo crear el acceso directo. Comprueba el perfil y los permisos del escritorio.
+showChangelogOnUpdate	Mostrar los cambios tras actualizar
+shutdownRule	Al apagar o reiniciar
+silentWarning	Esta tarea cambia las entradas automáticamente aunque otros cambios requieran confirmación.
+skipOnce	Omitir una vez
+skipped	Omitida
+sourceHint	Asigna un nombre a cada pantalla y sus entradas.
+sources	Entradas
+startDate	Desde
+startHint	Se inicia en la bandeja del sistema.
+storage	Almacenamiento
+storageBackedUp	Ubicación cambiada. Se han guardado copias de los archivos anteriores en la nueva carpeta.
+storageBackup	Antes de sustituir los archivos de destino, DDCFlow los guardará en una subcarpeta backup-…
+storageChanged	La ubicación ha cambiado fuera de DDCFlow. Reinicia la aplicación.
+storageConflict	El destino ya contiene ajustes. Cárgalos o transfiere los ajustes y perfiles actuales. Los archivos originales se conservarán.
+storageDestination	Nueva ubicación
+storageFailed	No se pudo cambiar. Comprueba los permisos de escritura en la carpeta de la aplicación y en la de destino.
+storageRollback	No se pudo restaurar todo el destino. Comprueba la copia de seguridad y la carpeta de origen.
+storageSaved	Ajustes copiados y ubicación cambiada.
+storageTransfer	DDCFlow copiará los ajustes y perfiles a la nueva ubicación. Los originales se mantendrán en la carpeta actual.
+storageWriteError	No se pudieron guardar los ajustes. Comprueba la ubicación y los permisos de escritura.
+success	Completada
+sun	Dom
+sunrise	Amanecer
+sunset	Atardecer
+switch	Cambiar
+switchPortable	¿Activar el modo portátil?
+switchUser	¿Usar la carpeta de usuario?
+symbolColor	Color
+symbolHelp	Gira la rueda sobre un número para ajustarlo o pulsa el botón central para alternar entre dos valores. Personaliza ambas acciones con el botón de controles. La flecha de la barra de tareas muestra los iconos ocultos.
+symbolHint	Elige una pantalla y muestra valores individuales junto a DDCFlow. Los iconos adicionales están desactivados de forma predeterminada.
+symbols	Iconos de bandeja
+syncDependency	Si eliminas el grupo, se desactivará la sincronización de brillo.
+syncEnabled	Activar la sincronización de brillo
+syncEvery	Cada {seconds} segundos
+syncGroup	Grupo de destino
+syncGroupHint	Elige un grupo de destino en Controles → Grupos de pantallas o créalo aquí al editar.
+syncHint	Al activar la función, los monitores de destino adoptan el porcentaje de brillo del origen. Los cambios en el monitor de origen o en DDCFlow se aplican en la siguiente comprobación.
+syncInterval	Intervalo de comprobación
+syncPreview	Haz clic en un monitor para elegir el origen. Solo lo siguen los destinos azules. La vista previa no cambia ningún valor.
+syncRequired	Elige una fuente y un grupo que contenga otra pantalla.
+syncRule	Sincronizar brillo
+syncSource	Pantalla de origen
+syncTarget	Destino
+system	Sistema
+takeCurrent	Usar actuales
+techEl	EL
+techLcos	LCoS
+techMoving	MEMS dinámicos
+techOled	OLED
+techPlasma	Plasma
+techStatic	MEMS estáticos
+templates	Plantillas de perfiles
+theme	Tema
+thu	Jue
+today	Hoy
+top	Arriba
+topLeft	Arriba a la izquierda
+topRight	Arriba a la derecha
+trayError	El menú de la bandeja no está disponible.
+trayFavorite	Mostrar como favorito en el menú de la bandeja
+trayInput	Entrada
+trayLocked	Cierra el cuadro de diálogo de la ventana principal o guarda los cambios primero.
+trayPin	Fijar menú
+trayUnpin	Desfijar menú
+trayWheel	Icono de bandeja
+trayWheelHint	Gira la rueda sobre el icono de DDCFlow en el área de notificación de Windows.
+trigger	Activador
+try	Ver plantillas
+tue	Mar
+unavailable	No disponible
+underPointer	Bajo el puntero
+undoSkip	Restablecer la tarea del {date}
+unknown	Desconocido
+upNext	A continuación
+usageHint	Tiempo de uso activo indicado por el monitor, sin espera.
+usageHours	Horas de uso
+useExisting	Cargar existentes
+useGroup	Usar grupo
+userFolder	Carpeta de usuario
+userFolderHint	Los ajustes y perfiles se guardan en la carpeta de usuario de Windows.
+vFrequency	Frecuencia vertical
+vacation	Modo vacaciones
+vacationHint	Pausa las tareas en las fechas elegidas. Se reanudarán automáticamente al día siguiente.
+vcp00	Página de códigos VCP
+vcp01	Desmagnetización
+vcp02	Indicador de cambios de ajustes
+vcp03	Teclas virtuales
+vcp04	Restablecer ajustes de fábrica
+vcp05	Restablecer brillo y contraste
+vcp06	Restablecer geometría
+vcp08	Restablecer colores
+vcp0A	Restablecer ajustes de TV
+vcp0B	Paso de temperatura de color
+vcp0C	Temperatura de color solicitada
+vcp0E	Reloj de píxeles
+vcp11	Corrección del tono de piel
+vcp17	Compensación visual
+vcp1C	Enfoque
+vcp1E	Ajuste automático
+vcp1F	Ajuste automático del color
+vcp20	Posición horizontal
+vcp22	Ancho de imagen
+vcp24	Distorsión de cojín horizontal
+vcp26	Balance de cojín horizontal
+vcp28	Convergencia horizontal rojo/azul
+vcp29	Convergencia horizontal magenta/verde
+vcp2A	Linealidad horizontal
+vcp2C	Balance de linealidad horizontal
+vcp2E	Ampliación de escala de grises
+vcp30	Posición vertical
+vcp32	Altura de imagen
+vcp34	Distorsión de cojín vertical
+vcp36	Balance de cojín vertical
+vcp38	Convergencia vertical rojo/azul
+vcp39	Convergencia vertical magenta/verde
+vcp3A	Linealidad vertical
+vcp3C	Balance de linealidad vertical
+vcp3E	Fase del reloj
+vcp40	Inclinación horizontal
+vcp41	Inclinación vertical
+vcp42	Corrección trapezoidal horizontal
+vcp43	Corrección trapezoidal vertical
+vcp44	Rotación de imagen
+vcp46	Apertura de esquinas superiores
+vcp48	Curvatura de esquinas superiores
+vcp4A	Apertura de esquinas inferiores
+vcp4C	Curvatura de esquinas inferiores
+vcp52	Control activo
+vcp54	Conservación del rendimiento de pantalla
+vcp56	Muaré horizontal
+vcp58	Muaré vertical
+vcp59	Saturación · Rojo
+vcp5A	Saturación · Amarillo
+vcp5B	Saturación · Verde
+vcp5C	Saturación · Cian
+vcp5D	Saturación · Azul
+vcp5E	Saturación · Magenta
+vcp63	Par de altavoces
+vcp64	Volumen del micrófono
+vcp65	Estado del conector de audio
+vcp66	Sensor de luz ambiental
+vcp6B	Retroiluminación blanca
+vcp6C	Nivel de negro del rojo
+vcp6D	Retroiluminación roja
+vcp6E	Nivel de negro del verde
+vcp6F	Retroiluminación verde
+vcp70	Nivel de negro del azul
+vcp71	Retroiluminación azul
+vcp72	Gamma
+vcp73	Tamaño de la tabla de color
+vcp74	Entrada de la tabla de color
+vcp75	Bloque de la tabla de color
+vcp76	Llamada a función del monitor
+vcp78	Datos de identificación del monitor
+vcp7C	Zoom
+vcp82	Espejo horizontal
+vcp84	Espejo vertical
+vcp86	Escala de imagen
+vcp87	Nitidez
+vcp88	Modulación de velocidad de barrido
+vcp8A	Saturación del color
+vcp8B	Cambiar canal de TV
+vcp8C	Nitidez de TV
+vcp8D	Silencio / pantalla apagada
+vcp8E	Contraste de TV
+vcp8F	Agudos
+vcp90	Tono
+vcp91	Graves
+vcp92	Nivel de negro de TV
+vcp93	Balance estéreo
+vcp94	Modo de audio
+vcp95	Borde izquierdo de ventana
+vcp96	Borde superior de ventana
+vcp97	Borde derecho de ventana
+vcp98	Borde inferior de ventana
+vcp9A	Fondo de ventana
+vcp9B	Tono · Rojo
+vcp9C	Tono · Amarillo
+vcp9D	Tono · Verde
+vcp9E	Tono · Cian
+vcp9F	Tono · Azul
+vcpA0	Tono · Magenta
+vcpA2	Activar o desactivar ajuste automático
+vcpA4	Máscara de ventana
+vcpA5	Selección de ventana
+vcpA6	Tamaño de ventana
+vcpA7	Transparencia de ventana
+vcpAA	Orientación de pantalla
+vcpB0	Guardar o restaurar ajustes
+vcpB2	Distribución de subpíxeles
+vcpB4	Sincronización de la fuente
+vcpB5	Codificación de color de la fuente
+vcpB6	Tecnología de pantalla
+vcpB7	Estado de pantalla DPVL
+vcpB8	Contador de paquetes DPVL
+vcpB9	Origen X DPVL
+vcpBA	Origen Y DPVL
+vcpBB	Errores de cabecera DPVL
+vcpBC	Errores de datos DPVL
+vcpBD	Identificador de cliente DPVL
+vcpBE	Control de enlace DPVL
+vcpC0	Horas de uso del monitor
+vcpC2	Longitud del descriptor del monitor
+vcpC3	Transferencia del descriptor del monitor
+vcpC4	Mostrar descriptor del monitor
+vcpC6	Clave de activación de aplicaciones
+vcpC8	Identificador del controlador de pantalla
+vcpC9	Versión del firmware del monitor
+vcpCA	Menú en pantalla (OSD)
+vcpCC	Idioma del menú en pantalla (OSD)
+vcpCD	Indicadores de estado
+vcpCE	Tamaño de la pantalla auxiliar
+vcpCF	Datos de la pantalla auxiliar
+vcpCode	Código
+vcpD0	Selección de salida
+vcpD2	Número de inventario
+vcpD4	Modo de vídeo estereoscópico
+vcpD7	Salida de alimentación auxiliar
+vcpDA	Modo de barrido
+vcpDB	Modo de imagen
+vcpDC	Preajuste de uso del monitor
+vcpDE	Memoria temporal
+vcpEventHint	La lectura retira el siguiente aviso de cambio de la cola del monitor.
+vcpExplorer	Explorador VCP
+vcpFeature	Función
+vcpHint	Diagnóstico de solo lectura. Escribe el código con 0x o en decimal, por ejemplo 0x10 o 16 para el brillo.
+vcpMissing	Sin datos del monitor
+vcpNoRead	No se puede leer en el diagnóstico
+vcpReserved	Código reservado
+vcpTable	Datos de tabla
+vcpUnknown	Función desconocida
+vcpVersion	Versión VCP
+vcpWriteOnly	Solo escritura
+vendorCode	Función del fabricante
+volume	Volumen
+waiting	Pendiente de confirmación
+warn	La pantalla puede quedarse en negro. Quizá necesites los botones del monitor para volver.
+wed	Mié
+weekdays	Lun–vie
+weekend	Sáb–dom
+whatsNew	¿Qué hay de nuevo?
+wheel	Rueda
+wheelAction	Control
+wheelCombo	Gesto
+wheelNoTarget	Ninguna pantalla conectada de la selección admite este control.
+wheelRange	Elige un paso de 1 a 100 y dos valores distintos de 0 a 100.
+wheelSteps	Paso por muesca
+wheelTarget	Destino
+wheelUnavailable	Windows no pudo activar el control de la rueda. Desactívalo y vuelve a activarlo.
+win	Integración con Windows
+writeBrightness	No se pudo ajustar el brillo. Comprueba el valor actual.
+writeContrast	No se pudo ajustar el contraste. Comprueba el valor actual.
+writeError	Error de escritura
+writeFailed	Ha fallado al menos un comando DDC.
+writeInput	No se pudo cambiar de entrada. Comprueba la entrada activa en el monitor.
+writeVolume	No se pudo ajustar el volumen de la pantalla. Comprueba el valor actual.
+title	DDCFlow · Vista previa Rust
+brand	DDCFlow
+simulation	Simulación
+readonly	Solo lectura
+real	Monitores de Windows
+unlock	Habilitar control
+unlockHint	Los cambios afectarán a los monitores reales hasta el cierre.
+activeMode	Control activo
+mode	Modo de uso
+inTray	Minimizar
+firstStep	Leer monitores de Windows
+notebook	Portátil
+desktop	Escritorio
+console	Consola
+scenario	Prueba de lectura
+normal	Normal
+temp	Error temporal
+down	No disponible
+partialInputs	Lista incompleta
+ready	Listo
+retry	Segundo intento correcto tras 60 ms.
+failedRead	Sin respuesta tras tres intentos con pausas de 60 y 120 ms.
+incomplete	Se conservan las entradas guardadas.
+localKeys	Activar atajos globales
+single	Monitor único
+oneMore	Más acciones
+tabs	Secciones
+previewVersion	Vista nativa Rust
+news	Monitores, perfiles, entradas, controles, automatización y diagnóstico en una ventana nativa de Windows.
+sandboxHint	La simulación no controla monitores reales.
+shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
+dismiss	Cerrar
+modeNotice	Solo lectura. Los perfiles de prueba se guardan por separado.
+languageList	Deutsch · English · Français · Español
+toggleValues	Clic central
+backupInfo	Las reglas, horarios y accesos importados quedan desactivados.
+backupSafe	Abrir las copias privadas
+xmlSafe	Importar solo cambios de entrada inequívocos.
+onlyToday	Hoy
+useActions	Controles avanzados
+program	Aplicación (.exe)
+pause	Pausar
+realNotice	Solo lectura. Habilitar en Ajustes.
+miniHint	Desplazar para ver más
+settingsSafe	Ajustes separados para simulación y monitores reales.
+globalHint	Ctrl + Alt + rueda o clic central
+noMapping	Asignación ambigua. No se ha modificado nada.
+chosen	Seleccionado
+unitHour	h
+noAction	Sin acción
+vcpResult	Valor / máximo
+on	Sí
+off	No
+unlinked	Sin vincular
+newsTitle	Control y diagnóstico de monitores
+newsLook	Los controles son más suaves. Las listas usan el tema claro u oscuro y admiten el teclado.
+newsTray	Haz clic derecho en el icono de la bandeja para ver controles, entradas y favoritos.
+newsRead	Lee monitores de Windows en Ajustes. Los cambios requieren tu autorización.
+newsInspect	El diagnóstico muestra datos y funciones. Puedes detener la lectura o copiar un informe sin identificadores.
+newsRules	Los perfiles, horarios y grupos permiten cambiar entradas y sincronizar el brillo.
+newsStart	Prueba cuatro monitores simulados
+newsDemo	Elige un monitor y prueba las entradas, el brillo, el contraste y el volumen.
+newsFix	Mejoras
+newsAdd	Novedades
+menuLocale33	eslovaco
+menuLocale12	turco
+menuLocale2	inglés
+menuLocale21	estonio
+menuLocale25	hindi
+menuLocale28	lituano
+menuLocale37	vietnamita
+menuLocale14	portugués (Brasil)
+menuLocale7	coreano
+menuLocale23	griego
+menuLocale9	ruso
+menuLocale1	chino (tradicional)
+menuLocale24	hebreo
+menuLocale20	neerlandés
+menuLocale27	letón
+menuLocale13	chino (simplificado)
+menuLocale35	tailandés
+menuLocale4	alemán
+menuLocale22	finés
+menuLocale36	ucraniano
+menuLocale32	serbio
+menuLocale3	francés
+menuLocale6	japonés
+menuLocale18	checo
+menuLocale15	árabe
+menuLocale5	italiano
+menuLocale26	húngaro
+menuLocale8	portugués (Portugal)
+menuLocale30	polaco
+menuLocale17	croata
+menuLocale29	noruego
+menuLocale31	rumano
+menuLocale19	danés
+menuLocale10	español
+menuLocale11	sueco
+menuLocale34	esloveno
+menuLocale16	búlgaro

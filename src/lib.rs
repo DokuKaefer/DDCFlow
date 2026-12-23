@@ -9,8 +9,27 @@ pub struct Id(pub u8);
 pub enum Source {
     DisplayPort,
     Hdmi,
+    Port(u8),
 }
 use Source::*;
+impl Source {
+    pub fn from_code(n: u8) -> Self {
+        match n {
+            15 => DisplayPort,
+            17 => Hdmi,
+            _ => Self::Port(n),
+        }
+    }
+    pub fn code(self) -> u8 {
+        match self {
+            DisplayPort => 15,
+            Hdmi => 17,
+            Self::Port(n) => n,
+        }
+    }
+}
+pub mod commands;
+pub mod workspace;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scenario {

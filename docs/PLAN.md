@@ -1,31 +1,30 @@
-# Funktionsumfang und nächste Schritte
+# Entwicklungsplan für DDCFlow
 
-„Funktionsfähig“ bezeichnet eine direkt nutzbare Funktion der Vorschau. „Nur simuliert“ bedeutet, dass die Bedienung mit erfundenen Geräten und flüchtigen Daten funktioniert. „Offen“ bezeichnet Arbeit für spätere Etappen.
+## Git und Datenschutz
 
-| Bereich | Stand | Umfang der Vorschau |
-| --- | --- | --- |
-| Verschiebbares Fenster und Skalierung | funktionsfähig | Bleibt bei Fokusverlust offen, mit Mindestgröße |
-| Auswahl und Anordnung | funktionsfähig | Aus Rechtecken der virtuellen Arbeitsfläche berechnet, auch mit negativem Ursprung und Einzelansicht |
-| Sprache und lokale Tastaturbedienung | funktionsfähig | Deutsch und Englisch, Tab, Ziffern, Pfeiltasten und sichtbarer Fokus |
-| Tray-Grundfunktionen | funktionsfähig | Ein Symbol, Ausblenden, Öffnen und Beenden |
-| Monitorliste, Modell, Auflösung und DDC/CI | nur simuliert | Vier Geräte mit festen Testkennungen |
-| Eingangswechsel, Helligkeit, Kontrast und Lautstärke | nur simuliert | Pro Gerät, ohne Zugriff auf Hardware |
-| Schnellwechsel und Ausnahmen | nur simuliert | Zwei feste Profile und Ausnahme für Monitor 4 |
-| Lesefehler, Wiederholungen und Eingangslisten | nur simuliert | Drei Tests, Detailtexte und zuletzt bekannte Werte |
-| Gerätesuche, stabile Zuordnung und Hotplug unter Windows | offen | Keine EDID- oder DDC-Abfragen |
-| Benutzerprofile, Gruppen, Sicherungen und Migration | offen | Keine dauerhafte Speicherung |
-| Zusätzliche Tray-Symbole, Mausrad, OSD und globale Tastenkürzel | offen | Keine Registrierung im Betriebssystem |
-| Automatisierungen, Zeitpläne und Sperren | offen | Keine Hintergrundaktionen auf Geräte |
-| Diagnose, VCP-Explorer und ClickMonitorDDC-Import | offen | Keine echten Diagnosedaten |
-| Desktopverknüpfungen, CLI, lokale API und Stream Deck | offen | Keine externen Steuerzugänge |
-| Portable ZIP, Setup und Aktualisierung | offen | Lokale EXE ohne Installation |
+Aktuell gilt ausschließlich lokale Entwicklung. Das separate private GitHub-Repository bleibt leer. Kein Push, kein Tag, kein Release und keine Änderung der Sichtbarkeit. Für jede spätere Übertragung braucht es eine ausdrückliche Freigabe. Der Repositoryname kann später geändert werden.
 
-## Reihenfolge
+- Nur im geprüften Projektordner arbeiten. Fremde Arbeitsverzeichnisse und deren Git-Daten bleiben unverändert. Keine Übernahme von Git-Objekten, lokalen Berichten oder Einstellungen.
+- Beiträge für Leser schreiben, die DDCFlow zum ersten Mal sehen. Kommentare erläutern den Code, seine Wirkung und seine Grenzen. Keine Projektvergleiche, historischen Versionsverweise oder privaten Entstehungsnotizen. Erforderliche Lizenz- und Urheberhinweise erhalten.
+- Vor jedem Commit effektiven Autor und Committer einschließlich Umgebungsvariablen und Signaturen prüfen. Ausschließlich DokuKaefer und die bestätigte Noreply-Adresse verwenden. Keine globalen Änderungen.
+- Dateien einzeln vormerken und den vollständigen Git-Index inhaltlich und mit dem lokalen Prüfer kontrollieren. Keine persönlichen Namen, Mailadressen, Benutzer- oder Rechnernamen, privaten Pfade, Zugangsdaten, echten Gerätekennungen, EDID-Datensätze, Profile, Koordinaten, Sicherungen oder Protokolle einchecken. Ausschließlich erfundene Testdaten. Funde nur maskiert melden.
+- Pfade im Build ersetzen. EXE inklusive UTF-16, Debug-Sektionen und PDB-Verweisen sowie spätere Pakete samt entpackten Inhalten getrennt prüfen. Ausgaben und Bilder bleiben lokal. Bei unklaren Funden anhalten.
+- Vor einem genehmigten Push Kontozuordnung, Zieladresse, private Sichtbarkeit und erwarteten Stand kontrollieren. Gesamte erreichbare Historie einschließlich Dateinamen, Nachrichten und Tag-Metadaten prüfen. Nur den überprüften Hauptbranch sichern.
+- Eine öffentliche Veröffentlichung ist eine eigene Entscheidung. Dafür Kontosichtbarkeit, Name, rechtliche Angaben, Lizenzen und Datenschutz einzeln prüfen.
 
-1. **Nur lesen.** Ein Windows-Modul ermittelt zunächst die Topologie. Physische Ausgänge und Modellmerkmale dienen der Zuordnung, wechselnde Bildschirmnummern allein reichen dafür nicht. Mehrdeutige Zuordnungen sperren. Nur explizit angeforderte Lesevorgänge über die Warteschlange ausführen. Beim Umstecken veraltete Antworten verwerfen. Ein Testbackend soll jeden Schreibversuch in dieser Phase als Fehler melden.
-2. **Gezielte Hardwaretests.** Erst nach Freigabe ein eindeutig zugeordnetes Gerät und einen einzelnen Wert prüfen. Vorher Rückweg, aktiven Eingang und einen erreichbaren Alternativzugang klären. Nur Lesevorgänge wiederholen. Teilerfolge pro Gerät anzeigen.
-3. **Profile und Übernahme.** Eigene Speicherung mit Versionsschema. Bestehende Daten erst nach ausdrücklicher Auswahl als Kopie prüfen, Zuordnungen zeigen und Änderungen getrennt bestätigen. Die bisherige Konfiguration intakt lassen.
-4. **Alltag und Diagnose.** Tray und Mausrad erweitern, danach Tastenkürzel, Automatisierungen, Zeitpläne, VCP-Diagnose und ClickMonitorDDC-Import einzeln absichern.
-5. **Anbindungen und Verteilung.** CLI, lokale API und Stream Deck getrennt planen. Danach portable ZIP und Setup mit vollständigen Lizenzhinweisen und reproduzierbarer Paketprüfung vorbereiten.
+## Anwendung
 
-Eine öffentliche Freigabe ist eine separate Entscheidung. Zuvor bleiben Kontosichtbarkeit, abschließende Lizenzprüfung, Impressum, Produktname und ein erneuter Datenschutzcheck einschließlich Historie, Tags und Paketen zu klären.
+Die Windows-App hat eine native Rust-Oberfläche. Anthrazit, türkise Akzente, die Seitenleiste und die räumliche Monitoranordnung gehören zum Design. Gerätedaten, Profilbearbeitung und Steuerbefehle bleiben voneinander getrennt.
+
+1. Monitorübersicht mit Schnellwechsel, Identifikation, Eingang und drei Reglern. Die Darstellung folgt den Windows-Koordinaten und skaliert mit dem Fenster.
+2. Profile, Eingänge, Steuerung, Automatisierung, Diagnose, Einstellungen und Changelog in vier Sprachen. Unbestätigte Bearbeitung und Navigation dürfen keine Gerätebefehle auslösen.
+3. Tests mit virtuellen Geräten. Windows-Geräte ausschließlich nach Auswahl einlesen. Änderungen erfordern eine eigene Freigabe. Keine Hardwaretests ohne Auftrag.
+4. Tastatur, Infobereich, Skalen, Bildschirmhinweise, Zeitpläne, Import und Schnittstellen einzeln prüfen. Den Teststand und offene Punkte in [INTERNAL.md](INTERNAL.md) festhalten.
+5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung sind Geräte- und Kompatibilitätstests, Paketprüfung, Barrierefreiheit und vollständige Lizenzunterlagen erforderlich.
+
+## Prüfliste für die nächste Sitzung
+
+* Nur synthetische Daten in Ansichten, Tests, Beispielen und Git. Seriendaten, Beschriftungen aus Nutzerprofilen und lokale Pfade dürfen auch in Commitnachrichten und Paketmetadaten nicht vorkommen.
+* Für die lokale Vorschau werden die EXE, das App-Archiv und das separate Zusatzmodul mit dem Paketprüfer kontrolliert. Prüfsummen, lokale Bilder und Binärdateien liegen ausschließlich im ignorierten Ausgabeordner.
+* Gerätewechsel und realen Betrieb erst nach ausdrücklichem Auftrag testen. Die Freigabe zum lokalen Commit umfasst weder Geräteschreibtests noch eine externe Sicherung.
+* Vor einer späteren Installation die gleichzeitige Nutzung mit anderen Programmen, Dateizuordnungen und Autostart prüfen. Vor einer Verteilung Installations- und Deinstallationswege, Sprachwahl und den vollständigen Inhalt der Pakete testen.

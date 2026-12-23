@@ -1,0 +1,523 @@
+//! Single owner for both physical and simulated sessions. No diagnostics go to disk.
+use crate::{batch::BATCH, ddc};
+use monitor_core::{
+    commands::{Update, restriction},
+    *,
+};
+use std::{
+    collections::BTreeMap,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    thread,
+};
+pub type Values = BTreeMap<u8, Option<(u32, u32)>>;
+pub enum Job {
+    Scan(bool),
+    Apply(Vec<Update>),
+    Adjust(Vec<String>, usize, i16, Option<[u8; 2]>),
+    Sync(String, Vec<String>),
+    Inspect(String, Option<u8>, bool),
+    Test(String, Scenario),
+}
+#[derive(Default, Clone)]
+pub struct Diagnostics {
+    pub id: String,
+    pub codes: Vec<u8>,
+    pub values: Values,
+}
+pub enum Reply {
+    Panels(Vec<ddc::Display>),
+    Adjusted(bool),
+    Feedback(String, Option<ddc::DdcFailure>),
+    Report(Diagnostics),
+    Progress(Diagnostics, usize),
+    Notice(&'static str),
+}
+pub fn levels(m: &ddc::Display) -> [Option<u8>; 3] {
+    [m.brightness, m.contrast, m.volume]
+}
+pub fn demo() -> Vec<ddc::Display> {
+    let models = ["Nova 27Q", "Vela 24", "Atlas 25", "Luma 24"];
+    let mut panels = Vec::new();
+    for (i, (x, y)) in [(0, 0), (0, -1440), (-2560, 0), (2560, 0)]
+        .into_iter()
+        .enumerate()
+    {
+        panels.push(ddc::Display {
+            id: format!("demo-{}", i + 1),
+            number: (i + 1).to_string(),
+            model: models[i].into(),
+            x,
+            y,
+            width: 2560,
+            height: 1440,
+            input: Some(if i == 3 { 17 } else { 15 }),
+            ports: vec![15, 17, 18],
+            brightness: Some([56, 65, 58, 50][i]),
+            contrast: Some([60, 55, 50, 62][i]),
+            volume: Some([50, 20, 45, 38][i]),
+            ..Default::default()
+        });
+    }
+    panels
+}
+fn private_key(value: &str) -> String {
+    // Opaque local key, not an authentication mechanism. Detect collisions on every scan.
+    let hash = value.bytes().fold(0xcbf29ce484222325u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    });
+    format!("panel-{hash:016x}")
+}
+struct Session {
+    real: bool,
+    panels: Vec<ddc::Display>,
+    keys: BTreeMap<String, String>,
+    layout: String,
+    failures: BTreeMap<String, Scenario>,
+    feedback: Vec<(String, Option<ddc::DdcFailure>)>,
+}
+impl Session {
+    fn new() -> Self {
+        Self {
+            real: false,
+            panels: demo(),
+            keys: BTreeMap::new(),
+            layout: String::new(),
+            failures: BTreeMap::new(),
+            feedback: vec![],
+        }
+    }
+    fn scan(&mut self, real: bool) -> Result<(), &'static str> {
+        if !real {
+            if self.real {
+                *self = Self::new();
+            }
+            return Ok(());
+        }
+        let before = ddc::layout_key();
+        let mut list = ddc::scan(ddc::Mode::Full).map_err(|_| "scanFailed")?;
+        if before != ddc::layout_key() || list.is_empty() {
+            return Err("scanFailed");
+        }
+        let mut keys = BTreeMap::new();
+        for m in &mut list {
+            let id = private_key(&m.id);
+            if keys
+                .insert(id.clone(), std::mem::replace(&mut m.id, id))
+                .is_some()
+            {
+                return Err("duplicateMonitor");
+            }
+        }
+        self.keys = keys;
+        self.layout = before;
+        self.panels = list;
+        self.real = true;
+        Ok(())
+    }
+    fn key(&self, id: &str) -> Result<String, &'static str> {
+        if !self.panels.iter().any(|d| d.id == id && !d.blocked)
+            || self.failures.get(id) == Some(&Scenario::Offline)
+        {
+            return Err("monitorMissing");
+        }
+        if !self.real {
+            return Ok(id.to_string());
+        }
+        self.keys.get(id).cloned().ok_or("monitorMissing")
+    }
+    fn change(&mut self, ops: Vec<Update>) -> Result<(), &'static str> {
+        let mut batch = vec![];
+        for item in &ops {
+            let id = self.key(&item.id)?;
+            let [brightness, contrast, volume] = item.levels;
+            if item.input == Some(0)
+                || item.levels.iter().flatten().any(|v| *v > 100)
+                || batch.iter().any(|c: &ddc::Change| c.id == id)
+            {
+                return Err("invalidChange");
+            }
+            batch.push(ddc::Change {
+                id,
+                input: item.input,
+                brightness,
+                contrast,
+                volume,
+            });
+        }
+        if self.real {
+            if self.layout != ddc::layout_key() {
+                return Err("monitorMissing");
+            }
+            let out = ddc::apply(batch).map_err(|_| "writeFailed")?;
+            let mut failed = false;
+            for result in out {
+                if let Some(item) = ops
+                    .iter()
+                    .find(|c| self.keys.get(&c.id) == Some(&result.id))
+                {
+                    if result.error.is_none() {
+                        self.accept(item);
+                    } else {
+                        failed = true;
+                    }
+                    self.feedback.push((item.id.clone(), result.error));
+                }
+            }
+            return if failed { Err("writeFailed") } else { Ok(()) };
+        }
+        for op in &ops {
+            self.accept(op)
+        }
+        Ok(())
+    }
+    fn accept(&mut self, item: &Update) {
+        if let Some(m) = self.panels.iter_mut().find(|d| d.id == item.id) {
+            m.input = item.input.map(u32::from).or(m.input);
+            m.brightness = item.levels[0].or(m.brightness);
+            m.contrast = item.levels[1].or(m.contrast);
+            m.volume = item.levels[2].or(m.volume);
+        }
+    }
+    fn adjust(
+        &mut self,
+        ids: Vec<String>,
+        index: usize,
+        delta: i16,
+        toggle: Option<[u8; 2]>,
+    ) -> Result<(), &'static str> {
+        let mapped = ids
+            .iter()
+            .map(|id| self.key(id))
+            .collect::<Result<Vec<_>, _>>()?;
+        if self.real {
+            let field = match index {
+                0 => ddc::Control::Brightness,
+                1 => ddc::Control::Contrast,
+                _ => ddc::Control::Volume,
+            };
+            let values = ddc::adjust(ddc::Adjustment {
+                ids: mapped,
+                field,
+                delta,
+                toggle,
+                layout: self.layout.clone(),
+            })
+            .map_err(|_| "writeFailed")?;
+            let mut failed = false;
+            for v in values {
+                if let Some(m) = self
+                    .panels
+                    .iter_mut()
+                    .find(|m| self.keys.get(&m.id) == Some(&v.id))
+                {
+                    let slot = [&mut m.brightness, &mut m.contrast, &mut m.volume];
+                    match v.value {
+                        Ok(n) => {
+                            *slot[index] = Some(n);
+                            self.feedback.push((m.id.clone(), None));
+                        }
+                        Err(e) => {
+                            failed = true;
+                            self.feedback.push((m.id.clone(), Some(e)));
+                        }
+                    }
+                }
+            }
+            if failed { Err("writeFailed") } else { Ok(()) }
+        } else {
+            let mut ops = vec![];
+            for id in ids {
+                let m = self
+                    .panels
+                    .iter()
+                    .find(|m| m.id == id)
+                    .ok_or("missingTarget")?;
+                let n = levels(m)[index].ok_or("unavailable")?;
+                let mut item = Update {
+                    id,
+                    ..Default::default()
+                };
+                item.levels[index] = Some(if let Some([a, b]) = toggle {
+                    if n.abs_diff(a) < n.abs_diff(b) { b } else { a }
+                } else {
+                    (n as i16 + delta).clamp(0, 100) as u8
+                });
+                ops.push(item);
+            }
+            self.change(ops)
+        }
+    }
+    fn synchronize(&mut self, source: String, targets: Vec<String>) -> Result<(), &'static str> {
+        self.key(&source)?;
+        if self.real {
+            if self.layout != ddc::layout_key() {
+                return Err("monitorMissing");
+            }
+            let sample = ddc::scan(ddc::Mode::Brightness).map_err(|_| "readError")?;
+            if self.layout != ddc::layout_key() {
+                return Err("monitorMissing");
+            }
+            for m in &mut self.panels {
+                if m.id == source || targets.contains(&m.id) {
+                    m.brightness = sample
+                        .iter()
+                        .find(|p| !p.blocked && self.keys.get(&m.id) == Some(&p.id))
+                        .and_then(|p| p.brightness);
+                }
+            }
+        }
+        let value = self
+            .panels
+            .iter()
+            .find(|m| m.id == source)
+            .and_then(|m| m.brightness)
+            .ok_or("readError")?;
+        let changes: Vec<_> = self
+            .panels
+            .iter()
+            .filter(|m| {
+                m.id != source
+                    && !m.blocked
+                    && targets.contains(&m.id)
+                    && m.brightness.is_some_and(|b| b != value)
+            })
+            .map(|m| Update {
+                id: m.id.clone(),
+                levels: [Some(value), None, None],
+                ..Default::default()
+            })
+            .collect();
+        if changes.is_empty() {
+            Ok(())
+        } else {
+            self.change(changes)
+        }
+    }
+    fn inspect(
+        &self,
+        id: String,
+        code: Option<u8>,
+        all: bool,
+        mut progress: impl FnMut(&Diagnostics, usize) -> bool,
+    ) -> Result<Diagnostics, &'static str> {
+        let key = self.key(&id)?;
+        if let Some(reason) = code.and_then(restriction) {
+            return Err(reason);
+        }
+        let mut info = Diagnostics {
+            id: id.clone(),
+            ..Default::default()
+        };
+        if self.real {
+            let first = ddc::inspect_display(key.clone(), code).map_err(|_| "readError")?;
+            info.codes = first.advertised;
+            for (n, result) in first.readings {
+                info.values.insert(n, result.ok());
+            }
+            if all {
+                let mut todo: Vec<_> = info
+                    .codes
+                    .iter()
+                    .copied()
+                    .filter(|n| {
+                        BATCH.contains(n)
+                            && restriction(*n).is_none()
+                            && !info.values.contains_key(n)
+                    })
+                    .collect();
+                todo.sort_by_key(|v| {
+                    [192, 174, 201, 223]
+                        .iter()
+                        .position(|k| k == v)
+                        .unwrap_or(4)
+                });
+                let total = todo.len() + info.values.len();
+                for n in todo {
+                    if !progress(&info, total) {
+                        return Err("batchStopped");
+                    }
+                    let more =
+                        ddc::inspect_display(key.clone(), Some(n)).map_err(|_| "readError")?;
+                    for (k, result) in more.readings {
+                        info.values.insert(k, result.ok());
+                    }
+                }
+            }
+        } else {
+            let d = self
+                .panels
+                .iter()
+                .find(|d| d.id == id)
+                .ok_or("missingTarget")?;
+            info.codes = vec![
+                2, 4, 5, 8, 11, 12, 16, 18, 20, 22, 24, 26, 96, 98, 172, 174, 182, 192, 201, 204,
+                214, 223,
+            ];
+            for (n, v, max) in [
+                (16, d.brightness.unwrap_or(0) as u32, 100),
+                (18, d.contrast.unwrap_or(0) as u32, 100),
+                (96, d.input.unwrap_or(0), 255),
+                (98, d.volume.unwrap_or(0) as u32, 100),
+                (172, 23464, 1),
+                (174, 5990, 0),
+                (192, 1234, 0),
+                (201, 260, 0),
+                (223, 514, 0),
+                (214, 1, 5),
+                (182, 3, 7),
+                (204, 2, 12),
+                (2, 1, 2),
+                (11, 50, 100),
+                (12, 50, 100),
+                (20, 5, 12),
+                (22, 70, 100),
+                (24, 75, 100),
+                (26, 60, 100),
+            ] {
+                if code == Some(n) || code.is_none() && (all || [16, 18, 96, 98].contains(&n)) {
+                    info.values.insert(n, Some((v, max)));
+                }
+            }
+            if let Some(n) = code {
+                info.values.entry(n).or_insert(None);
+            }
+        }
+        Ok(info)
+    }
+    fn test(&mut self, id: String, scenario: Scenario) -> Result<&'static str, &'static str> {
+        if self.real {
+            return Err("invalidChange");
+        }
+        let m = self
+            .panels
+            .iter_mut()
+            .find(|m| m.id == id)
+            .ok_or("notFound")?;
+        let mut d = monitor_core::demo().remove(m.number.parse::<usize>().unwrap() - 1);
+        let mut simulator = Simulator::new(vec![d.clone()]);
+        simulator.simulate(d.id, scenario);
+        poll(&mut simulator, &mut d, thread::sleep);
+        self.feedback.push((
+            id.clone(),
+            (d.status == Scenario::Offline).then_some(ddc::DdcFailure::Read {
+                code: 16,
+                attempts: 3,
+                reason: ddc::ReadFailure::System { windows: 31 },
+            }),
+        ));
+        self.failures.insert(id, d.status);
+        m.blocked = d.status == Scenario::Offline;
+        m.ports = if d.status == Scenario::Partial {
+            vec![m.input.unwrap_or(15) as u8]
+        } else {
+            vec![15, 17, 18]
+        };
+        Ok(match d.status {
+            Scenario::Normal => "ready",
+            Scenario::Temporary => "retry",
+            Scenario::Offline => "failedRead",
+            Scenario::Partial => "incomplete",
+        })
+    }
+}
+
+pub struct Worker {
+    pub stop: Arc<AtomicBool>,
+    pub send: mpsc::Sender<Job>,
+    pub receive: mpsc::Receiver<Reply>,
+}
+impl Worker {
+    pub fn start(wake: impl Fn() + Send + 'static) -> Self {
+        let (send, jobs) = mpsc::channel();
+        let (results, receive) = mpsc::channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let cancelled = stop.clone();
+        thread::spawn(move || {
+            let mut session = Session::new();
+            for job in jobs {
+                let adjusting = matches!(job, Job::Adjust(..));
+                let status = match job {
+                    Job::Scan(real) => session.scan(real).map(|_| ""),
+                    Job::Apply(ops) => session.change(ops).map(|_| "sent"),
+                    Job::Adjust(ids, i, d, t) => session.adjust(ids, i, d, t).map(|_| ""),
+                    Job::Sync(source, targets) => session.synchronize(source, targets).map(|_| ""),
+                    Job::Inspect(id, n, all) => session
+                        .inspect(id, n, all, |data, total| {
+                            if results.send(Reply::Progress(data.clone(), total)).is_err() {
+                                return false;
+                            }
+                            wake();
+                            !cancelled.load(Ordering::Acquire)
+                        })
+                        .map(|report| {
+                            let _ = results.send(Reply::Report(report));
+                            ""
+                        }),
+                    Job::Test(id, s) => session.test(id, s),
+                };
+                if results.send(Reply::Panels(session.panels.clone())).is_err() {
+                    break;
+                }
+                for (id, result) in session.feedback.drain(..) {
+                    let _ = results.send(Reply::Feedback(id, result));
+                }
+                if adjusting {
+                    let _ = results.send(Reply::Adjusted(status.is_ok()));
+                }
+                let _ = results.send(Reply::Notice(status.unwrap_or_else(|e| e)));
+                wake();
+            }
+        });
+        Self {
+            stop,
+            send,
+            receive,
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn no_partial_change_if_missing() {
+        let mut s = Session::new();
+        let plan = vec![
+            Update {
+                id: "demo-1".into(),
+                input: Some(17),
+                ..Default::default()
+            },
+            Update {
+                id: "gone".into(),
+                input: Some(15),
+                ..Default::default()
+            },
+        ];
+        assert!(s.change(plan).is_err());
+        assert_eq!(s.panels[0].input, Some(15));
+    }
+    #[test]
+    fn sync_only_brightness_on_selected_followers() {
+        let mut s = Session::new();
+        let other = s.panels[1].contrast;
+        s.synchronize("demo-1".into(), vec!["demo-1".into(), "demo-2".into()])
+            .unwrap();
+        assert_eq!(s.panels[1].brightness, Some(56));
+        assert_eq!(s.panels[1].contrast, other);
+        assert_eq!(s.panels[2].brightness, Some(58));
+        assert_eq!(s.synchronize("gone".into(), vec![]), Err("monitorMissing"));
+    }
+    #[test]
+    fn manual_vcp_and_batch() {
+        let s = Session::new();
+        let id = "demo-1".to_string();
+        assert!(s.inspect(id.clone(), Some(4), false, |_, _| true).is_err());
+        let data = s.inspect(id, None, true, |_, _| true).unwrap();
+        assert_eq!(data.values[&192], Some((1234, 0)));
+        assert!(!data.values.contains_key(&4));
+    }
+}
