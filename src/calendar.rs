@@ -29,6 +29,28 @@ impl Day {
     pub fn add(self, n: i32) -> Self {
         Self(self.0 + n)
     }
+    pub fn weekday(self) -> i32 {
+        self.0.rem_euclid(7)
+    }
+    pub fn month_start(self) -> Self {
+        self.add(1 - self.fields().wDay as i32)
+    }
+    pub fn shifted_month(self, shift: i32) -> Option<Self> {
+        let t = self.fields();
+        let months = i32::from(t.wYear) * 12 + i32::from(t.wMonth) - 1 + shift;
+        let year = months.div_euclid(12);
+        let month = months.rem_euclid(12) + 1;
+        Self::from(&format!("{year:04}-{month:02}-01"))
+    }
+    pub fn month_end(self) -> Self {
+        self.shifted_month(1)
+            .map(|d| d.add(-1))
+            .unwrap_or_else(|| self.month_start().add(30))
+    }
+    pub fn parts(self) -> (u16, u16, u16) {
+        let t = self.fields();
+        (t.wYear, t.wMonth, t.wDay)
+    }
     fn fields(self) -> SYSTEMTIME {
         let n = self.0 as u64 * 1440 * MINUTE;
         let f = FILETIME {
@@ -107,8 +129,7 @@ pub fn next(
             && let Some(at) = day.at(p, loc)
             && (day > start || at > now.1)
         {
-            let paused =
-                cfg.is_some_and(|c| c.pause == key || c.vacation[0] <= key && c.vacation[1] >= key);
+            let paused = cfg.is_some_and(|c| c.paused(&key));
             if !paused && !skip && !(cfg.is_some() && p.skip && p.skip_date == key) {
                 return Some((day, at));
             }
@@ -116,6 +137,13 @@ pub fn next(
         }
         if once {
             break;
+        }
+        if let Some(end) = cfg
+            .filter(|c| c.on_vacation(&key))
+            .and_then(|c| Day::from(&c.vacation[1]))
+        {
+            day = end;
+            skip = false;
         }
         day = day.add(1);
     }

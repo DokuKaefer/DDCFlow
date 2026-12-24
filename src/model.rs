@@ -1,7 +1,7 @@
 use super::*;
 use commands::Update;
 use engine::{Diagnostics, Job, Reply, Worker};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 use workspace::Profile;
 
@@ -65,6 +65,8 @@ pub struct App {
     pub identifying: bool,
     pub autostart: bool,
     pub fields: BTreeMap<usize, String>,
+    pub program_list: Option<program_list::Picker>,
+    pub calendar: Option<datepick::Cursor>,
     pub info: Diagnostics,
     pub report_open: bool,
     accept_readings: bool,
@@ -89,7 +91,7 @@ pub struct App {
     pub key_ids: Vec<i32>,
     pub tester: Option<tester::Tester>,
     pub api: pipe::Server,
-    pub active_rules: HashSet<usize>,
+    pub active_rules: BTreeMap<usize, bool>,
     pub tick: u32,
     pub last_minute: Option<(String, u16)>,
     pub timer_seen: Instant,
@@ -144,6 +146,8 @@ impl App {
             identifying: false,
             autostart: !sandbox && store::registered(),
             fields: BTreeMap::new(),
+            program_list: None,
+            calendar: None,
             info: Diagnostics::default(),
             report_open: false,
             accept_readings: false,
@@ -169,7 +173,7 @@ impl App {
             key_ids: vec![],
             tester: None,
             api: pipe::Server::default(),
-            active_rules: HashSet::new(),
+            active_rules: BTreeMap::new(),
             tick: 0,
             last_minute: None,
             timer_seen: Instant::now(),
@@ -543,6 +547,11 @@ impl App {
         {
             self.fields.remove(&36);
         }
+        if i == program_list::SEARCH
+            && let Some(p) = &mut self.program_list
+        {
+            p.reset_cursor();
+        }
         self.fields.insert(i, value.to_string());
     }
     pub fn clear_reports(&mut self) {
@@ -568,6 +577,8 @@ impl App {
         self.progress = None;
     }
     pub fn reset(&mut self) {
+        self.calendar = None;
+        self.program_list = None;
         self.reveal = false;
         if self.progress.is_some() {
             self.info.stopped = true;

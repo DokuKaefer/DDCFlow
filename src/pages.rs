@@ -505,7 +505,7 @@ impl Scene {
         let (date, minute) = today();
         let now = (date.as_str(), minute);
         let paused = cfg.pause == date;
-        let vacation = cfg.vacation[0] <= date && date <= cfg.vacation[1];
+        let vacation = cfg.on_vacation(&date);
         let show_pause = !vacation
             && (paused
                 || !cfg.plans.is_empty()
@@ -543,6 +543,35 @@ impl Scene {
                 Act::Toggle("pause"),
             );
         }
+        if cfg.vacation[1] >= date
+            && cfg.vacation[0] <= cfg.vacation[1]
+            && cfg.vacation.iter().all(|d| workspace::valid_date(d))
+        {
+            let c = self.colors;
+            self.shapes
+                .push(Shape::Panel((x, y, w, 54), c.soft, c.soft, 10));
+            self.glyph((x + 15, y, 24, 54), "tree-palm", c.key);
+            self.words(
+                (x + 48, y, w - 186, 54),
+                format!(
+                    "{} · {} – {}",
+                    t("vacation"),
+                    a.display_date(&cfg.vacation[0]),
+                    a.display_date(&cfg.vacation[1])
+                ),
+                14,
+                600,
+                c.key,
+            );
+            self.button(
+                (r - 125, y + 10, 115, 34),
+                t("edit"),
+                "pencil",
+                Flat,
+                Act::Edit(Dialog::Vacation),
+            );
+            y += 68;
+        }
         match a.tab {
             0 => {
                 if cfg.plans.is_empty() {
@@ -570,7 +599,7 @@ impl Scene {
                         DT_CENTER,
                     ));
                     y += 208;
-                } else {
+                } else if !vacation {
                     let upcoming = a.upcoming();
                     self.shapes.push(Shape::Panel(
                         (x, y, w, 74),
@@ -1675,9 +1704,19 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 7] = [
+        let versions: [ReleaseNotes; 8] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay24",
+                "newsCalendarSearch",
+                [
+                    &["newsVacation", "newsSearchExe"],
+                    &["newsOnceDate"],
+                    &["newsPausedRules", "newsProgramStart"],
+                ],
+            ),
+            (
+                "0.3.5",
                 "buildDay24",
                 "newsInspection",
                 [

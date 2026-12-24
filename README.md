@@ -4,11 +4,11 @@ Mit DDCFlow wählst du Monitore in ihrer Windows-Anordnung aus, wechselst Eingä
 
 ## Start
 
-**Setup für Windows x64** · Öffne **DDCFlow-Rust-0.3.5-Setup-x64.exe**. Der Assistent richtet DDCFlow Rust für dein Windows-Konto mit einem eigenen Eintrag im Startmenü ein. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Im Startmenü heißt das Programm **DDCFlow Rust**, im Installationsordner **DDCFlow-Rust.exe**.
+**Setup für Windows x64** · Öffne **DDCFlow-Rust-0.3.6-Setup-x64.exe**. Der Assistent richtet DDCFlow Rust für dein Windows-Konto mit einem eigenen Eintrag im Startmenü ein. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Im Startmenü heißt das Programm **DDCFlow Rust**, im Installationsordner **DDCFlow-Rust.exe**.
 
 Beende eine laufende Rust-Vorschau vor dem Update über den Infobereich. Mit demselben Setup kannst du die Installation reparieren oder in einen leeren Ordner verschieben. Bei portabler Speicherung aktualisierst du im bisherigen Ordner. Eigene Profilverknüpfungen nach einem Umzug neu erstellen. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
 
-**Direkt starten** · Starte **DDCFlow-Rust-0.3.5.exe**. Bei einer ZIP-Datei entpackst du zuerst den gesamten Inhalt in einen eigenen Ordner. Wenn schon eine Rust-Vorschau geöffnet ist, beende sie über das Symbol im Infobereich, bevor du diese Datei startest. Eine laufende Vorschau kann sonst den zweiten Start übernehmen.
+**Direkt starten** · Starte **DDCFlow-Rust-0.3.6.exe**. Bei einer ZIP-Datei entpackst du zuerst den gesamten Inhalt in einen eigenen Ordner. Wenn schon eine Rust-Vorschau geöffnet ist, beende sie über das Symbol im Infobereich, bevor du diese Datei startest. Eine laufende Vorschau kann sonst den zweiten Start übernehmen.
 
 DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt hast. Im Windows-Modus beginnt der normale Start mit der **Direktsteuerung**. Ein Klick auf den Modus in der Seitenleiste führt zu **Einstellungen → Betriebsart**. Dort schaltest du auf **Nur lesen** oder gibst die Automatik für die Sitzung frei.
 
@@ -16,7 +16,7 @@ Ohne gespeicherte Auswahl startet die Simulation. Du erkennst sie an „Demo“ 
 
 ### Vorhandene Einstellungen übernehmen
 
-Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-Rust-0.3.5.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
+Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-Rust-0.3.6.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
 
 * Vor dem Ersetzen sichert DDCFlow die vorhandenen Rust-Konfigurationen im eigenen Unterordner `backups`. Du erreichst ihn unter **Einstellungen → Sicherungen öffnen**. Die Simulation bleibt separat nutzbar. Wiederhole die Übernahme nur, wenn du die Windows-Einstellungen erneut ersetzen möchtest. Bei einer Installation lautet der Befehl im Installationsordner `.\DDCFlow-Rust.exe --import-settings`.
 * Die Übernahme umfasst Monitor- und Eingangsnamen, Profile, Favoriten, gespeicherte Tastenkombinationen, Gruppen, Mausrad, Bildschirmanzeige, Zeitpläne und Regeln. Prüfe vor dem Freigeben der Steuerung alle Ziele und aktiven Regeln. Die lokale API, die Registrierung globaler Profilkürzel und der Windows-Autostart werden durch die Übernahme nicht eingeschaltet.
@@ -29,7 +29,7 @@ Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordne
 3. Wenn sich die Windows-Anordnung ändert, aktualisiert DDCFlow die Übersicht. Speichere oder verwirf ausstehende Änderungen zuerst und prüfe anschließend die Zuordnung. Nach einer erkannten Änderung ist die Steuerung wieder gesperrt.
 4. Mit der **Direktsteuerung** kannst du Eingänge und Profile umschalten und Werte per Klick, Ziehen oder Mausrad ändern. Ein Eingang ohne Signal kann den Bildschirm dunkel lassen. Zum erneuten Freigeben nach einem Wechsel der Anordnung wähle **Direktsteuerung aktivieren**.
 5. Prüfe Zuordnungen, Regeln und Zeitpläne, bevor du **Automatik freigeben** wählst. Die Freigabe gilt für die Sitzung und ermöglicht auch globale Aktionen, Desktoplinks, externe Befehle und Profilwechsel über die aktivierte lokale API. Mit **Automatik sperren** bleibt die Direktsteuerung verfügbar. **Nur lesen** sperrt beide Arten von Änderungen.
-6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-Rust-0.3.5.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
+6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-Rust-0.3.6.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
 
 ### Fenster und Skalierung
 
@@ -50,6 +50,18 @@ Verschiebe das Fenster zwischen Bildschirmen mit unterschiedlicher Windows-Skali
 * **Changelog** enthält die durchsuchbare Änderungsliste. Unter **Einstellungen** kannst du das Farbschema und die Sprache ändern. „Sprachordner öffnen“ und „Neu laden“ erzeugen im Unterordner `language` des Konfigurationsordners eine Vorlage. Kopiere `en.json` unter einem neuen Sprachkürzel, etwa `it.json`. Behalte Schlüssel und Platzhalter bei und lade die Sprachen neu.
 
 * Unter **Steuerung → Monitorgruppen** kannst du prüfen, welche Zeitpläne, Mausradaktionen und Mittelklickbelegungen eine Gruppe verwenden. Ändere oder entferne Belegungen vor dem Löschen, auch wenn sie gerade ausgeschaltet sind. Nach dem bestätigten Löschen sind betroffene Zeitpläne deaktiviert und der Helligkeitsabgleich mit dieser Gruppe endet.
+
+### Laufende Programme auswählen
+
+Öffne **Automatisierung → Regeln → Neue Regel → Durchsuchen**. Gib einen Teil des EXE-Namens ein, beispielsweise `studio`. **Mit Fenster** zeigt Programme mit einem Fenster, **Hintergrund** die übrigen Prozesse. Auch bei mehreren Instanzen erscheint jeder EXE-Name nur einmal. Über den kreisförmigen Pfeil oder mit **F5** aktualisierst du die Liste.
+
+Klicke auf eine Zeile oder nutze im Suchfeld die Pfeiltasten und **Eingabe**. Mit **Bild auf** und **Bild ab** blätterst du. **Esc** führt zum unveränderten Entwurf zurück. Du kannst einen EXE-Namen auch von Hand eintragen. Wähle das Profil für den Start oder das Maximieren und bei Bedarf ein weiteres Profil für das Beenden oder Wiederherstellen. Erst **Speichern** übernimmt die Regel. Die Suche läuft lokal. Die Regel enthält nur den gewählten EXE-Namen, keine Fenstertitel oder Dateipfade.
+
+### Urlaubsmodus und Einzeltermine
+
+Unter **Automatisierung → Urlaubsmodus** wählst du zuerst den ersten, dann den letzten freien Tag. **Bis einschließlich** zählt noch zum Urlaub. Für einen einzigen freien Tag wählst du zweimal dasselbe Datum. Mit einem Klick auf den Monatsnamen öffnest du die Jahresübersicht. Wähle den gewünschten Monat und bei Bedarf **Ganzer Monat**. Alternativ kannst du die Daten in der deutschen Oberfläche als **TT.MM.JJJJ** eingeben.
+
+Prüfe den angezeigten Tag für die Fortsetzung und klicke auf **Speichern**. Zeitpläne, Programmregeln, Sitzungsprofile und der automatische Helligkeitsabgleich pausieren während dieses Zeitraums. **Bearbeiten** öffnet den gespeicherten Zeitraum. Mit **Entfernen** beendest du die Pause. Bei **Neuer Zeitplan → Einmalig** öffnet das Kalendersymbol die Tagesauswahl.
 
 ### Sonnenzeiten
 

@@ -9,10 +9,12 @@ impl App {
         }
         self.store.save(&cfg, self.real)?;
         let refresh = self.cfg.shortcuts != cfg.shortcuts || self.cfg.profiles != cfg.profiles;
-        if self.cfg.rules != cfg.rules {
+        let date = today().0;
+        let pause_changed = self.cfg.paused(&date) != cfg.paused(&date);
+        if self.cfg.rules != cfg.rules || pause_changed {
             self.active_rules.clear();
         }
-        if self.cfg.plans != cfg.plans {
+        if self.cfg.plans != cfg.plans || pause_changed {
             self.fading.clear();
         }
         self.cfg = cfg;
@@ -131,6 +133,7 @@ impl App {
     }
     pub fn sync_levels(&self, items: &mut Vec<Update>) {
         if let Some((source, group)) = &self.cfg.sync
+            && !self.cfg.paused(&today().0)
             && let Some(n) = items
                 .iter()
                 .find(|c| &c.id == source)
@@ -347,6 +350,12 @@ impl App {
                 self.delete_pending = false;
                 self.scroll = 0;
             }
+            Cancel if self.program_list.is_some() => {
+                self.program_action(program_list::Action::Back)?
+            }
+            Save if self.program_list.is_some() => {
+                self.program_action(program_list::Action::Accept)?
+            }
             Cancel if self.tester.is_some() => self.action(Quit)?,
             Cancel => {
                 if let Some(fields) = self.sync_fields.take() {
@@ -386,6 +395,7 @@ impl App {
             ConfirmRemove => self.delete()?,
             Field(_) | Name | Slider(_) | PlanSlider(_) => {}
             Plan(step) => self.plan_action(step)?,
+            Date(act) => self.date_action(act)?,
             Toggle(k) => self.flag(k)?,
             Set(k, i) => {
                 let mut c = self.cfg.clone();
@@ -671,20 +681,8 @@ impl App {
                 self.notify("shortcutCreated", false);
                 self.notice = self.notice.replace("{file}", &file);
             }
-            PickProgram => {
-                let apps = if self.store.sandbox {
-                    vec!["studio.exe".into(), "demo.exe".into()]
-                } else {
-                    programs::snapshot()
-                        .map_err(|_| "appReadError")?
-                        .into_keys()
-                        .collect::<Vec<_>>()
-                };
-                if let Some(index) = menu(self.hwnd, &apps) {
-                    self.put(0, &apps[index]);
-                    self.nav_dirty = true;
-                }
-            }
+            PickProgram => self.open_programs()?,
+            Programs(action) => self.program_action(action)?,
             LaunchApi => {
                 let mut app = std::process::Command::new(
                     std::env::current_exe().map_err(|_| "apiLaunchError")?,

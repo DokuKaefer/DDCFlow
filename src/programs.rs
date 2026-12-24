@@ -1,6 +1,6 @@
 // Copyright DokuKaefer
 // SPDX-License-Identifier: GPL-3.0-only
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE},
     System::{
@@ -10,26 +10,46 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::*,
 };
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
+pub enum State {
+    #[default]
+    Background,
+    Window,
+    Maximized,
+}
+
 unsafe extern "system" fn collect(hwnd: HWND, data: isize) -> i32 {
     // EnumWindows calls synchronously, with exclusive access to this set.
     unsafe {
-        if IsWindowVisible(hwnd) != 0 && IsZoomed(hwnd) != 0 && IsIconic(hwnd) == 0 {
+        if IsWindowVisible(hwnd) != 0 {
+            let state = if IsZoomed(hwnd) != 0 && IsIconic(hwnd) == 0 {
+                State::Maximized
+            } else if GetWindow(hwnd, GW_OWNER).is_null()
+                && GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW == 0
+            {
+                State::Window
+            } else {
+                return 1;
+            };
             let mut pid = 0;
             GetWindowThreadProcessId(hwnd, &mut pid);
-            (*(data as *mut HashSet<u32>)).insert(pid);
+            let current = (*(data as *mut BTreeMap<u32, State>))
+                .entry(pid)
+                .or_default();
+            *current = (*current).max(state);
         }
     }
     1
 }
 
-pub fn snapshot() -> Result<BTreeMap<String, bool>, String> {
-    let mut apps = BTreeMap::new();
-    let mut large = HashSet::<u32>::new();
+pub fn snapshot() -> Result<BTreeMap<String, State>, String> {
+    let mut apps = BTreeMap::<String, State>::new();
+    let mut windows = BTreeMap::<u32, State>::new();
     // Return only file names in this Windows session, never command lines or titles.
     unsafe {
         let mut session = 0;
         if ProcessIdToSessionId(GetCurrentProcessId(), &mut session) == 0
-            || EnumWindows(Some(collect), &mut large as *mut _ as isize) == 0
+            || EnumWindows(Some(collect), &mut windows as *mut _ as isize) == 0
         {
             return Err("appReadError".into());
         }
@@ -48,11 +68,16 @@ pub fn snapshot() -> Result<BTreeMap<String, bool>, String> {
                 && s == session
                 && p.th32ProcessID != GetCurrentProcessId()
             {
-                let name = String::from_utf16_lossy(&p.szExeFile)
-                    .trim_end_matches('\0')
-                    .to_lowercase();
+                let end = p
+                    .szExeFile
+                    .iter()
+                    .position(|&v| v == 0)
+                    .unwrap_or(p.szExeFile.len());
+                let name = String::from_utf16_lossy(&p.szExeFile[..end]).to_lowercase();
                 if name.ends_with(".exe") {
-                    *apps.entry(name).or_insert(false) |= large.contains(&p.th32ProcessID);
+                    let state = apps.entry(name).or_default();
+                    *state =
+                        (*state).max(windows.get(&p.th32ProcessID).copied().unwrap_or_default());
                 }
             }
             more = Process32NextW(handle, &mut p);

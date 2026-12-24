@@ -4,6 +4,10 @@
 
 ### Added
 
+* Unter **Automatisierung → Regeln** findest du über **Durchsuchen** laufende Programme. Suche nach Teilen des EXE-Namens und filtere nach Programmen mit Fenster oder Hintergrundprozessen.
+* Im **Urlaubsmodus** wählst du den ersten und letzten freien Tag im Kalender oder markierst einen ganzen Monat. Die Vorschau zeigt den Tag, an dem die Zeitpläne wieder starten.
+* In der Automatisierung siehst du einen geplanten oder laufenden Urlaub direkt und kannst den Zeitraum bearbeiten.
+
 * Die XML-Vorschau zeigt die Version der Quelldatei, die Anzahl der zugeordneten Monitore und den Grund für übersprungene Einträge. Gleiche Belegungen sind zunächst abgewählt und lassen sich gezielt auswählen.
 * Im Gruppeneditor erkennst du zugehörige Zeitpläne und Mausrad- oder Mittelklickbelegungen. Über **Belegungen verwalten** gelangst du zu den betroffenen Einstellungen.
 
@@ -44,6 +48,8 @@
 
 ### Changed
 
+* Einmalige Zeitpläne haben einen Kalender. In der deutschen Oberfläche kannst du das Datum auch als TT.MM.JJJJ eingeben.
+
 * Bei Programmregeln siehst du beide Profilaktionen und ihre Auslöser. Die Zeitplanvorschau nennt bei Überschneidungen den anderen Zeitplan.
 * Der API-Test meldet eine leere Profilliste. Nach einer angenommenen Anfrage erinnert er an eine mögliche Bestätigung in DDCFlow.
 
@@ -76,6 +82,9 @@
 * Auswahllisten, Menüsymbole und die Monitorübersicht folgen dem gewählten Farbschema. Die Listen unterstützen Tastatur und Mausrad.
 
 ### Fixed
+
+* Eine neue Programmregel für eine bereits laufende EXE wartet auf die nächste Zustandsänderung. Bei mehreren gleichzeitigen Wechseln hat der Programmstart Vorrang vor dem Beenden.
+* Im Urlaub und während einer Tagespause ruhen auch die Profile zur Anmeldung und zum Herunterfahren sowie der automatische Helligkeitsabgleich. Nach längeren Pausen zeigt die Vorschau den nächsten passenden Termin.
 
 * Auch bei geringer Fensterbreite bleiben die Reiter unter **Steuerung** lesbar. Wenn der Platz für alle Namen nebeneinander fehlt, rücken weitere Reiter in eine zweite Zeile.
 

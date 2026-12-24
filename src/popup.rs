@@ -81,37 +81,40 @@ pub fn scene(a: &App) -> Scene {
     if let Some((i, label)) = next {
         s.shapes
             .push(Shape::Panel((16, 50, 398, 31), c.soft, c.soft, 8));
+        let now = today();
+        let holiday = a.cfg.on_vacation(&now.0);
         s.button(
-            (16, 50, 320, 31),
+            (16, 50, if holiday { 398 } else { 320 }, 31),
             label,
-            "calendar-clock",
+            if holiday {
+                "tree-palm"
+            } else {
+                "calendar-clock"
+            },
             ScheduleBar,
             Act::Nav(Page::Auto),
         );
-        let now = today();
         if i != usize::MAX
             && !calendar::skip_pending(&a.cfg.plans[i], a.cfg.location, (&now.0, now.1))
         {
             s.button((338, 51, 32, 28), "", "skip-forward", Muted, Act::Skip(i))
                 .name = t("skipOnce").into();
         }
-        s.button(
-            (378, 51, 32, 28),
-            "",
-            if i == usize::MAX { "play" } else { "pause" },
-            Muted,
-            if a.cfg.vacation[0] <= now.0 && a.cfg.vacation[1] >= now.0 {
-                Act::Nav(Page::Auto)
+        if !holiday {
+            s.button(
+                (378, 51, 32, 28),
+                "",
+                if i == usize::MAX { "play" } else { "pause" },
+                Muted,
+                Act::Toggle("pause"),
+            )
+            .name = t(if i == usize::MAX {
+                "resume"
             } else {
-                Act::Toggle("pause")
-            },
-        )
-        .name = t(if i == usize::MAX {
-            "resume"
-        } else {
-            "pauseDay"
-        })
-        .into();
+                "pauseDay"
+            })
+            .into();
+        }
     }
     let top = if scheduled { 91 } else { 58 };
     if let Some((name, changes)) = pending {

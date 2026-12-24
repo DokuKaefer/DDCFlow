@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.5.exe out/DDCFlow-Rust-0.3.5.zip out/DDCFlow-Rust-0.3.5-StreamDeck.zip out/DDCFlow-Rust-0.3.5-Setup-x64.exe out/DDCFlow-Rust-0.3.5-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.6.exe out/DDCFlow-Rust-0.3.6.zip out/DDCFlow-Rust-0.3.6-StreamDeck.zip out/DDCFlow-Rust-0.3.6-Setup-x64.exe out/DDCFlow-Rust-0.3.6-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -51,6 +51,15 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 * Der Paketprüfer baut den lokalen Assistenten erneut und verlangt bytegleiche Ausgabe. Er prüft Blockgrenzen, Prüfsumme, eingebettete Hilfsprogramme, Dialogressourcen, das rekonstruierte Deinstallationsprogramm und alle Einzeldateien. Nur der NSIS-Starter und seine Module sind 32-Bit. Das Anwendungsprogramm ist x64. Komprimierte oder abweichende Pakete werden zurückgewiesen.
 * Der Testassistent erhält einen eigenen zufälligen Registrierungsschlüssel und temporäre Ordner im Projekt. Startmenü, Desktop und Run-Einträge sind im Test umgeleitet. Die Abschlussseite startet keine installierte App. Im Test werden ausschließlich eigene Testdateien entfernt.
 * Der Rahmen folgt WM_ACTIVATE über die Windows-Fensterverwaltung. Die Titelleiste hat eine eigene Farbe. Die Layoutprüfung läuft in der Gerätewarteschlange und vergleicht aktive Windows-Pfade. Ein unverändertes Layout löst keine zusätzliche DDC-Abfrage aus.
+
+## Verifikation der Vorschau 0.3.6
+
+* Der Vergleich der Hauptseiten und Dialoge führte zu Anpassungen am Urlaubsmodus, an einmaligen Zeitplänen und an den Programmregeln. Die Sichtprüfung des Monatsrasters, der Monatsübersicht, der Zeitplanübersicht und der Programmsuche verwendete synthetische Daten auf Deutsch und Englisch mit dunklem und hellem Farbschema. Die Bilder bleiben im lokalen Ausgabeordner.
+* Die Datumseingabe wird vor dem Speichern geprüft und in dasselbe ISO-Format wie die bisherigen Einstellungen überführt. Die Tests decken inklusive Zeiträume, einen Jahreswechsel, Schaltjahre, ungültige Tage, das Entfernen und Abbrechen, eine lange Pause und einen einzelnen Termin ab. Bei laufendem Urlaub zeigt die Schnellsteuerung den Zeitraum ohne Fortsetzen-Schaltfläche.
+* Die lokale Windows-Abfrage verwendet für die Zuordnung derselben Sitzung nur Prozessnummer, Dateiname und Fensterzustand. Ein separater Lesetest der Abfrage bestätigte beide Kategorien ohne Ausgabe der Namen. Die Programmauswahl hält die Liste nur im Speicher des Dialogs. Automatische Wechsel setzen eine beobachtete Zustandsänderung voraus. Die Tests prüfen die erste Beobachtung, einen Wechsel während der Bearbeitung, ein erneutes Maximieren, die Suche, beide Filter, das Mausrad und das Verwerfen des Entwurfs.
+* Der Test am isolierten Win32-Fenster prüfte für Kalender und Programmliste die Bedienelemente bei simulierten 100, 115, 125, 150, 175, 200, 225, 250, 300 und 400 Prozent. Zusätzliche Aufnahmen wurden bei 150 und 175 Prozent geprüft. Ein Wechsel zwischen realen Bildschirmen mit unterschiedlicher Skalierung bleibt offen.
+* Der optimierte Build, Formatprüfung, Clippy mit Warnungen als Fehler, 17 Kerntests, 85 Anwendungstests und acht Tests des Datenschutzprüfers bestanden. Der Kern wurde separat geprüft. Es kamen keine Abhängigkeiten hinzu. Die gepackte EXE wurde in der Simulation mit `--sandbox --tray` auf Deutsch und Englisch geprüft. Dazu gehörten Monats- und Jahreswahl, ein ganzer Februar mit Schalttag, ungültige Eingaben, Speichern, Entfernen, ein einzelner Termin, die Programmsuche, Aktualisieren, Blättern, Filtern, Auswahl per Tastatur und Maus, Abbruch und das Speichern einer Programmregel. Es gab in dieser Runde keinen Gerätetest und keine reguläre Installation.
+* Die beiden ZIP-Dateien, die ausführbaren Dateien und die lokalen Prüfsummen wurden abgeglichen. Der Test des Stream-Deck-Moduls, die Validierung des entpackten Moduls und fünf isolierte Setup-Tests bestanden. Die Setup-Prüfung umfasste vier Sprachen, Aktualisierung, Reparatur, Verschieben, Deinstallation und die Prüfung der enthaltenen Dateien. Vollständige optische Gleichheit, Hardware-Schreibbefehle und reale Sitzungsevents sind damit weiterhin nicht belegt.
 
 ## Verifikation der Vorschau 0.3.5
 

@@ -36,16 +36,14 @@ fn occurrences(
             if at <= previous || at > now {
                 continue;
             }
-            let reason = if cfg.pause == key
-                || cfg.vacation[0] <= key && cfg.vacation[1] >= key
-                || p.skip && (legacy_skip == Some(day) || p.skip_date == key)
-            {
-                Some("skipped")
-            } else if interrupted || at != now {
-                Some("missed")
-            } else {
-                None
-            };
+            let reason =
+                if cfg.paused(&key) || p.skip && (legacy_skip == Some(day) || p.skip_date == key) {
+                    Some("skipped")
+                } else if interrupted || at != now {
+                    Some("missed")
+                } else {
+                    None
+                };
             list.push((key, minute, i, reason));
         }
     }
@@ -72,8 +70,16 @@ impl App {
     }
     pub fn upcoming(&self) -> Option<(usize, String)> {
         let (date, time, ..) = today();
-        if self.cfg.vacation[0] <= date && date <= self.cfg.vacation[1] {
-            return Some((usize::MAX, self.t("vacation").into()));
+        if self.cfg.on_vacation(&date) {
+            return Some((
+                usize::MAX,
+                format!(
+                    "{} · {} – {}",
+                    self.t("vacation"),
+                    self.display_date(&self.cfg.vacation[0]),
+                    self.display_date(&self.cfg.vacation[1])
+                ),
+            ));
         }
         if self.cfg.pause == date {
             return Some((usize::MAX, self.t("pausedToday").into()));
@@ -122,6 +128,9 @@ impl App {
         }
     }
     fn login_profile(&mut self) -> Check<()> {
+        if self.cfg.paused(&today().0) {
+            return Ok(());
+        }
         if self.read_only_start || !self.can_write() {
             return Err("realNotice");
         }
@@ -245,6 +254,7 @@ impl App {
     }
     pub fn shutdown(&mut self) {
         if !self.cfg.shutdown.is_empty()
+            && !self.cfg.paused(&today().0)
             && self.can_automate()
             && !self.store.sandbox
             && let Some(p) = self.cfg.profiles.iter().find(|p| p.id == self.cfg.shutdown)
@@ -378,29 +388,49 @@ impl App {
             return Ok(false);
         }
         let running = programs::snapshot().map_err(|_| "appReadError")?;
+        self.apply_program_events(&running)
+    }
+    fn apply_program_events(
+        &mut self,
+        running: &std::collections::BTreeMap<String, programs::State>,
+    ) -> Check<bool> {
         let mut pending = vec![];
         for (i, r) in self.cfg.rules.iter().enumerate().filter(|(_, r)| r.enabled) {
-            if running.get(&r.program).is_some_and(|v| !r.maximized || *v) {
-                if self.active_rules.insert(i) {
-                    pending.push((r.program.clone(), r.enter.clone()));
+            let active = running
+                .get(&r.program)
+                .is_some_and(|v| !r.maximized || *v == programs::State::Maximized);
+            // The first observation establishes a baseline. Only changes trigger a rule.
+            if let Some(previous) = self.active_rules.insert(i, active)
+                && active != previous
+            {
+                let profile = if active { &r.enter } else { &r.leave };
+                if !profile.is_empty() {
+                    pending.push((!active, r.program.clone(), profile.clone()));
                 }
-            } else if self.active_rules.remove(&i) && !r.leave.is_empty() {
-                pending.push((r.program.clone(), r.leave.clone()));
             }
         }
         if pending.is_empty() {
             return Ok(false);
         }
-        for (label, id) in pending {
-            let p = self
-                .cfg
-                .profiles
-                .iter()
-                .find(|p| p.id == id)
-                .ok_or("cliProfile")?;
-            let name = self.profile_name(p);
-            self.change(commands::profile_plan(p), false)?;
-            self.cfg.log(format!("{} · {label} · {name}", today().0));
+        pending.sort_by_key(|e| e.0);
+        let busy = self.jobs > 0
+            || !self.fading.is_empty()
+            || self.dialog.is_some()
+            || self.nav_dirty
+            || popup::editing();
+        for (index, (_, label, id)) in pending.into_iter().enumerate() {
+            let result = if busy {
+                self.t("scheduleBusy").to_owned()
+            } else if index > 0 {
+                self.t("skipped").to_owned()
+            } else if let Some(p) = self.cfg.profiles.iter().find(|p| p.id == id) {
+                let name = self.profile_name(p);
+                self.change(commands::profile_plan(p), false)?;
+                name
+            } else {
+                self.t("missingTarget").to_owned()
+            };
+            self.cfg.log(format!("{} · {label} · {result}", today().0));
         }
         self.store.save(&self.cfg, self.real)?;
         Ok(true)
@@ -474,11 +504,12 @@ impl App {
         };
         changed |= advanced && (self.page == Page::Auto || popup::visible());
         if self.locked_save || !self.can_automate() || self.store.sandbox {
+            self.active_rules.clear();
             return Ok(changed);
         }
-        let paused = self.cfg.pause == date
-            || (self.cfg.vacation[0] <= date && self.cfg.vacation[1] >= date);
+        let paused = self.cfg.paused(&date);
         if paused {
+            self.active_rules.clear();
             self.fading.clear();
         }
         if let Some((before, at)) = previous {
@@ -639,4 +670,63 @@ fn previous_skip_flag_only_affects_one_missed_day() {
     assert_eq!(events.len(), 2);
     assert_eq!(events[0].3, Some("skipped"));
     assert_eq!(events[1].3, Some("missed"));
+}
+
+#[test]
+fn vacation_skips_the_full_interval_including_the_final_day() {
+    let mut a = App::new(null_mut(), true);
+    let date = today().0;
+    a.cfg.vacation = [date.clone(), date.clone()];
+    a.cfg.login = a.cfg.profiles[0].id.clone();
+    a.login_profile().unwrap();
+    assert_eq!(a.jobs, 0);
+    assert_eq!(a.upcoming().unwrap().0, usize::MAX);
+    assert!(
+        !popup::scene(&a)
+            .nodes
+            .iter()
+            .any(|n| n.action == Act::Toggle("pause"))
+    );
+    a.cfg.vacation = ["2095-01-01".into(), "2096-02-29".into()];
+    a.cfg.plans.push(workspace::Schedule {
+        enabled: true,
+        time: "09:00".into(),
+        days: 127,
+        levels: [Some(50), None, None],
+        ..Default::default()
+    });
+    let day = "2096-02-29";
+    assert_eq!(
+        occurrences(&a.cfg, (day, 539), (day, 540), false)[0].3,
+        Some("skipped")
+    );
+    let next = calendar::next(&a.cfg.plans[0], None, ("2095-01-01", 450), Some(&a.cfg)).unwrap();
+    assert_eq!(next.0.iso(), "2096-03-01");
+    a.cfg.plans[0].date = day.into();
+    assert!(calendar::next(&a.cfg.plans[0], None, ("2095-01-01", 450), Some(&a.cfg)).is_none());
+}
+#[test]
+fn program_rules_observe_before_acting_and_do_not_replay_during_edits() {
+    use programs::State;
+    use std::collections::BTreeMap;
+    let mut a = App::new(null_mut(), true);
+    a.cfg.rules.push(workspace::Rule {
+        program: "studio.exe".into(),
+        enter: a.cfg.profiles[0].id.clone(),
+        leave: a.cfg.profiles[1].id.clone(),
+        maximized: true,
+        enabled: true,
+    });
+    let maximized = BTreeMap::from([("studio.exe".into(), State::Maximized)]);
+    let restored = BTreeMap::from([("studio.exe".into(), State::Window)]);
+    assert!(!a.apply_program_events(&maximized).unwrap());
+    assert_eq!(a.jobs, 0);
+    a.edit(Dialog::Rule(0));
+    assert!(a.apply_program_events(&restored).unwrap());
+    a.reset();
+    assert!(!a.apply_program_events(&restored).unwrap());
+    assert_eq!(a.jobs, 0);
+    assert!(a.apply_program_events(&maximized).unwrap());
+    assert_eq!(a.jobs, 1);
+    assert!(!a.apply_program_events(&maximized).unwrap());
 }

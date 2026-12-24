@@ -783,6 +783,42 @@ fn dpi_transitions_on_hidden_window() {
             a.notice.clear();
             Ok(true)
         });
+        dispatch(Act::Nav(Page::Auto));
+        dispatch(Act::Edit(Dialog::Vacation));
+        let dates = measures();
+        for dpi in levels {
+            change(dpi, 1120, 756);
+            assert_eq!(measures(), dates);
+        }
+        change(144, 1120, 756);
+        paint::window_frame(hwnd, "dpi-150-Vacation");
+        dispatch(Act::Cancel);
+        dispatch(Act::Edit(Dialog::Rule(0)));
+        dispatch(Act::PickProgram);
+        let picker = measures();
+        for dpi in levels {
+            change(dpi, 1120, 756);
+            assert_eq!(measures(), picker);
+        }
+        change(168, 750, 540);
+        paint::window_frame(hwnd, "dpi-175-Programs");
+        let field = CURRENT
+            .with_borrow(|s| {
+                s.nodes
+                    .iter()
+                    .position(|n| n.action == Act::Field(program_list::SEARCH))
+            })
+            .unwrap();
+        SetWindowTextW(child(hwnd, field + 1), w!("Studio"));
+        SendMessageW(hwnd, FILTER, 0, 0);
+        dispatch(Act::Programs(program_list::Action::Step(1)));
+        dispatch(Act::Programs(program_list::Action::Accept));
+        APP.with_borrow(|a| {
+            let a = a.as_ref().unwrap();
+            assert_eq!(a.field(0), "studio-agent.exe");
+            assert_eq!(a.jobs, 0);
+        });
+        dispatch(Act::Cancel);
         // Keep physical dimensions while changing logical dimensions.
         change(120, 896, 605);
         for (w, h) in [(750, 540), (960, 650), (1120, 756)] {
@@ -1339,5 +1375,141 @@ fn control_tabs_fit_their_labels_in_each_language() {
                 assert!(next.1 >= y + h || next.0 >= x + w);
             }
         }
+    }
+}
+
+#[test]
+fn vacation_dates_are_local_in_the_form_and_inclusive_in_storage() {
+    use calendar::Day;
+    use datepick::Action::*;
+    for (lang, leap) in [
+        ("de", "29.02.2096"),
+        ("en", "02/29/2096"),
+        ("fr", "29/02/2096"),
+        ("es", "29/02/2096"),
+    ] {
+        let mut a = simulated();
+        a.cfg.lang = lang.into();
+        a.page = view::Page::Auto;
+        let original = a.cfg.clone();
+        a.edit(Dialog::Vacation);
+        let now = Day::from(&today().0).unwrap();
+        assert_eq!(a.draft_date(0), Some(now));
+        assert_eq!(a.draft_date(1), Some(now.add(6)));
+        assert_eq!(datepick::parse(lang, leap), Day::from("2096-02-29"));
+        assert!(datepick::parse(lang, "2097-02-29").is_none());
+        a.put(0, "2095-12-29");
+        a.focus_date(0);
+        a.date_action(MonthList).unwrap();
+        check_page(&a);
+        a.date_action(Move(1)).unwrap();
+        a.date_action(Month(2)).unwrap();
+        a.date_action(WholeMonth).unwrap();
+        assert_eq!(a.field(1), leap);
+        assert_eq!(a.vacation_dates().unwrap(), ["2096-02-01", "2096-02-29"]);
+        a.date_action(Move(-2)).unwrap();
+        a.date_action(Choose(Day::from("2095-12-31").unwrap()))
+            .unwrap();
+        assert_eq!(a.calendar.unwrap().field, 1);
+        assert_eq!(
+            a.date_action(Choose(Day::from("2095-12-30").unwrap())),
+            Err("dateOrder")
+        );
+        a.date_action(Move(1)).unwrap();
+        a.date_action(Choose(Day::from("2096-01-03").unwrap()))
+            .unwrap();
+        assert_eq!(a.cfg, original);
+        a.action(Act::Save).unwrap();
+        assert_eq!(a.cfg.vacation, ["2095-12-31", "2096-01-03"]);
+        assert!(a.cfg.paused("2096-01-03"));
+        assert!(!a.cfg.paused("2096-01-04"));
+        check_page(&a);
+        a.edit(Dialog::Vacation);
+        a.put(1, "2095-12-30");
+        assert_eq!(a.action(Act::Save), Err("dateOrder"));
+        a.put(0, "2000-01-01");
+        a.put(1, "2000-01-02");
+        assert_eq!(a.action(Act::Save), Err("datePast"));
+        a.action(Act::Cancel).unwrap();
+        a.edit(Dialog::Vacation);
+        assert_eq!(a.vacation_dates().unwrap(), ["2095-12-31", "2096-01-03"]);
+        a.date_action(Clear).unwrap();
+        assert_eq!(a.cfg.vacation, ["", ""]);
+        a.edit(Dialog::Schedule(0));
+        a.plan_action(planner::Action::Period(0)).unwrap();
+        a.date_action(Open(2)).unwrap();
+        check_page(&a);
+        a.date_action(Choose(Day::from("2096-02-29").unwrap()))
+            .unwrap();
+        assert!(a.calendar.is_none());
+        assert_eq!(a.field(2), leap);
+        assert_eq!(a.preview_plan(0).unwrap().0.date, "2096-02-29");
+        assert_eq!(a.jobs, 0);
+    }
+}
+
+#[test]
+fn program_picker_filters_without_changing_the_rule_until_chosen() {
+    use program_list::{Action::*, Filter as By, SEARCH};
+    for lang in ["de", "en", "fr", "es"] {
+        let mut a = simulated();
+        a.cfg.lang = lang.into();
+        a.page = view::Page::Auto;
+        let initial = a.cfg.clone();
+        a.edit(Dialog::Rule(0));
+        a.put(0, "editor.exe");
+        a.put(1, a.cfg.profiles[0].id.clone());
+        a.put(3, "1");
+        let draft = a.fields.clone();
+        a.action(Act::PickProgram).unwrap();
+        check_page(&a);
+        let rows = |a: &App| {
+            Scene::compose(a, 1120, 756)
+                .nodes
+                .into_iter()
+                .filter(|n| matches!(n.style, view::Style::Program(_)))
+                .map(|n| n.value)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(rows(&a).len(), 7);
+        assert_eq!(rows(&a)[0], "atlas.exe");
+        a.program_action(Wheel(-60)).unwrap();
+        a.program_action(Wheel(-60)).unwrap();
+        let current = Scene::compose(&a, 1120, 756)
+            .nodes
+            .into_iter()
+            .find(|n| n.style == view::Style::Program(true))
+            .unwrap();
+        assert_eq!(current.value, "demo.exe");
+        a.program_action(Page(1)).unwrap();
+        assert_eq!(rows(&a).len(), 4);
+        a.put(SEARCH, "  StUDio ");
+        assert_eq!(rows(&a), ["studio.exe", "studio-agent.exe"]);
+        a.program_action(Filter(By::Background)).unwrap();
+        assert_eq!(rows(&a), ["studio-agent.exe"]);
+        a.program_action(Refresh).unwrap();
+        assert_eq!(rows(&a), ["studio-agent.exe"]);
+        a.program_action(Filter(By::Windows)).unwrap();
+        assert_eq!(rows(&a), ["studio.exe"]);
+        a.put(SEARCH, "zzz");
+        assert!(rows(&a).is_empty());
+        check_page(&a);
+        a.program_action(Accept).unwrap();
+        assert!(a.program_list.is_some());
+        a.action(Act::Cancel).unwrap();
+        assert_eq!(a.fields, draft);
+        a.action(Act::PickProgram).unwrap();
+        a.put(SEARCH, "demo");
+        a.program_action(Step(1)).unwrap();
+        a.program_action(Accept).unwrap();
+        assert!(a.program_list.is_none());
+        assert_eq!(a.field(0), "demo-helper.exe");
+        assert!(a.field(SEARCH).is_empty());
+        assert_eq!(a.field(3), "1");
+        assert_eq!(a.cfg, initial);
+        a.action(Act::Save).unwrap();
+        assert_eq!(a.cfg.rules[0].program, "demo-helper.exe");
+        assert!(a.cfg.rules[0].maximized);
+        assert_eq!(a.jobs, 0);
     }
 }

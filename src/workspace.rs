@@ -240,6 +240,14 @@ pub fn language_code(code: &str) -> bool {
         && (main == code || (region.len() == 2 && region.bytes().all(|c| c.is_ascii_alphabetic())))
 }
 impl Config {
+    pub fn on_vacation(&self, date: &str) -> bool {
+        !self.vacation[0].is_empty()
+            && self.vacation[0].as_str() <= date
+            && date <= self.vacation[1].as_str()
+    }
+    pub fn paused(&self, date: &str) -> bool {
+        self.pause == date || self.on_vacation(date)
+    }
     pub fn demo() -> Self {
         let mut cfg = Self {
             confirm: false,

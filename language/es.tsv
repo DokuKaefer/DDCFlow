@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.5.exe --profile "Laptop" o DDCFlow-Rust-0.3.5.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.6.exe --profile "Laptop" o DDCFlow-Rust-0.3.6.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -404,7 +404,7 @@ ruleInvalid	Introduce un nombre de archivo EXE y elige un perfil.
 ruleOff	Sin acción
 ruleWarning	Las reglas activas cambian las entradas sin confirmación. Una entrada sin señal puede dejar la pantalla en negro.
 runHistory	Historial
-running	En curso
+running	Explorar
 sat	Sáb
 save	Guardar
 saved	Guardado
@@ -511,7 +511,7 @@ userFolder	Carpeta de usuario
 userFolderHint	Los ajustes y perfiles se guardan en la carpeta de usuario de Windows.
 vFrequency	Frecuencia vertical
 vacation	Modo vacaciones
-vacationHint	Pausa las tareas en las fechas elegidas. Se reanudarán automáticamente al día siguiente.
+vacationHint	Elige el primer y el último día. Los horarios, las reglas y la sincronización del brillo se pausan hasta el último día incluido.
 vcp00	Página de códigos VCP
 vcp01	Desmagnetización
 vcp02	Indicador de cambios de ajustes
@@ -862,3 +862,44 @@ newsGroupLock	Los grupos muestran acciones de la rueda y horarios asociados. Al 
 newsApiStatus	El comprobador de la API indica si no hay perfiles y avisa de posibles confirmaciones pendientes al aceptar una solicitud.
 newsSent	Un cambio de entrada figura como enviado hasta que el monitor comunique su entrada en la siguiente lectura.
 newsTabWidth	Las pestañas de control siguen siendo legibles en ventanas estrechas.
+january	Enero
+february	Febrero
+march	Marzo
+april	Abril
+may	Mayo
+june	Junio
+july	Julio
+august	Agosto
+september	Septiembre
+october	Octubre
+november	Noviembre
+december	Diciembre
+prevMonth	Mes anterior
+nextMonth	Mes siguiente
+prevYear	Año anterior
+nextYear	Año siguiente
+calendarPick	Elegir fecha
+wholeMonth	Mes completo
+dateInvalid	Introduce una fecha válida, por ejemplo 31/12/2027.
+dateOrder	La fecha final no puede ser anterior a la inicial.
+datePast	Elige hoy o una fecha posterior como fin.
+resumeDate	Los horarios se reanudan el {date}.
+dateExample	DD/MM/AAAA
+programList	Programas en ejecución
+programSearch	Buscar por nombre de EXE
+programClear	Borrar búsqueda
+programAll	Todos
+programWindows	Con ventana
+programBackground	En segundo plano
+programWindow	Ventana
+programMax	Maximizada
+programEmpty	No se encontraron programas
+programTry	Cambia la búsqueda o el filtro.
+programPrev	Página anterior
+programNext	Página siguiente
+newsCalendarSearch	Calendario de vacaciones y búsqueda de programas
+newsVacation	Elige el primer y el último día de vacaciones o un mes entero. La vista previa muestra cuándo se reanudan los horarios.
+newsSearchExe	Busca programas en ejecución por parte del nombre del EXE. Filtra por aplicaciones con ventana o procesos en segundo plano.
+newsOnceDate	Para horarios de una sola vez, elige la fecha en el calendario o escríbela.
+newsPausedRules	Las vacaciones y la pausa diaria también detienen los perfiles de sesión y la sincronización automática del brillo.
+newsProgramStart	Guardar una regla para un programa que ya está abierto ya no cambia el perfil. La regla espera al siguiente evento.

@@ -577,6 +577,54 @@ impl Canvas {
                     DT_LEFT,
                 );
             }
+            Program(active) => {
+                let col = if active || hover { c.key } else { c.muted };
+                if active || hover {
+                    self.rect(full, 8, c.soft, if active { c.key } else { c.soft });
+                }
+                self.fill(
+                    (9, h / 2 - 14, 28, 28),
+                    7,
+                    if active || hover { c.panel } else { c.side },
+                );
+                self.glyph((9, 0, 28, h), n.icon, 16, col);
+                self.text((48, 0, w - 207, h), &n.value, 14, c.ink, 600, DT_LEFT);
+                self.text((w - 156, 0, 122, h), &n.cue, 12, col, 500, DT_RIGHT);
+                self.glyph((w - 28, 0, 20, h), "chevron-right", 14, col);
+            }
+            DayTile(cell) => {
+                let mut fg = if cell.outside { c.muted } else { c.ink };
+                if cell.inside {
+                    self.fill((0, 2, w, h - 4), 0, c.soft);
+                    fg = c.key;
+                }
+                if cell.edge {
+                    self.fill((2, 1, w - 4, h - 2), 7, c.key);
+                    fg = c.on;
+                } else if hover || cell.today {
+                    self.rect(
+                        (2, 1, w - 4, h - 2),
+                        7,
+                        c.soft,
+                        if cell.today { c.key } else { c.edge },
+                    );
+                    fg = c.key;
+                }
+                if !n.enabled && !cell.edge && !cell.inside {
+                    fg = blend(fg, base, 0.54);
+                }
+                self.text(
+                    full,
+                    &n.value,
+                    13,
+                    fg,
+                    if cell.edge || cell.today { 650 } else { 500 },
+                    DT_CENTER,
+                );
+                if cell.today {
+                    self.fill((w / 2 - 5, h - 6, 10, 2), 1, fg);
+                }
+            }
             ClockPart => {
                 self.rect(
                     full,
@@ -1259,6 +1307,45 @@ fn render_synthetic_views() {
         });
         a.cfg.sync = Some(("demo-1".into(), "screens".into()));
         snapshot(&popup::scene(&a), 430, &format!("{lang}-tray-schedule"));
+        let mut tools = App::new(null_mut(), true);
+        tools.cfg = a.cfg.clone();
+        tools.page = Page::Auto;
+        tools.edit(Dialog::Vacation);
+        tools.date_action(datepick::Action::MonthList).unwrap();
+        snapshot(
+            &Scene::compose(&tools, 1120, 756),
+            1120,
+            &format!("{lang}-months"),
+        );
+        tools.date_action(datepick::Action::WholeMonth).unwrap();
+        tools.cfg.vacation = tools.vacation_dates().unwrap();
+        tools.reset();
+        snapshot(
+            &Scene::compose(&tools, 1120, 756),
+            1120,
+            &format!("{lang}-holiday"),
+        );
+        tools.edit(Dialog::Schedule(0));
+        tools.plan_action(planner::Action::Period(0)).unwrap();
+        tools.date_action(datepick::Action::Open(2)).unwrap();
+        snapshot(
+            &Scene::compose(&tools, 1120, 1020),
+            1120,
+            &format!("{lang}-single-date"),
+        );
+        tools.edit(Dialog::Rule(0));
+        tools.action(Act::PickProgram).unwrap();
+        snapshot(
+            &Scene::compose(&tools, 1120, 756),
+            1120,
+            &format!("{lang}-programs"),
+        );
+        tools.put(program_list::SEARCH, "studio");
+        snapshot(
+            &Scene::compose(&tools, 1120, 756),
+            1120,
+            &format!("{lang}-program-search"),
+        );
         let mut agenda = App::new(null_mut(), true);
         agenda.cfg = a.cfg.clone();
         agenda.page = Page::Auto;

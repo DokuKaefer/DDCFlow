@@ -45,6 +45,8 @@ impl App {
     }
     pub fn edit(&mut self, d: Dialog) {
         self.dialog = Some(d);
+        self.calendar = None;
+        self.program_list = None;
         self.delete_pending = false;
         self.fields.clear();
         self.scroll = 0;
@@ -103,10 +105,7 @@ impl App {
                     self.put(1, lon);
                 }
             }
-            Vacation => {
-                self.put(0, self.cfg.vacation[0].clone());
-                self.put(1, self.cfg.vacation[1].clone());
-            }
+            Vacation => self.begin_vacation(),
             Sync => {
                 self.put(3, self.cfg.sync_seconds);
                 self.put(0, self.current().id.clone());
@@ -264,14 +263,7 @@ impl App {
                     Some((num(0)?, num(1)?))
                 };
             }
-            Vacation => {
-                if !(f(0).is_empty() && f(1).is_empty()
-                    || workspace::valid_date(&f(0)) && workspace::valid_date(&f(1)) && f(0) <= f(1))
-                {
-                    return Err("planInvalid");
-                }
-                cfg.vacation = [f(0), f(1)];
-            }
+            Vacation => cfg.vacation = self.vacation_dates()?,
             Session => {
                 cfg.login = f(1);
                 cfg.shutdown = f(2);

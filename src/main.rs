@@ -7,6 +7,7 @@ mod batch;
 mod calendar;
 mod commands_ui;
 mod controls;
+mod datepick;
 mod ddc;
 mod deck;
 mod dialogs;
@@ -22,6 +23,7 @@ mod paint;
 mod pipe;
 mod planner;
 mod popup;
+mod program_list;
 mod programs;
 mod prompt;
 mod scale;
@@ -59,6 +61,7 @@ use windows_sys::{
 const TBM_GETPOS: u32 = WM_USER;
 const SHOWN: u32 = WM_APP + 16;
 const PROBE: u32 = WM_APP + 15;
+const DATE_FOCUS: u32 = WM_APP + 17;
 const FILTER: u32 = WM_APP + 14;
 const REPLY: u32 = WM_APP + 1;
 const ICON: u32 = WM_APP + 2;
@@ -106,6 +109,15 @@ fn collect_fields(a: &mut App) {
                 let v = content(child(a.hwnd, i + 1));
                 if a.field(index) != v {
                     a.put(index, v);
+                    if index == program_list::SEARCH && a.program_list.is_some() {
+                        continue;
+                    }
+                    if a.date_field(index)
+                        && a.draft_date(index).is_some()
+                        && (index != 2 || a.calendar.is_some())
+                    {
+                        a.focus_date(index);
+                    }
                     a.nav_dirty = true;
                 }
             }
@@ -298,7 +310,18 @@ fn dispatch(act: Act) {
         Ok(true)
     });
     let field = match act {
-        Act::ClearHistorySearch => 0,
+        Act::ClearHistorySearch
+        | Act::Programs(
+            program_list::Action::Back
+            | program_list::Action::Choose(_)
+            | program_list::Action::Accept,
+        ) => 0,
+        Act::PickProgram
+        | Act::Programs(
+            program_list::Action::Refresh
+            | program_list::Action::Filter(_)
+            | program_list::Action::Clear,
+        ) => program_list::SEARCH,
         Act::Plan(planner::Action::Find) => planner::FIND,
         Act::Plan(planner::Action::Clock(_)) => 1,
         _ => return,
@@ -317,14 +340,84 @@ fn focus_entry(field: usize) {
         }
     }
 }
+fn calendar_key(hwnd: HWND, target: HWND, key: u16) -> bool {
+    use datepick::Action;
+    let Some(Act::Date(Action::Choose(day))) =
+        node(unsafe { GetDlgCtrlID(target) } as usize).map(|n| n.action)
+    else {
+        return false;
+    };
+    let wanted = match key {
+        VK_LEFT => day.add(-1),
+        VK_RIGHT => day.add(1),
+        VK_UP => day.add(-7),
+        VK_DOWN => day.add(7),
+        VK_PRIOR | VK_NEXT => {
+            let Some(first) = day.shifted_month(if key == VK_NEXT { 1 } else { -1 }) else {
+                return true;
+            };
+            first
+                .add(i32::from(day.parts().2) - 1)
+                .min(first.month_end())
+        }
+        _ => return false,
+    };
+    if calendar::Day::from(&wanted.iso()).is_none() {
+        return true;
+    }
+    event(|a| {
+        let Some(mut cur) = a.calendar else {
+            return Ok(false);
+        };
+        if cur.field != 0
+            && (wanted.iso() < today().0
+                || cur.field == 1 && a.draft_date(0).is_some_and(|d| wanted < d))
+        {
+            return Ok(false);
+        }
+        cur.month = wanted.month_start();
+        a.calendar = Some(cur);
+        Ok(true)
+    });
+    let pos = CURRENT.with_borrow(|s| {
+        s.nodes
+            .iter()
+            .position(|n| n.enabled && n.action == Act::Date(Action::Choose(wanted)))
+    });
+    if let Some(i) = pos {
+        unsafe {
+            SetFocus(child(hwnd, i + 1));
+        }
+    }
+    true
+}
 fn navigate_tab(hwnd: HWND, back: bool) {
     unsafe {
         let focus = GetFocus();
         let ids = CURRENT.with_borrow(|s| {
+            let days = || {
+                s.nodes
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, n)| n.enabled && matches!(n.style, Style::DayTile(_)))
+            };
+            let tab_day = days()
+                .find(|(i, _)| child(hwnd, i + 1) == focus)
+                .or_else(|| {
+                    days().find(
+                        |(_, n)| matches!(n.style,Style::DayTile(cell) if cell.edge || cell.today),
+                    )
+                })
+                .or_else(|| days().next())
+                .map(|(i, _)| i);
             s.nodes
                 .iter()
                 .enumerate()
-                .filter(|(_, n)| n.enabled && n.style != Style::Static)
+                .filter(|(i, n)| {
+                    n.enabled
+                        && n.style != Style::Static
+                        && (!matches!(n.style, Style::DayTile(_)) || Some(*i) == tab_day)
+                })
                 .map(|(i, _)| i + 1)
                 .collect::<Vec<_>>()
         });
@@ -364,8 +457,8 @@ unsafe extern "system" fn input_control(
         let result = DefSubclassProc(hwnd, msg, wp, lp);
         if msg == WM_PAINT
             && GetWindowTextLengthW(hwnd) == 0
-            && GetFocus() != hwnd
             && let Some(n) = node(id)
+            && (GetFocus() != hwnd || n.action == Act::Field(program_list::SEARCH))
             && !n.cue.is_empty()
         {
             let dc = GetDC(hwnd);
@@ -432,6 +525,7 @@ fn wheel_at(parent: HWND, wp: usize, lp: isize) -> bool {
                 Act::Slider(_) if quick => (114, 52),
                 Act::Slider(_) => (117, 39),
                 Act::PlanSlider(_) => (0, 62),
+                Act::Programs(program_list::Action::Choose(_)) => (0, 0),
                 Act::Plan(planner::Action::Clock(_)) => (0, 0),
                 _ => return None,
             };
@@ -455,6 +549,9 @@ fn wheel_at(parent: HWND, wp: usize, lp: isize) -> bool {
         unsafe {
             PostMessageW(parent, WHEEL, k + 1, delta);
         },
+        Some(Act::Programs(program_list::Action::Choose(_))) => {
+            dispatch(Act::Programs(program_list::Action::Wheel(delta)))
+        }
         Some(Act::PlanSlider(k)) => event(|a| a.plan_wheel(k, delta)),
         Some(Act::Plan(planner::Action::Clock(part))) => event(|a| a.plan_clock(part, delta)),
         _ => return false,
@@ -629,18 +726,44 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 let dc = wp as HDC;
                 let c = CURRENT.with_borrow(|s| s.colors);
                 SetTextColor(dc, paint::bgr(c.ink));
-                SetBkColor(dc, paint::bgr(c.panel));
-                SetDCBrushColor(dc, paint::bgr(c.panel));
+                let bg = node(GetDlgCtrlID(lp as HWND) as usize).map_or(c.panel, |n| n.surface);
+                SetBkColor(dc, paint::bgr(bg));
+                SetDCBrushColor(dc, paint::bgr(bg));
                 return GetStockObject(DC_BRUSH) as isize;
             }
+            WM_COMMAND if lp != 0 && wp >> 16 == EN_SETFOCUS as usize => {
+                if let Some(Act::Field(field)) = node(wp & 0xffff).map(|n| n.action)
+                    && APP.with_borrow(|a| {
+                        a.as_ref()
+                            .is_some_and(|a| a.dialog == Some(Dialog::Vacation) && field < 2)
+                    })
+                {
+                    PostMessageW(hwnd, DATE_FOCUS, field, lp);
+                }
+            }
+            DATE_FOCUS if GetFocus() == lp as HWND => event(|a| {
+                if a.dialog != Some(Dialog::Vacation) {
+                    return Ok(false);
+                }
+                a.focus_date(wp);
+                Ok(true)
+            }),
             WM_COMMAND if lp != 0 && wp >> 16 == EN_CHANGE as usize => {
                 if APP.with_borrow(|a| {
                     a.as_ref().is_some_and(|a| {
-                        matches!(a.page, Page::News | Page::Inputs | Page::Diagnostics)
-                            && a.dialog.is_none()
+                        a.program_list.is_some()
+                            || matches!(a.page, Page::News | Page::Inputs | Page::Diagnostics)
+                                && a.dialog.is_none()
                             || matches!(
                                 a.dialog,
-                                Some(Dialog::Profile(_) | Dialog::Schedule(_) | Dialog::Location)
+                                Some(
+                                    Dialog::Profile(_)
+                                        | Dialog::Schedule(_)
+                                        | Dialog::Location
+                                        | Dialog::Vacation
+                                        | Dialog::Import
+                                        | Dialog::Group(_)
+                                )
                             )
                     })
                 }) {
@@ -648,9 +771,19 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 }
             }
             FILTER => event(|a| {
+                if a.program_list.is_some() {
+                    return Ok(true);
+                }
                 if matches!(
                     a.dialog,
-                    Some(Dialog::Profile(_) | Dialog::Schedule(_) | Dialog::Location)
+                    Some(
+                        Dialog::Profile(_)
+                            | Dialog::Schedule(_)
+                            | Dialog::Location
+                            | Dialog::Vacation
+                            | Dialog::Import
+                            | Dialog::Group(_)
+                    )
                 ) {
                     return Ok(true);
                 }
@@ -1003,6 +1136,29 @@ fn main() {
                     focus_entry(0);
                     continue;
                 }
+                if APP.with_borrow(|app| app.as_ref().is_some_and(|a| a.program_list.is_some())) {
+                    use program_list::Action::*;
+                    let key = msg.wParam as u16;
+                    let action = match key {
+                        VK_ESCAPE => Some(Back),
+                        VK_F5 => Some(Refresh),
+                        VK_DOWN if editing => Some(Step(1)),
+                        VK_UP if editing => Some(Step(-1)),
+                        VK_NEXT => Some(Page(1)),
+                        VK_PRIOR => Some(Page(-1)),
+                        VK_RETURN if editing => Some(Accept),
+                        _ => None,
+                    };
+                    if let Some(action) = action {
+                        if !matches!(key, VK_ESCAPE | VK_RETURN) || msg.lParam & (1 << 30) == 0 {
+                            dispatch(Act::Programs(action));
+                        }
+                        continue;
+                    }
+                }
+                if calendar_key(hwnd, msg.hwnd, msg.wParam as u16) {
+                    continue;
+                }
                 match msg.wParam as u16 {
                     VK_TAB => {
                         navigate_tab(hwnd, GetKeyState(VK_SHIFT as i32) < 0);
@@ -1016,6 +1172,14 @@ fn main() {
                         if let Some(action) = APP.with_borrow(|v| {
                             let a = v.as_ref()?;
                             let dialog = a.dialog?;
+                            if let Some(cursor) = a.calendar {
+                                if cursor.overview {
+                                    return Some(Act::Date(datepick::Action::MonthList));
+                                }
+                                if cursor.field == 2 {
+                                    return Some(Act::Date(datepick::Action::Open(2)));
+                                }
+                            }
                             Some(match (dialog, a.field(planner::PICKER)) {
                                 (Dialog::Schedule(_), "time") => {
                                     Act::Plan(planner::Action::Clock(false))

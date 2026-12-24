@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.5.exe --profile "Notebook" und DDCFlow-Rust-0.3.5.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.6.exe --profile "Notebook" und DDCFlow-Rust-0.3.6.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -404,7 +404,7 @@ ruleInvalid	Gib einen EXE-Dateinamen an und wähle ein Profil.
 ruleOff	Keine Aktion
 ruleWarning	Aktive Regeln wechseln die Eingänge ohne Rückfrage. Ein Eingang ohne Signal kann schwarz bleiben.
 runHistory	Verlauf
-running	Läuft
+running	Durchsuchen
 sat	Sa
 save	Speichern
 saved	Gespeichert
@@ -511,7 +511,7 @@ userFolder	Benutzerordner
 userFolderHint	Einstellungen und Profile sind in deinem Windows-Benutzerordner gespeichert.
 vFrequency	Vertikalfrequenz
 vacation	Urlaubsmodus
-vacationHint	Alle Zeitpläne pausieren an den gewählten Tagen. Ab dem Folgetag laufen sie automatisch weiter.
+vacationHint	Wähle den ersten und letzten Urlaubstag. Zeitpläne, Regeln und Helligkeitsabgleich pausieren bis einschließlich zum letzten Tag.
 vcp00	VCP-Codeseite
 vcp01	Entmagnetisierung
 vcp02	Neue Reglerwerte
@@ -862,3 +862,44 @@ newsGroupLock	Monitorgruppen zeigen verknüpfte Mausradaktionen und Zeitpläne. 
 newsApiStatus	Der API-Test meldet eine leere Profilliste und weist nach einer angenommenen Anfrage auf mögliche Rückfragen hin.
 newsSent	Ein gesendeter Eingangswechsel ist als „Gesendet“ markiert, bis der Monitor seinen Eingang beim Auslesen bestätigt.
 newsTabWidth	Auch im schmalen Fenster bleiben die Reiter unter Steuerung lesbar.
+january	Januar
+february	Februar
+march	März
+april	April
+may	Mai
+june	Juni
+july	Juli
+august	August
+september	September
+october	Oktober
+november	November
+december	Dezember
+prevMonth	Voriger Monat
+nextMonth	Nächster Monat
+prevYear	Vorjahr
+nextYear	Nächstes Jahr
+calendarPick	Datum auswählen
+wholeMonth	Ganzer Monat
+dateInvalid	Gib ein gültiges Datum ein, zum Beispiel 31.12.2027.
+dateOrder	Das Ende darf nicht vor dem Beginn liegen.
+datePast	Wähle heute oder einen späteren Tag als Ende.
+resumeDate	Zeitpläne laufen ab {date} weiter.
+dateExample	TT.MM.JJJJ
+programList	Laufende Programme
+programSearch	Nach EXE-Namen suchen
+programClear	Suche leeren
+programAll	Alle
+programWindows	Mit Fenster
+programBackground	Hintergrund
+programWindow	Fenster
+programMax	Maximiert
+programEmpty	Kein Programm gefunden
+programTry	Ändere den Suchbegriff oder den Filter.
+programPrev	Vorherige Seite
+programNext	Nächste Seite
+newsCalendarSearch	Urlaub im Kalender und Programmsuche
+newsVacation	Markiere den ersten und letzten Urlaubstag im Kalender oder wähle einen ganzen Monat. Die Vorschau zeigt, wann deine Zeitpläne wieder starten.
+newsSearchExe	Suche in den laufenden Programmen nach einem Teil des EXE-Namens. Filtere nach Programmen mit Fenster oder Hintergrundprozessen.
+newsOnceDate	Bei einmaligen Zeitplänen kannst du das Datum im Kalender auswählen oder eintippen.
+newsPausedRules	Im Urlaub und während einer Tagespause pausieren auch die Profile beim An- und Abmelden sowie der automatische Helligkeitsabgleich.
+newsProgramStart	Das Speichern einer Regel für ein bereits geöffnetes Programm löst keinen Profilwechsel mehr aus. Die Regel wartet auf das nächste Ereignis.

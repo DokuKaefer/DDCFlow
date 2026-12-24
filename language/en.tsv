@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.5.exe --profile "Laptop" or DDCFlow-Rust-0.3.5.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.6.exe --profile "Laptop" or DDCFlow-Rust-0.3.6.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -404,7 +404,7 @@ ruleInvalid	Enter an EXE file name and choose a profile.
 ruleOff	No action
 ruleWarning	Active rules switch inputs without confirmation. An input without a signal may leave the display blank.
 runHistory	History
-running	Running
+running	Browse
 sat	Sat
 save	Save
 saved	Saved
@@ -511,7 +511,7 @@ userFolder	User folder
 userFolderHint	Settings and profiles are stored in your Windows user folder.
 vFrequency	Vertical frequency
 vacation	Vacation mode
-vacationHint	Pause all schedules for the selected dates. They resume automatically the following day.
+vacationHint	Choose your first and last vacation days. Schedules, rules and brightness matching pause through the last day.
 vcp00	VCP code page
 vcp01	CRT degaussing
 vcp02	Control change indicator
@@ -862,3 +862,44 @@ newsGroupLock	Monitor groups list linked wheel actions and schedules. Confirming
 newsApiStatus	The API tester reports empty profile lists and reminds you to check for confirmation after a request is accepted.
 newsSent	An input switch is marked as sent until the monitor reports its input on the next read.
 newsTabWidth	The Controls tabs stay readable in narrow windows.
+january	January
+february	February
+march	March
+april	April
+may	May
+june	June
+july	July
+august	August
+september	September
+october	October
+november	November
+december	December
+prevMonth	Previous month
+nextMonth	Next month
+prevYear	Previous year
+nextYear	Next year
+calendarPick	Choose date
+wholeMonth	Whole month
+dateInvalid	Enter a valid date, such as 12/31/2027.
+dateOrder	The end date must be on or after the start date.
+datePast	Choose today or a later end date.
+resumeDate	Schedules resume on {date}.
+dateExample	MM/DD/YYYY
+programList	Running programs
+programSearch	Search by EXE name
+programClear	Clear search
+programAll	All
+programWindows	With windows
+programBackground	Background
+programWindow	Window
+programMax	Maximized
+programEmpty	No programs found
+programTry	Try a different search or filter.
+programPrev	Previous page
+programNext	Next page
+newsCalendarSearch	Vacation calendar and program search
+newsVacation	Pick the first and last days of your vacation or a whole month. The preview shows when schedules resume.
+newsSearchExe	Search running programs by part of an EXE name. Filter for programs with windows or background processes.
+newsOnceDate	For one-time schedules, choose a date from the calendar or type it in.
+newsPausedRules	Vacation and daily pauses also suspend sign-in and shutdown profiles and automatic brightness matching.
+newsProgramStart	Saving a rule for a program that is already running no longer switches profiles. It waits for the next event.

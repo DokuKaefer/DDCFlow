@@ -7,7 +7,7 @@ use workspace::Schedule;
 pub const PICKER: usize = 30;
 pub const FIND: usize = 31;
 const PROFILE: usize = 32;
-const ONCE: usize = 33;
+pub const ONCE: usize = 33;
 const LAT: usize = 34;
 const LON: usize = 35;
 const REMAINDER: usize = 40;
@@ -112,7 +112,7 @@ impl App {
         self.put(ONCE, u8::from(!p.date.is_empty()));
         self.put(0, p.name);
         self.put(1, p.time);
-        self.put(2, p.date);
+        self.put(2, self.display_date(&p.date));
         self.put(3, p.profile);
         self.put(4, p.target);
         for (k, v) in p.levels.into_iter().enumerate() {
@@ -175,7 +175,11 @@ impl App {
             } else {
                 time(workspace::clock_time(f(1)).unwrap_or(480))
             },
-            date: if once { f(2).into() } else { String::new() },
+            date: if once {
+                self.draft_date(2).ok_or("dateInvalid")?.iso()
+            } else {
+                String::new()
+            },
             days: self.day_mask(),
             profile: if profile { f(3).into() } else { String::new() },
             target: if profile { String::new() } else { f(4).into() },
@@ -260,6 +264,9 @@ impl App {
             return Err("invalidChange");
         }
         let at = workspace::clock_time(self.field(1)).unwrap_or(480);
+        if matches!(step, Period(_) | Clock(_) | Find | Today(_)) {
+            self.calendar = None;
+        }
         match step {
             Period(mask) => {
                 self.put(ONCE, u8::from(mask == 0));
@@ -337,7 +344,7 @@ impl App {
             }
             Today(delta) => {
                 let day = calendar::Day::from(&today().0).ok_or("needTime")?;
-                self.put(2, day.add(delta).iso());
+                self.put(2, self.display_date(&day.add(delta).iso()));
             }
         }
         self.nav_dirty = true;
@@ -633,8 +640,7 @@ impl Scene {
         y += 37;
         if once {
             self.words((x, y, 76, 36), t("planDate"), 13, 600, c.ink);
-            self.entry((x + 81, y, 179, 36), a, 2, t("planDate"));
-            self.nodes.last_mut().unwrap().cue = t("dateFormat").into();
+            self.date_entry(a, (x + 81, y, 179, 36), 2, t("planDate"));
             for (d, k) in ["today", "nextDay"].into_iter().enumerate() {
                 self.button(
                     (x + 268 + d as i32 * 119, y, 113, 36),
@@ -643,6 +649,9 @@ impl Scene {
                     Plain,
                     Act::Plan(Action::Today(d as i32)),
                 );
+            }
+            if a.calendar.is_some() {
+                y = self.month_grid(a, x, y + 44, 500) - 35;
             }
             y += 6;
         } else {

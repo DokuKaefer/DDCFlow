@@ -3,6 +3,10 @@ use view::{Style::*, *};
 impl Scene {
     pub fn dialog(&mut self, a: &App, d: Dialog) {
         use Dialog::*;
+        if let Some(list) = &a.program_list {
+            self.program_dialog(a, list);
+            return;
+        }
         let t = |k: &str| a.t(k);
         let cfg = &a.cfg;
         let (title, existing) = match d {
@@ -106,7 +110,7 @@ impl Scene {
         }
         let w = (self.w - 32).min(if matches!(d, Group(_) | Sync | Restore | Import | Api) {
             840
-        } else if matches!(d, Schedule(_)) {
+        } else if matches!(d, Vacation | Schedule(_)) {
             550
         } else if matches!(d, Profile(_)) {
             490
@@ -114,7 +118,7 @@ impl Scene {
             620
         });
         let x = self.x + (self.w - w) / 2;
-        let top = if matches!(d, Schedule(_)) {
+        let top = if matches!(d, Vacation | Schedule(_)) {
             0
         } else if let Profile(i) = d {
             let count =
@@ -375,8 +379,8 @@ impl Scene {
                     self.button(
                         (r - 143, y + 29, 143, 37),
                         t("running"),
-                        "",
-                        Drop,
+                        "search",
+                        Plain,
                         Act::PickProgram,
                     );
                     y += 75;
@@ -523,20 +527,14 @@ impl Scene {
                 self.hint((left, y, fw, 45), t("syncPreview"));
                 y += 55;
             }
-            Location | Vacation => {
-                let keys = if d == Location {
-                    ["latitude", "longitude", "locationHint"]
-                } else {
-                    ["startDate", "endDate", "vacationHint"]
-                };
-                if d == Location {
-                    y = self.city_search(a, left, y, fw);
-                }
-                pair(self, y, keys[0], 0);
+            Vacation => y = self.vacation_editor(a, left, y, fw),
+            Location => {
+                y = self.city_search(a, left, y, fw);
+                pair(self, y, "latitude", 0);
                 y += 51;
-                pair(self, y, keys[1], 1);
+                pair(self, y, "longitude", 1);
                 y += 51;
-                self.hint((left, y, fw, 53), t(keys[2]));
+                self.hint((left, y, fw, 53), t("locationHint"));
                 y += 60;
             }
             Restore | Import => {
@@ -548,6 +546,15 @@ impl Scene {
             }
         }
         y += 12;
+        if d == Vacation && a.cfg.vacation[1] >= today().0 {
+            self.button(
+                (left, y, 148, 36),
+                t("remove"),
+                "trash-2",
+                Danger,
+                Act::Date(datepick::Action::Clear),
+            );
+        }
         if existing {
             self.button(
                 (left, y, 118, 36),
@@ -593,6 +600,9 @@ impl Scene {
             );
         }
         self.bottom = y + 59;
+        if d == Vacation {
+            self.nodes.last_mut().unwrap().enabled = a.vacation_dates().is_ok();
+        }
         if d == Import && a.xml_ready() {
             self.nodes.last_mut().unwrap().enabled = a.xml_selection().1;
         }
@@ -601,7 +611,12 @@ impl Scene {
                 workspace::clean(a.field(0).trim(), 64) && a.preview_plan(i).is_ok();
         }
         for n in &mut self.nodes {
-            n.surface = self.colors.panel;
+            n.surface = if matches!(n.action,Act::Date(action) if !matches!(action,datepick::Action::Clear | datepick::Action::Open(_)))
+            {
+                self.colors.side
+            } else {
+                self.colors.panel
+            };
         }
         self.shapes.insert(
             pos,
@@ -612,7 +627,7 @@ impl Scene {
                 14,
             ),
         );
-        if matches!(d, Schedule(_)) {
+        if matches!(d, Vacation | Schedule(_)) {
             let shift = ((self.h - self.bottom) / 2).max(12);
             for item in &mut self.shapes {
                 item.shift(shift);
