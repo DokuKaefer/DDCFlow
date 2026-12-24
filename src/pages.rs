@@ -1,5 +1,24 @@
 use super::*;
 use view::{Style::*, *};
+
+// Reuse the same line breaks when scrolling. Each fixed changelog key
+// holds at most one layout, refreshed on resize or translation change.
+#[derive(Default)]
+pub struct NoteLines {
+    width: i32,
+    text: String,
+    lines: Vec<String>,
+}
+impl NoteLines {
+    fn layout(&mut self, text: &str, width: i32) -> &[String] {
+        if self.width != width || self.text != text {
+            self.width = width;
+            text.clone_into(&mut self.text);
+            self.lines = paint::lines(text, width);
+        }
+        &self.lines
+    }
+}
 impl Scene {
     pub fn wrap_profile_actions(&self, a: &App) -> bool {
         self.w < 456 + paint::label_width(a.t("profiles"), 27, 650)
@@ -309,12 +328,13 @@ impl Scene {
             t(if shown { "maskSerial" } else { "revealSerial" })
         );
         self.words(
-            (left, y + 75, width, 23),
+            (left, y + 75, width - 68, 23),
             t("monitorName"),
             14,
             600,
             self.colors.ink,
         );
+        self.counter(a, start, right, y + 75);
         self.entry((left, y + 103, width, 39), a, start, t("monitorName"));
         self.nodes.last_mut().unwrap().name = format!("{} · {title}", t("monitorName"));
         for (i, &n) in ports.iter().enumerate() {
@@ -1028,18 +1048,34 @@ impl Scene {
         let active = info.id == d.id;
         let narrow = w <= 710;
         let delta = if narrow { 52 } else { 0 };
-        let metric = [
-            ("usageHours", 192),
-            ("trayInput", 96),
-            ("monitorHz", 174),
-            ("firmware", 201),
-            ("vcpVersion", 223),
-        ];
-        let metrics = a.progress.is_some_and(|total| total > 0)
-            || active
-                && metric
-                    .iter()
-                    .any(|&(_, n)| n != 96 && info.values.contains_key(&n));
+        let loaded = active && info.mode.is_some();
+        let all = info.mode == Some(engine::Inspection::All);
+        let additional = if loaded {
+            info.additional_codes()
+        } else {
+            vec![]
+        };
+        let mut metrics = vec![];
+        if loaded {
+            metrics.extend([
+                ("brightness", "sun", 16),
+                ("contrast", "contrast", 18),
+                ("trayInput", "cable", 96),
+                ("volume", "volume-2", 98),
+            ]);
+        }
+        if active {
+            metrics.extend(
+                [
+                    ("usageHours", "clock", 192),
+                    ("monitorHz", "activity", 174),
+                    ("firmware", "monitor", 201),
+                    ("vcpVersion", "settings", 223),
+                ]
+                .into_iter()
+                .filter(|(_, _, n)| info.values.contains_key(n) || all && additional.contains(n)),
+            );
+        }
         let details = [
             ("vcpB6", 182),
             ("osdLang", 204),
@@ -1051,17 +1087,12 @@ impl Scene {
             .filter(|&(_, n)| active && info.usable(n))
             .collect::<Vec<_>>();
         let extra = !details.is_empty();
-        let metric_cols = if narrow { 3 } else { 5 };
-        let metric_height = if metrics {
-            if narrow { 156 } else { 78 }
-        } else {
-            0
-        };
+        let metric_cols: usize = if w < 590 { 2 } else { 4 };
+        let metric_height = metrics.len().div_ceil(metric_cols) as i32 * 78;
         let count = info.basics();
         let failures = info.values.values().filter(|v| v.is_none()).count();
-        let loaded = active && info.loaded;
         let interrupted = active && info.stopped && a.progress.is_none();
-        let incomplete = ![16, 18, 96, 98].iter().all(|n| info.values.contains_key(n));
+        let incomplete = !engine::BASICS.iter().all(|n| info.values.contains_key(n));
         let hint = if !loaded || a.progress.is_some() || d.blocked || interrupted {
             None
         } else if count == 0 {
@@ -1070,8 +1101,6 @@ impl Scene {
             Some("missingCaps")
         } else if count < 4 {
             Some("partialRead")
-        } else if !metrics {
-            Some("monitorHint")
         } else {
             None
         };
@@ -1079,8 +1108,36 @@ impl Scene {
         let status_base = if active && !narrow { 44 } else { 68 };
         let show_failures = active && (failures > 0 || stopped);
         let feedback = if show_failures { 26 } else { 0 };
+        let summary = loaded && a.progress.is_none() && !d.blocked;
+        let mode = t(if all { "readAllVcp" } else { "quickVcp" });
+        let mode_width = paint::label_width(mode, 13, 600) + 32;
+        let explanation = if summary {
+            let done = additional
+                .iter()
+                .filter(|n| info.values.contains_key(n))
+                .count();
+            let key = if additional.is_empty() {
+                "noExtraVcp"
+            } else if !all && done == 0 {
+                "monitorHint"
+            } else {
+                "extraVcpCount"
+            };
+            let text = t(key)
+                .replace("{count}", &additional.len().to_string())
+                .replace("{done}", &done.to_string());
+            paint::lines(&text, w - mode_width - 73)
+        } else {
+            vec![]
+        };
+        let summary_height = if summary {
+            explanation.len() as i32 * 19 + 26
+        } else {
+            0
+        };
         let status_height = status_base
             + feedback
+            + summary_height
             + if hint.is_some() {
                 if narrow { 50 } else { 37 }
             } else {
@@ -1371,40 +1428,60 @@ impl Scene {
                     x + 21,
                     status + status_base + feedback,
                     w - 42,
-                    status_height - status_base - feedback - 2,
+                    status_height - status_base - feedback - summary_height - 2,
                 ),
                 t(key),
                 13,
                 400,
-                if key == "monitorHint" {
-                    c.muted
-                } else {
-                    c.warn
-                },
+                c.warn,
             );
         }
-        if metrics {
-            let cell = (w - 35) / metric_cols;
-            for (i, (key, n)) in metric.into_iter().enumerate() {
-                let left = x + 21 + i as i32 % metric_cols * cell;
-                let top = status + status_height + i as i32 / metric_cols * 78;
-                self.shapes
-                    .push(Shape::Panel((left, top, cell - 8, 70), c.bg, c.edge, 10));
-                self.glyph(
-                    (left + 8, top + 7, 17, 24),
-                    ["clock", "cable", "activity", "monitor", "settings"][i],
-                    c.key,
-                );
-                self.hint((left + 30, top + 7, cell - 42, 24), t(key));
+        if summary {
+            let top = status + status_height - summary_height;
+            let h = summary_height - 10;
+            self.shapes
+                .push(Shape::Panel((x + 21, top, w - 42, h), c.side, c.side, 8));
+            self.glyph(
+                (x + 30, top, 19, h),
+                if all { "list-checks" } else { "activity" },
+                c.key,
+            );
+            self.words((x + 56, top, mode_width - 23, h), mode, 13, 600, c.key);
+            for (i, line) in explanation.into_iter().enumerate() {
                 self.words(
-                    (left + 11, top + 29, cell - 22, 30),
-                    a.reading(n),
-                    17,
-                    600,
-                    if i == 0 { c.key } else { c.ink },
+                    (
+                        x + mode_width + 41,
+                        top + 8 + i as i32 * 19,
+                        w - mode_width - 73,
+                        19,
+                    ),
+                    line,
+                    13,
+                    400,
+                    c.ink,
                 );
-                self.copy_last();
             }
+        }
+        let cell = (w - 35) / metric_cols as i32;
+        for (i, (key, icon, n)) in metrics.into_iter().enumerate() {
+            let left = x + 21 + (i % metric_cols) as i32 * cell;
+            let top = status + status_height + (i / metric_cols) as i32 * 78;
+            self.shapes
+                .push(Shape::Panel((left, top, cell - 8, 70), c.bg, c.edge, 10));
+            self.glyph((left + 8, top + 7, 17, 24), icon, c.key);
+            self.hint((left + 30, top + 7, cell - 42, 24), t(key));
+            self.words(
+                (left + 11, top + 29, cell - 22, 30),
+                if info.usable(n) {
+                    a.reading(n)
+                } else {
+                    "—".into()
+                },
+                17,
+                600,
+                if n == 192 { c.key } else { c.ink },
+            );
+            self.copy_last();
         }
         if extra {
             self.button(
@@ -1439,9 +1516,12 @@ impl Scene {
             }
             y += height + 14;
         }
-        let mut codes = vec![16, 18, 96, 98];
+        let mut codes = engine::BASICS.to_vec();
+        let can_expand = loaded && !all && info.codes.iter().any(|n| !info.values.contains_key(n));
         if active {
-            codes.extend(&info.codes);
+            if all || a.show_codes {
+                codes.extend(&info.codes);
+            }
             codes.extend(info.values.keys());
             codes.sort();
             codes.dedup();
@@ -1457,13 +1537,14 @@ impl Scene {
         } else {
             t("vcpHint").into()
         };
-        let detailed = loaded;
-        let hint_extra = match (narrow, detailed) {
-            (true, true) => 26,
-            (false, true) => 0,
-            (true, false) => -17,
-            (false, false) => -34,
-        };
+        let detailed = loaded && (all || a.show_codes);
+        let hint_extra = if can_expand { 39 } else { 0 }
+            + match (narrow, detailed) {
+                (true, true) => 26,
+                (false, true) => 0,
+                (true, false) => -17,
+                (false, false) => -34,
+            };
         self.panel((x, y, w, 175 + hint_extra + codes.len() as i32 * 39));
         self.glyph((x + 18, y + 20, 22, 37), "search", c.key);
         self.sub((x + 49, y + 20, w - 332, 37), t("vcpExplorer"));
@@ -1509,6 +1590,25 @@ impl Scene {
             );
         }
         y += hint_extra;
+        if can_expand {
+            let key = if a.show_codes {
+                "queriedOnly"
+            } else {
+                "showAdvertised"
+            };
+            let width = (paint::label_width(t(key), 13, 600) + 52).min(w - 42);
+            self.button(
+                (x + 21, y + 84, width, 32),
+                t(key),
+                if a.show_codes {
+                    "chevron-up"
+                } else {
+                    "chevron-down"
+                },
+                Flat,
+                Act::ToggleCodes,
+            );
+        }
         self.line(x + 22, y + 122, w - 44);
         let advertised = if narrow { w - 247 } else { w - 354 };
         let output = advertised + if narrow { 80 } else { 109 };
@@ -1551,7 +1651,13 @@ impl Scene {
                     value,
                     if narrow { 12 } else { 13 },
                     400,
-                    if failed { c.warn } else { c.ink },
+                    if failed {
+                        c.warn
+                    } else if !info.values.contains_key(&n) {
+                        c.muted
+                    } else {
+                        c.ink
+                    },
                 );
                 self.copy_last();
                 let read = self.button(
@@ -1956,9 +2062,19 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 10] = [
+        let versions: [ReleaseNotes; 11] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay24",
+                "newsLimits",
+                [
+                    &["newsQuickResults"],
+                    &["newsFieldLengths"],
+                    &["newsSaveReason", "newsStableScroll"],
+                ],
+            ),
+            (
+                "0.3.8",
                 "buildDay24",
                 "newsDiagnosticsProfiles",
                 [
@@ -2078,6 +2194,7 @@ impl Scene {
                 [&["newsDemo"], &[], &[]],
             ),
         ];
+        let mut layouts = a.news_layout.borrow_mut();
         for (i, (version, date, title, sections)) in versions.into_iter().enumerate() {
             let headline = t("releaseVersion").replace("{version}", version);
             let matches = |text: &str| text.to_lowercase().contains(&filter);
@@ -2137,8 +2254,8 @@ impl Scene {
                             .push(Shape::ColorDot(left + 33, row + 11, 2, c.muted));
                         let space = width - 77;
                         let bullet_start = row;
-                        for line in paint::lines(t(k), space - 12) {
-                            for (dx, span) in paint::match_spans(&line, &filter, 14, 400) {
+                        for line in layouts.entry(k).or_default().layout(t(k), space - 12) {
+                            for (dx, span) in paint::match_spans(line, &filter, 14, 400) {
                                 self.shapes.push(Shape::Panel(
                                     (left + 49 + dx, row + 1, span + 2, 19),
                                     c.soft,

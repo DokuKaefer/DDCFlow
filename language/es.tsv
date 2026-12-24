@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.8.exe --profile "Laptop" o DDCFlow-Rust-0.3.8.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.9.exe --profile "Laptop" o DDCFlow-Rust-0.3.9.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -131,7 +131,7 @@ deleteRule	¿Eliminar regla?
 demo	Demo
 desktopShortcut	Crear acceso directo en el escritorio
 diagGood	Los cuatro controles básicos han respondido. No se ha probado el cambio de entrada.
-diagHint	La prueba rápida lee cuatro valores básicos. «Leer todo» consulta también las horas de uso y otras funciones compatibles.
+diagHint	La prueba rápida lee brillo, contraste, entrada y volumen. «Leer todo» consulta más valores compatibles.
 diagReport	Informe sin números de serie ni identificadores de dispositivo
 diagnostics	Diagnóstico
 direct	Confirmar antes de cambiar de entrada
@@ -280,7 +280,7 @@ mon	Lun
 monitor	Pantalla
 monitorDdc	Lecturas del monitor (DDC/CI)
 monitorDetails	Información del monitor
-monitorHint	Usa «Leer todo» para ver las horas de uso y otros datos que indique el monitor.
+monitorHint	Valores adicionales que puede consultar «Leer todo» · {count}
 monitorHz	Frecuencia vertical
 monitorMissing	Pantalla o ajuste no disponible
 monitorName	Nombre de la pantalla
@@ -927,3 +927,18 @@ newsCapture	En Perfiles, los nuevos perfiles empiezan sin asignaciones. El cambi
 newsPlacementNames	Los nombres automáticos Izquierda y Derecha siguen la disposición de Windows aunque los monitores estén algo desalineados. Se conservan los nombres personalizados.
 newsReadStatus	Diagnóstico distingue las consultas incompletas de las respuestas ausentes. Un candado indica las funciones bloqueadas en el explorador VCP.
 newsRefreshLock	Si al actualizar cambia la disposición de los monitores, DDCFlow pasa a solo lectura. Comprueba las asignaciones antes de reactivar el control.
+fieldFull	Límite de {limit} caracteres.
+fieldRejected	Máximo de {limit} caracteres. No se aplicó el cambio.
+nameTooLong	Acorta el nombre a 64 caracteres o menos.
+profileNameTaken	Este nombre de perfil ya está en uso.
+profileInputNeeded	Elige una entrada para al menos un monitor.
+noExtraVcp	El monitor no indica más valores para «Leer todo».
+extraVcpCount	Valores adicionales consultados · {done} de {count}
+showAdvertised	Mostrar funciones declaradas
+queriedOnly	Mostrar solo valores consultados
+notQueried	Sin consultar
+newsLimits	Nombres de perfiles y valores de diagnóstico
+newsQuickResults	La prueba rápida muestra brillo, contraste, entrada y volumen. Despliega la lista para ver las funciones declaradas. «Leer todo» indica cuántos valores adicionales se consultaron.
+newsFieldLengths	Cada campo limita la longitud según su contenido. Si pegas un número o código demasiado largo, se conserva el valor anterior.
+newsSaveReason	El editor de perfiles muestra el límite de 64 caracteres e indica qué falta para poder guardar el perfil.
+newsStableScroll	Los saltos de línea se mantienen al desplazarte por el historial para copiar una entrada.

@@ -582,6 +582,7 @@ impl App {
                 self.action(Inspect(Some(code), false))?;
             }
             More => self.more = !self.more,
+            ToggleCodes => self.show_codes = !self.show_codes,
             Report => self.report_open = !self.report_open,
             Copy => {
                 let report = self.report_text().ok_or("unavailable")?;

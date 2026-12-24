@@ -40,13 +40,18 @@ impl Job {
         )
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Inspection {
+    Quick,
+    All,
+}
 #[derive(Default, Clone)]
 pub struct Diagnostics {
     pub id: String,
     pub codes: Vec<u8>,
     pub values: Values,
     pub errors: BTreeMap<u8, u32>,
-    pub loaded: bool,
+    pub mode: Option<Inspection>,
     pub stopped: bool,
 }
 pub enum Reply {
@@ -61,7 +66,28 @@ pub enum Reply {
     Progress(Diagnostics, usize),
     Notice(&'static str),
 }
-const BASICS: [u8; 4] = [0x10, 0x12, 0x60, 0x62];
+pub const BASICS: [u8; 4] = [0x10, 0x12, 0x60, 0x62];
+impl Diagnostics {
+    // The preview and the worker must agree on exactly which reported
+    // features are safe to include, even if a monitor repeats codes.
+    pub fn additional_codes(&self) -> Vec<u8> {
+        let mut extra = vec![];
+        for n in [0xc0, 0xae, 0xc9, 0xdf]
+            .into_iter()
+            .chain(self.codes.iter().copied())
+        {
+            if !BASICS.contains(&n)
+                && self.codes.contains(&n)
+                && BATCH.contains(&n)
+                && restriction(n).is_none()
+                && !extra.contains(&n)
+            {
+                extra.push(n);
+            }
+        }
+        extra
+    }
+}
 fn inspect_values(
     info: &mut Diagnostics,
     code: Option<u8>,
@@ -76,20 +102,14 @@ fn inspect_values(
         info.record(n, read(n));
         return Ok(());
     }
+    info.mode = Some(if all {
+        Inspection::All
+    } else {
+        Inspection::Quick
+    });
     let mut todo = BASICS.to_vec();
     if all {
-        for n in [0xc0, 0xae, 0xc9, 0xdf]
-            .into_iter()
-            .chain(info.codes.iter().copied())
-        {
-            if info.codes.contains(&n)
-                && BATCH.contains(&n)
-                && restriction(n).is_none()
-                && !todo.contains(&n)
-            {
-                todo.push(n);
-            }
-        }
+        todo.extend(info.additional_codes());
     }
     for &n in &todo {
         // Check before every transaction, including the first four values.
@@ -422,7 +442,6 @@ impl Session {
         }
         let mut info = Diagnostics {
             id: id.clone(),
-            loaded: code.is_none(),
             ..Default::default()
         };
         if self.real {
@@ -764,4 +783,27 @@ fn batch_limits_requests_and_checks_cancellation_before_every_read() {
         inspect_values(&mut info, Some(0x04), false, |_| panic!(), |_, _| panic!()),
         Err("vcpWriteOnly")
     );
+}
+
+#[test]
+fn quick_check_requests_only_four_values_even_with_a_full_capabilities_list() {
+    let mut info = Diagnostics {
+        codes: (0..=255).collect(),
+        ..Default::default()
+    };
+    let mut requested = vec![];
+    inspect_values(
+        &mut info,
+        None,
+        false,
+        |code| {
+            requested.push(code);
+            Ok((1, 100))
+        },
+        |_, _| panic!("quick check started a batch"),
+    )
+    .unwrap();
+    assert_eq!(requested, BASICS);
+    assert_eq!(info.values.len(), 4);
+    assert_eq!(info.mode, Some(Inspection::Quick));
 }

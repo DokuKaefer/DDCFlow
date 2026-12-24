@@ -90,6 +90,7 @@ pub enum Act {
     Copy,
     Report,
     More,
+    ToggleCodes,
     Mode,
     ModeSettings,
     Unlock,
@@ -161,6 +162,7 @@ pub struct Node {
     pub enabled: bool,
     pub surface: u32,
     pub cue: String,
+    pub limit: edit::Limit,
 }
 pub enum Shape {
     Panel(Rect, u32, u32, i32),
@@ -329,6 +331,7 @@ impl Scene {
         self.nodes.push(Node {
             surface,
             cue: String::new(),
+            limit: edit::Limit::Exact(0),
             rect: r,
             name: value.clone(),
             value,
@@ -339,10 +342,32 @@ impl Scene {
         });
         self.nodes.last_mut().unwrap()
     }
+    pub fn counter(&mut self, a: &App, index: usize, right: i32, y: i32) {
+        let used = a.field(index).chars().count();
+        let limit = a.edit_limit(index).count();
+        let color = if used >= limit {
+            self.colors.warn
+        } else {
+            self.colors.muted
+        };
+        self.shapes.push(Shape::Text(
+            (right - 62, y, 62, 24),
+            format!("{used} / {limit}"),
+            12,
+            500,
+            color,
+            DT_RIGHT,
+        ));
+    }
     pub fn entry(&mut self, r: Rect, a: &App, i: usize, label: &str) {
         let (x, y, w, h) = r;
         let c = self.colors;
-        self.shapes.push(Shape::Panel(r, c.panel, c.edge, 8));
+        let edge = if a.limit_field == Some(i) {
+            c.warn
+        } else {
+            c.edge
+        };
+        self.shapes.push(Shape::Panel(r, c.panel, edge, 8));
         let n = self.button(
             (x + 10, y + 7, w - 20, h - 14),
             a.field(i),
@@ -591,6 +616,9 @@ impl Scene {
             shape.shift(-distance);
         }
         for n in &mut v.nodes[fixed..] {
+            if let Act::Field(index) = n.action {
+                n.limit = a.edit_limit(index);
+            }
             n.rect.1 -= distance;
         }
         let extent = v.bottom + 38;
@@ -603,7 +631,10 @@ impl Scene {
                 2,
             ));
         }
-        if (!a.notice.is_empty() || a.busy)
+        let inline_limit = a.limit_field == Some(0)
+            && matches!(a.dialog, Some(Dialog::Profile(_) | Dialog::Group(_)))
+            && !a.delete_pending;
+        if ((!inline_limit && !a.notice.is_empty()) || a.busy)
             && !(a.offline() && a.busy || a.page == Page::Diagnostics && a.progress.is_some())
         {
             let text = if a.busy {

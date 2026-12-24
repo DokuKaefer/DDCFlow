@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.8.exe --profile "Notebook" und DDCFlow-Rust-0.3.8.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.9.exe --profile "Notebook" und DDCFlow-Rust-0.3.9.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -131,7 +131,7 @@ deleteRule	Regel löschen?
 demo	Demo
 desktopShortcut	Desktopverknüpfung erstellen
 diagGood	Alle vier Grundfunktionen antworten. Das Umschalten wurde nicht getestet.
-diagHint	Die Schnellprüfung liest vier Grundwerte. „Alle auslesen“ fragt auch Betriebsstunden und weitere gemeldete Funktionen ab.
+diagHint	Die Schnellprüfung liest Helligkeit, Kontrast, Eingang und Lautstärke. „Alle auslesen“ prüft weitere gemeldete Werte.
 diagReport	Bericht ohne Seriennummern und Geräte-IDs
 diagnostics	Diagnose
 direct	Vor dem Eingangswechsel nachfragen
@@ -280,7 +280,7 @@ mon	Mo
 monitor	Monitor
 monitorDdc	Messwerte des Monitors (DDC/CI)
 monitorDetails	Monitorinformationen
-monitorHint	„Alle auslesen“ zeigt hier Betriebsstunden und weitere Gerätedaten, sofern der Monitor sie meldet.
+monitorHint	Weitere Werte, die „Alle auslesen“ abfragen kann · {count}
 monitorHz	Bildfrequenz
 monitorMissing	Monitor oder Funktion nicht verfügbar
 monitorName	Monitorname
@@ -927,3 +927,18 @@ newsCapture	Unter „Profile“ beginnt ein neues Profil ohne Zuordnungen. Im Sc
 newsPlacementNames	Die automatischen Namen Links und Rechts folgen auch bei leicht versetzten Monitoren der Windows-Anordnung. Eigene Namen bleiben erhalten.
 newsReadStatus	Die Diagnose unterscheidet unvollständige Abfragen von fehlenden Antworten. Gesperrte Funktionen sind im VCP-Explorer mit einem Schloss markiert.
 newsRefreshLock	Erkennt „Neu einlesen“ eine andere Monitoranordnung, wechselt DDCFlow auf „Nur lesen“. Prüfe die Zuordnung vor der erneuten Freigabe.
+fieldFull	Auf {limit} Zeichen begrenzt.
+fieldRejected	Maximal {limit} Zeichen. Die Eingabe wurde nicht übernommen.
+nameTooLong	Kürze den Namen auf höchstens 64 Zeichen.
+profileNameTaken	Diesen Profilnamen gibt es bereits.
+profileInputNeeded	Wähle für mindestens einen Monitor einen Eingang.
+noExtraVcp	Der Monitor meldet keine weiteren Werte für die Sammelabfrage.
+extraVcpCount	Zusätzliche Werte abgefragt · {done} von {count}
+showAdvertised	Gemeldete Funktionen einblenden
+queriedOnly	Nur abgefragte Werte zeigen
+notQueried	Nicht abgefragt
+newsLimits	Profilnamen und Diagnosewerte
+newsQuickResults	Die Schnellprüfung zeigt Helligkeit, Kontrast, Eingang und Lautstärke. Blende die gemeldeten Funktionen bei Bedarf ein. „Alle auslesen“ zeigt dir, wie viele zusätzliche Werte abgefragt wurden.
+newsFieldLengths	Die Eingabefelder begrenzen die Länge passend zum Inhalt. Beim Einfügen einer zu langen Zahl oder eines zu langen Codes bleibt der bisherige Wert erhalten.
+newsSaveReason	Der Profileditor zeigt die Grenze von 64 Zeichen und erklärt, warum du ein Profil noch nicht speichern kannst.
+newsStableScroll	Die Einträge im Changelog behalten beim Scrollen ihre Zeilenumbrüche.

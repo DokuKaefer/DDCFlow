@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.8.exe --profile "Laptop" ou DDCFlow-Rust-0.3.8.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.9.exe --profile "Laptop" ou DDCFlow-Rust-0.3.9.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -131,7 +131,7 @@ deleteRule	Supprimer la règle ?
 demo	Démo
 desktopShortcut	Créer un raccourci sur le Bureau
 diagGood	Les quatre réglages de base ont répondu. Le changement d’entrée n’a pas été testé.
-diagHint	La vérification rapide lit quatre valeurs de base. « Tout lire » vérifie aussi les heures de fonctionnement et les autres fonctions prises en charge.
+diagHint	La vérification rapide lit luminosité, contraste, entrée et volume. « Tout lire » vérifie aussi les autres valeurs prises en charge.
 diagReport	Rapport sans numéros de série ni identifiants de périphérique
 diagnostics	Diagnostic
 direct	Confirmer avant de changer d’entrée
@@ -280,7 +280,7 @@ mon	Lun
 monitor	Écran
 monitorDdc	Relevés du moniteur (DDC/CI)
 monitorDetails	Informations sur l’écran
-monitorHint	« Tout lire » affiche les heures de fonctionnement et les autres données fournies par l’écran.
+monitorHint	Valeurs supplémentaires disponibles avec « Tout lire » · {count}
 monitorHz	Fréquence verticale
 monitorMissing	Écran ou réglage indisponible
 monitorName	Nom de l’écran
@@ -927,3 +927,18 @@ newsCapture	Dans Profils, un nouveau profil ne contient aucune affectation. Le c
 newsPlacementNames	Les noms automatiques Gauche et Droite suivent la disposition Windows même si les écrans sont décalés. Vos noms sont conservés.
 newsReadStatus	Le diagnostic distingue les lectures incomplètes des réponses manquantes. Un cadenas indique les fonctions bloquées dans l’explorateur VCP.
 newsRefreshLock	Si l’actualisation détecte une nouvelle disposition, DDCFlow passe en lecture seule. Vérifiez les affectations avant de réactiver les commandes.
+fieldFull	Limité à {limit} caractères.
+fieldRejected	Limite de {limit} caractères. La saisie a été refusée.
+nameTooLong	Limitez le nom à 64 caractères.
+profileNameTaken	Ce nom de profil est déjà utilisé.
+profileInputNeeded	Choisissez une entrée pour au moins un écran.
+noExtraVcp	Aucune autre valeur signalée pour « Tout lire ».
+extraVcpCount	Valeurs supplémentaires demandées · {done} sur {count}
+showAdvertised	Afficher les fonctions signalées
+queriedOnly	Afficher les valeurs demandées uniquement
+notQueried	Non interrogé
+newsLimits	Noms des profils et résultats du diagnostic
+newsQuickResults	La vérification rapide affiche la luminosité, le contraste, l’entrée et le volume. Dépliez la liste des fonctions signalées. « Tout lire » indique le nombre de valeurs supplémentaires demandées.
+newsFieldLengths	La longueur de saisie varie selon le champ. Si vous collez un nombre ou un code trop long, la valeur précédente est conservée.
+newsSaveReason	L’éditeur de profil affiche la limite de 64 caractères et indique ce qui manque pour enregistrer le profil.
+newsStableScroll	Les retours à la ligne restent stables quand vous parcourez le journal pour copier une entrée.

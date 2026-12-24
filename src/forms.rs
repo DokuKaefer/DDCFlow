@@ -125,6 +125,62 @@ impl App {
             _ => {}
         }
     }
+    // Build the same draft for the inline check and for Save. Offline inputs
+    // remain valid until the user explicitly removes them.
+    pub fn profile_draft(&self, i: usize) -> Check<workspace::Profile> {
+        let mut p = self.cfg.profiles.get(i).cloned().unwrap_or_default();
+        p.name = self.field(0).trim().to_owned();
+        p.shortcut = self.field(100).trim().to_owned();
+        p.favorite = self.field(101) == "1";
+        if p.name.chars().count() > workspace::NAME_LIMIT {
+            return Err("nameTooLong");
+        }
+        if !workspace::clean(&p.name, workspace::NAME_LIMIT) {
+            return Err("needName");
+        }
+        let name = p.name.to_lowercase();
+        if self
+            .cfg
+            .profiles
+            .iter()
+            .enumerate()
+            .any(|(j, q)| i != j && self.profile_name(q).to_lowercase() == name)
+        {
+            return Err("profileNameTaken");
+        }
+        for (j, m) in self.panels.iter().enumerate() {
+            if !m.blocked {
+                let v = self
+                    .field(j + 1)
+                    .trim()
+                    .parse::<u8>()
+                    .ok()
+                    .filter(|n| *n != 0);
+                p.inputs.insert(m.id.clone(), v);
+            }
+        }
+        for (j, (id, _)) in self.offline_assignments(i).iter().enumerate() {
+            if self.field(1000 + j) == "1" {
+                p.inputs.remove(id);
+            }
+        }
+        if !p.inputs.values().any(Option::is_some) {
+            return Err("profileInputNeeded");
+        }
+        if !p.shortcut.is_empty() {
+            let key = workspace::parse_shortcut(&p.shortcut).ok_or("profileWarn")?;
+            if self
+                .cfg
+                .profiles
+                .iter()
+                .enumerate()
+                .any(|(j, q)| i != j && workspace::parse_shortcut(&q.shortcut) == Some(key))
+            {
+                return Err("profileWarn");
+            }
+        }
+        Ok(p)
+    }
     pub fn save_form(&mut self, cfg: &mut Config, d: Dialog) -> Check<()> {
         let f = |i| self.field(i).trim().to_owned();
         match d {
@@ -151,38 +207,9 @@ impl App {
                 }
             }
             Dialog::Profile(i) => {
-                let mut p = cfg
-                    .profiles
-                    .get(i)
-                    .cloned()
-                    .unwrap_or_else(|| workspace::Profile {
-                        id: unique(),
-                        ..Default::default()
-                    });
-                p.name = f(0);
-                p.shortcut = f(100);
-                p.favorite = f(101) == "1";
-                if !workspace::clean(&p.name, 64) {
-                    return Err("needName");
-                }
-                if cfg.profiles.iter().enumerate().any(|(j, q)| {
-                    i != j && self.profile_name(q).to_lowercase() == p.name.to_lowercase()
-                }) {
-                    return Err("duplicate");
-                }
-                for (j, m) in self.panels.iter().enumerate() {
-                    if m.blocked {
-                        continue;
-                    }
-                    let v = f(j + 1).parse::<u8>().ok().filter(|n| *n != 0);
-                    p.inputs.insert(m.id.clone(), v);
-                }
-                for (j, (id, _)) in self.offline_assignments(i).iter().enumerate() {
-                    if self.field(1000 + j) == "1" {
-                        p.inputs.remove(id);
-                    }
-                }
+                let mut p = self.profile_draft(i)?;
                 if i == cfg.profiles.len() {
+                    p.id = unique();
                     cfg.profiles.push(p)
                 } else {
                     cfg.profiles[i] = p
@@ -221,7 +248,7 @@ impl App {
             }
             Dialog::Schedule(i) => {
                 let (plan, loc, _) = self.preview_plan(i)?;
-                if !workspace::clean(&plan.name, 64) {
+                if !workspace::clean(&plan.name, workspace::NAME_LIMIT) {
                     return Err("needName");
                 }
                 if plan.sun != 0 {

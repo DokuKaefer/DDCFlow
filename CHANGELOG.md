@@ -4,6 +4,7 @@
 
 ### Added
 
+* Die Diagnose zeigt die vier Grundwerte als Kacheln. Du siehst nach der Schnellprüfung, wie viele zusätzliche Werte sich abfragen lassen. **Alle auslesen** zählt die abgefragten Zusatzwerte und zeigt weitere Gerätedaten, soweit verfügbar.
 * Sind keine Monitore erreichbar, kannst du gespeicherte Profile bearbeiten, Regeln und Verlauf prüfen sowie Einstellungen und Changelog öffnen. Die Seite **Monitore** bietet eine erneute Suche und den Wechsel in die Simulation an.
 * Die Diagnose zeigt Fehler der betroffenen Monitorfunktion mit dem VCP-Code an. In der Monitorübersicht kannst du die Meldung und ihre aufgeklappten Details per Rechtsklick kopieren.
 
@@ -54,6 +55,8 @@
 
 ### Changed
 
+* Nach der Schnellprüfung stehen im VCP-Explorer zunächst nur die vier abgefragten Werte. **Gemeldete Funktionen einblenden** zeigt die vollständige Liste ohne neue Abfrage. Du erkennst, welche Werte noch nicht abgefragt wurden.
+* Namen, EXE-Dateinamen, Suchfelder, Zeiten, Datumsangaben, Zahlen und Codes haben passende Eingabegrenzen. Zu lange Zahlen und Codes werden beim Einfügen abgewiesen, damit der Wert unverändert bleibt.
 * **Neu einlesen** aktualisiert die Werte und verwendet bekannte Anschlusslisten. Für eine vollständige Suche wähle **Eingänge → Eingänge neu erkennen**.
 * **Alle auslesen** zeigt den Fortschritt schon bei den ersten vier Werten. Beim Abbrechen bleibt das bisherige Ergebnis erhalten. Wenn ein Monitor gesperrt ist, kannst du die Erkennung direkt in der Diagnose wiederholen.
 * Im VCP-Explorer erkennst du gesperrte Funktionen am Schloss. Die weiteren Monitordaten zeigen nur beantwortete Funktionen.
@@ -99,6 +102,8 @@
 
 ### Fixed
 
+* Beim Scrollen im Changelog bleiben die Zeilenumbrüche stabil, damit du den gewünschten Eintrag per Rechtsklick kopieren kannst.
+* Der Profileditor zählt bis 64 Zeichen und weist auf weggelassene Zeichen hin. Wenn **Speichern** gesperrt ist, siehst du den Grund direkt im Dialog, etwa einen bereits vergebenen Namen oder einen fehlenden Eingang.
 * Unter **Profile → Neues Profil** ist anfangs kein Eingang zugewiesen. Im **Schnellwechsel** übernimmt ein neues Profil die bestätigten Eingänge der verbundenen Monitore.
 * Bei leicht versetzten Monitoren folgen die automatischen Namen Links und Rechts der tatsächlichen Reihenfolge. Eigene Namen bleiben erhalten. Getrennte Geräte behalten ihre zuletzt gespeicherte Beschriftung.
 * Erkennt **Neu einlesen** einen geänderten Aufbau, bleibt die Monitorsteuerung bis zur erneuten Freigabe gesperrt.

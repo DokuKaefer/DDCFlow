@@ -13,6 +13,7 @@ mod ddc;
 mod deck;
 mod dialogs;
 mod dropdown;
+mod edit;
 mod engine;
 mod forms;
 mod import;
@@ -240,16 +241,9 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
                 if SendMessageW(h, WM_GETFONT, 0, 0) != font as isize {
                     SendMessageW(h, WM_SETFONT, font as usize, 0);
                 }
-                SendMessageW(
-                    h,
-                    EM_SETLIMITTEXT,
-                    if nodes.iter().any(|v| matches!(v.action, Act::SourceMore(_))) {
-                        64
-                    } else {
-                        256
-                    },
-                    0,
-                );
+                // Allow complete surrogate pairs plus one overflow character
+                // for the localized limit notice. EN_CHANGE enforces the limit.
+                SendMessageW(h, EM_SETLIMITTEXT, n.limit.count() * 2 + 2, 0);
             }
             let text = if ty == 1 { &n.value } else { &n.name };
             if content(h) != *text {
@@ -791,42 +785,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 Ok(true)
             }),
             WM_COMMAND if lp != 0 && wp >> 16 == EN_CHANGE as usize => {
-                if APP.with_borrow(|a| {
-                    a.as_ref().is_some_and(|a| {
-                        a.program_list.is_some()
-                            || matches!(a.page, Page::News | Page::Inputs | Page::Diagnostics)
-                                && a.dialog.is_none()
-                            || matches!(
-                                a.dialog,
-                                Some(
-                                    Dialog::Profile(_)
-                                        | Dialog::Schedule(_)
-                                        | Dialog::Location
-                                        | Dialog::Vacation
-                                        | Dialog::Import
-                                        | Dialog::Group(_)
-                                )
-                            )
-                    })
-                }) {
-                    PostMessageW(hwnd, FILTER, 0, 0);
-                }
+                edit::changed(hwnd, wp & 0xffff, lp as HWND);
             }
             FILTER => event(|a| {
-                if a.program_list.is_some() {
-                    return Ok(true);
-                }
-                if matches!(
-                    a.dialog,
-                    Some(
-                        Dialog::Profile(_)
-                            | Dialog::Schedule(_)
-                            | Dialog::Location
-                            | Dialog::Vacation
-                            | Dialog::Import
-                            | Dialog::Group(_)
-                    )
-                ) {
+                if a.dialog.is_some() || a.page == Page::Controls {
                     return Ok(true);
                 }
                 if a.page == Page::Inputs && a.dialog.is_none() {

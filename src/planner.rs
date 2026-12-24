@@ -580,7 +580,8 @@ impl Scene {
         };
         let tw = (paint::label_width(t(trigger), 13, 500) + 50).clamp(92, 185);
         let bx = r - tw - if solar { 0 } else { 105 };
-        self.words((x, y, 180, 25), t("planName"), 13, 600, c.ink);
+        self.words((x, y, bx - x - 78, 25), t("planName"), 13, 600, c.ink);
+        self.counter(a, 0, bx - 10, y);
         self.entry((x, y + 28, bx - x - 10, 38), a, 0, t("planName"));
         self.nodes.last_mut().unwrap().cue = t("planExample").into();
         self.words((bx, y, tw, 25), t("trigger"), 13, 600, c.ink);

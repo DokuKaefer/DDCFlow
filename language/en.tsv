@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.8.exe --profile "Laptop" or DDCFlow-Rust-0.3.8.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.9.exe --profile "Laptop" or DDCFlow-Rust-0.3.9.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -131,7 +131,7 @@ deleteRule	Delete rule?
 demo	Demo
 desktopShortcut	Create desktop shortcut
 diagGood	All four basic controls responded. Input switching was not tested.
-diagHint	Quick check reads four basic values. Read all also checks usage hours and other supported features.
+diagHint	Quick check reads brightness, contrast, input and volume. Read all checks additional values the monitor supports.
 diagReport	Report without serial numbers or device IDs
 diagnostics	Diagnostics
 direct	Confirm before switching input
@@ -280,7 +280,7 @@ mon	Mon
 monitor	Monitor
 monitorDdc	Display readings (DDC/CI)
 monitorDetails	Monitor information
-monitorHint	Use Read all to see usage hours and other details when the display reports them.
+monitorHint	Additional values available with Read all · {count}
 monitorHz	Refresh rate
 monitorMissing	Monitor or setting unavailable
 monitorName	Monitor name
@@ -927,3 +927,18 @@ newsCapture	New profiles on the Profiles page start with no assignments. Quick s
 newsPlacementNames	Automatic Left and Right labels follow the Windows layout even when displays are slightly staggered. Custom names are preserved.
 newsReadStatus	Diagnostics distinguishes incomplete checks from missing replies. A lock marks restricted features in the VCP explorer.
 newsRefreshLock	If Refresh detects a different display layout, DDCFlow switches to read-only mode. Check assignments before enabling control again.
+fieldFull	Limited to {limit} characters.
+fieldRejected	Maximum of {limit} characters. The change was not applied.
+nameTooLong	Shorten the name to 64 characters or fewer.
+profileNameTaken	This profile name is already in use.
+profileInputNeeded	Choose an input for at least one monitor.
+noExtraVcp	The monitor lists no additional values for Read all.
+extraVcpCount	Additional values queried · {done} of {count}
+showAdvertised	Show advertised features
+queriedOnly	Show queried values only
+notQueried	Not queried
+newsLimits	Profile names and diagnostic readings
+newsQuickResults	Quick check shows brightness, contrast, input and volume. Expand the list to see all advertised features. Read all shows how many additional values were queried.
+newsFieldLengths	Each field has a length limit suited to its contents. Pasting an overly long number or code leaves the previous value in place.
+newsSaveReason	The profile editor shows the 64-character limit and explains what you need to do before you can save.
+newsStableScroll	Line breaks stay stable when you scroll through the changelog to copy an entry.

@@ -123,7 +123,7 @@ impl Scene {
         } else if let Profile(i) = d {
             let count =
                 a.panels.iter().filter(|d| !d.blocked).count() + a.offline_assignments(i).len();
-            ((self.h - 406 - count as i32 * 48 - if a.field(100).is_empty() { 0 } else { 32 }) / 2)
+            ((self.h - 434 - count as i32 * 48 - if a.field(100).is_empty() { 0 } else { 32 }) / 2)
                 .max(16)
         } else if d == Sync || self.h < 720 {
             18
@@ -181,7 +181,19 @@ impl Scene {
             Profile(_) | Group(_) => {
                 let group = matches!(d, Group(_));
                 let label = t(if group { "groupName" } else { "profileName" });
-                self.text((left, y, fw, 23), label);
+                let warning = a.limit_field == Some(0);
+                self.text((left, y, if warning { 143 } else { fw - 68 }, 23), label);
+                if warning {
+                    self.shapes.push(Shape::Text(
+                        (left + 145, y, fw - 215, 24),
+                        a.notice.clone(),
+                        12,
+                        500,
+                        self.colors.warn,
+                        DT_RIGHT,
+                    ));
+                }
+                self.counter(a, 0, r, y);
                 self.entry((left, y + 27, fw, 39), a, 0, label);
                 self.nodes.last_mut().unwrap().cue = t(if group {
                     "groupPlaceholder"
@@ -373,7 +385,8 @@ impl Scene {
             }
             Rule(_) | Session => {
                 if d != Session {
-                    self.text((left, y, fw, 25), t("processName"));
+                    self.text((left, y, fw - 68, 25), t("processName"));
+                    self.counter(a, 0, r, y);
                     self.entry((left, y + 29, fw - 154, 37), a, 0, t("processName"));
                     self.nodes.last_mut().unwrap().cue = t("processExample").into();
                     self.button(
@@ -580,6 +593,25 @@ impl Scene {
                 y += 64;
             }
         }
+        let mut profile_valid = true;
+        if let Profile(i) = d {
+            let problem = a.profile_draft(i).err();
+            profile_valid = problem.is_none();
+            if let Some(key) = problem {
+                self.words(
+                    (left, y, fw, 28),
+                    t(key),
+                    13,
+                    500,
+                    if a.field(0).is_empty() {
+                        self.colors.muted
+                    } else {
+                        self.colors.warn
+                    },
+                );
+            }
+            y += 28;
+        }
         y += 12;
         if d == Vacation && a.cfg.vacation[1] >= today().0 {
             self.button(
@@ -632,7 +664,8 @@ impl Scene {
                 "check",
                 Primary,
                 Act::Save,
-            );
+            )
+            .enabled = profile_valid;
         }
         self.bottom = y + 59;
         if d == Vacation {
@@ -643,7 +676,8 @@ impl Scene {
         }
         if let Schedule(i) = d {
             self.nodes.last_mut().unwrap().enabled =
-                workspace::clean(a.field(0).trim(), 64) && a.preview_plan(i).is_ok();
+                workspace::clean(a.field(0).trim(), workspace::NAME_LIMIT)
+                    && a.preview_plan(i).is_ok();
         }
         for n in &mut self.nodes {
             n.surface = if matches!(n.action,Act::Date(action) if !matches!(action,datepick::Action::Clear | datepick::Action::Open(_)))

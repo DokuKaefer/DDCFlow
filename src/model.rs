@@ -75,14 +75,17 @@ pub struct App {
     accept_readings: bool,
     reports: BTreeMap<String, Diagnostics>,
     pub languages: lang::Languages,
+    pub news_layout: RefCell<BTreeMap<&'static str, pages::NoteLines>>,
     pub problems: Vec<(String, ddc::DdcFailure, bool)>,
     pub more: bool,
+    pub show_codes: bool,
     pub reveal: bool,
     pub progress: Option<usize>,
     pub finding_ports: bool,
     pub scroll: i32,
     pub error: bool,
     pub notice: String,
+    pub limit_field: Option<usize>,
     pub busy: bool,
     pub sync_fields: Option<BTreeMap<usize, String>>,
     pub staged_groups: Vec<workspace::Group>,
@@ -169,14 +172,17 @@ impl App {
             report_open: false,
             accept_readings: false,
             reports: BTreeMap::new(),
+            news_layout: RefCell::default(),
             problems: vec![],
             more: false,
+            show_codes: false,
             reveal: false,
             progress: None,
             finding_ports: false,
             scroll: 0,
             error: false,
             notice: String::new(),
+            limit_field: None,
             busy: false,
             sync_fields: None,
             staged_groups: vec![],
@@ -283,7 +289,7 @@ impl App {
         };
         if taken(&label) {
             label.push_str(&format!(" · {}", d.number));
-            while taken(&label) && label.chars().count() < 64 {
+            while taken(&label) && label.chars().count() < workspace::NAME_LIMIT {
                 label.push('·');
             }
         }
@@ -425,7 +431,7 @@ impl App {
                 .or_default();
             if self.real
                 && (device.name.is_empty() || device.automatic)
-                && workspace::clean(&name, 64)
+                && workspace::clean(&name, workspace::NAME_LIMIT)
                 && device.name != name
             {
                 device.name = name;
@@ -614,6 +620,7 @@ impl App {
         self.accept_readings = false;
         self.info = Diagnostics::default();
         self.report_open = false;
+        self.show_codes = false;
         self.reports.clear();
         self.more = false;
     }
@@ -629,10 +636,14 @@ impl App {
         let id = self.current().id.clone();
         self.info = self.reports.remove(&id).unwrap_or_default();
         self.report_open = false;
+        self.show_codes = false;
         self.more = false;
         self.progress = None;
     }
     pub fn reset(&mut self) {
+        if self.limit_field.is_some() {
+            self.notify("", false);
+        }
         self.calendar = None;
         self.program_list = None;
         self.reveal = false;
@@ -671,6 +682,7 @@ impl App {
         }
     }
     pub fn notify(&mut self, k: &str, error: bool) {
+        self.limit_field = None;
         self.error = error;
         self.notice = if k.is_empty() {
             String::new()
@@ -753,6 +765,7 @@ impl App {
             if matches!(job, Job::Inspect(_, None, _)) {
                 self.info = Diagnostics::default();
                 self.report_open = false;
+                self.show_codes = false;
                 self.more = false;
                 if self.page == Page::Diagnostics {
                     self.put(0, "");
@@ -1122,6 +1135,7 @@ impl App {
         if !self.notice.is_empty()
             && self.notice_at.elapsed() > Duration::from_secs(if self.error { 9 } else { 4 })
         {
+            self.limit_field = None;
             self.notice.clear();
             return true;
         }

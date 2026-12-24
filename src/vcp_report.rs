@@ -38,7 +38,7 @@ impl Diagnostics {
         self.values.insert(code, result.ok());
     }
     pub fn merge(&mut self, mut data: Self) {
-        if self.id != data.id || data.loaded {
+        if self.id != data.id || data.mode.is_some() {
             *self = data;
             return;
         }
@@ -57,7 +57,7 @@ impl Diagnostics {
         }
     }
     pub fn basics(&self) -> usize {
-        [16, 18, 96, 98]
+        engine::BASICS
             .into_iter()
             .filter(|n| self.usable(*n))
             .count()
@@ -149,6 +149,7 @@ impl App {
                 }
             }
             None if !batch::BATCH.contains(&n) => self.t("manualVcp").into(),
+            None if d.mode.is_some() => self.t("notQueried").into(),
             _ => "—".into(),
         }
     }

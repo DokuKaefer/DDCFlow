@@ -58,7 +58,9 @@ impl Picker {
         };
         let mut entries: Vec<_> = apps
             .into_iter()
-            .filter(|(name, _)| workspace::clean(name, 96) && !name.contains(['/', '\\']))
+            .filter(|(name, _)| {
+                workspace::clean(name, workspace::PROGRAM_LIMIT) && !name.contains(['/', '\\'])
+            })
             .collect();
         // Stable partition keeps the alphabetical order within both groups.
         entries.sort_by_key(|(_, state)| *state == Background);

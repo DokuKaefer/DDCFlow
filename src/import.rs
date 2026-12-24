@@ -24,6 +24,7 @@ struct Review {
 const MAPPING: usize = 1000;
 const SELECT: usize = 2000;
 const LABEL: usize = 3000;
+pub const NAME_LIMIT: usize = 48;
 impl App {
     pub fn preview_xml(&mut self, bytes: &[u8]) -> Check<()> {
         let items = commands::entries(bytes)?;
@@ -98,7 +99,7 @@ impl App {
             return Err("importUnsupported");
         }
         let name = self.field(LABEL + i).trim();
-        if name.is_empty() || name.chars().count() > 48 || name.chars().any(char::is_control) {
+        if !workspace::clean(name, NAME_LIMIT) {
             return Err("importInvalidName");
         }
         if cfg

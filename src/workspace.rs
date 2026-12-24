@@ -2,6 +2,9 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap as Map, HashSet};
 
+pub const NAME_LIMIT: usize = 64;
+pub const PROGRAM_LIMIT: usize = 96;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Symbol {
@@ -391,7 +394,7 @@ impl Config {
         for p in &self.profiles {
             if !clean(&p.id, 96)
                 || !ids.insert(&p.id)
-                || (!clean(&p.name, 64)
+                || (!clean(&p.name, NAME_LIMIT)
                     && !(p.name.is_empty()
                         && matches!(p.id.as_str(), "notebook" | "desktop" | "console")))
                 || !names.insert(if p.name.is_empty() {
@@ -418,7 +421,7 @@ impl Config {
         for g in &self.groups {
             if !clean(&g.id, 96)
                 || !ids.insert(&g.id)
-                || !clean(&g.name, 64)
+                || !clean(&g.name, NAME_LIMIT)
                 || g.members.is_empty()
                 || g.members.len() > 64
                 || g.members.iter().collect::<HashSet<_>>().len() != g.members.len()
@@ -427,15 +430,15 @@ impl Config {
             }
         }
         for d in self.devices.values() {
-            if (!d.name.is_empty() && !clean(&d.name, 64))
-                || d.labels.values().any(|v| !clean(v, 64))
+            if (!d.name.is_empty() && !clean(&d.name, NAME_LIMIT))
+                || d.labels.values().any(|v| !clean(v, NAME_LIMIT))
                 || d.ports.contains(&0)
             {
                 return Err("invalidChange");
             }
         }
         for p in &self.plans {
-            if !clean(&p.name, 64)
+            if !clean(&p.name, NAME_LIMIT)
                 || clock_time(&p.time).is_none()
                 || (!p.skip_date.is_empty() && !valid_date(&p.skip_date))
                 || p.days > 127
@@ -451,7 +454,7 @@ impl Config {
             }
         }
         if self.rules.iter().any(|r| {
-            !clean(&r.program, 96)
+            !clean(&r.program, PROGRAM_LIMIT)
                 || !r.program.to_ascii_lowercase().ends_with(".exe")
                 || r.program.contains(['\\', '/'])
                 || r.enter.is_empty()

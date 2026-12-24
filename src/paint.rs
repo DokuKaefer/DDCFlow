@@ -1561,6 +1561,22 @@ fn render_synthetic_views() {
             }
         }
         a.action(Act::Nav(Page::Diagnostics)).unwrap();
+        a.action(Act::Inspect(None, false)).unwrap();
+        while a.jobs > 0 {
+            a.receive();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        snapshot(
+            &Scene::compose(&a, 1120, 900),
+            1120,
+            &format!("{lang}-quick"),
+        );
+        a.action(Act::ToggleCodes).unwrap();
+        snapshot(
+            &Scene::compose(&a, 750, 900),
+            750,
+            &format!("{lang}-expanded-codes"),
+        );
         a.action(Act::Inspect(None, true)).unwrap();
         while a.jobs > 0 {
             a.receive();
@@ -1659,6 +1675,18 @@ fn render_synthetic_views() {
                 &format!("{lang}-{name}"),
             );
             if name == "editor" {
+                let old = a.field(0).to_string();
+                a.put(0, "Studio ".repeat(9) + "A");
+                a.notify("fieldFull", true);
+                a.notice = a.notice.replace("{limit}", "64");
+                a.limit_field = Some(0);
+                snapshot(
+                    &Scene::compose(&a, 1120, 756),
+                    1120,
+                    &format!("{lang}-name-limit"),
+                );
+                a.notify("", false);
+                a.put(0, old);
                 a.action(Act::Remove).unwrap();
                 snapshot(
                     &Scene::compose(&a, 1120, 756),

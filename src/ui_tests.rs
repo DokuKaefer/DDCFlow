@@ -304,13 +304,34 @@ fn test_offline_panel_cannot_be_changed() {
 fn duplicate_names_and_empty_profiles_rejected() {
     let mut a = simulated();
     a.edit(Dialog::Profile(3));
+    let disabled = |a: &App, key: &str| {
+        let scene = Scene::compose(a, 1120, 756);
+        assert!(
+            scene
+                .nodes
+                .iter()
+                .any(|n| n.action == Act::Save && !n.enabled)
+        );
+        assert!(
+            scene
+                .shapes
+                .iter()
+                .any(|s| matches!(s,view::Shape::Text(_,text,..) if text == a.t(key)))
+        );
+    };
+    disabled(&a, "needName");
+    a.put(0, "X".repeat(65));
+    disabled(&a, "nameTooLong");
+    assert_eq!(a.action(Act::Save), Err("nameTooLong"));
     a.put(0, "Desktop");
-    assert!(a.action(Act::Save).is_err());
+    disabled(&a, "profileNameTaken");
+    assert_eq!(a.action(Act::Save), Err("profileNameTaken"));
     a.put(0, "E");
     for i in 1..=4 {
         a.put(i, 0);
     }
-    assert!(a.action(Act::Save).is_err());
+    disabled(&a, "profileInputNeeded");
+    assert_eq!(a.action(Act::Save), Err("profileInputNeeded"));
     assert_eq!(a.jobs, 0);
     assert_eq!(a.cfg.profiles.len(), 3);
 }
@@ -467,6 +488,44 @@ fn native_controls_and_messages_on_hidden_test_window() {
         SetWindowTextW(edit, w!("zzzfilter"));
         SendMessageW(hwnd, FILTER, 0, 0);
         APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().field(0), "zzzfilter"));
+        // A native EDIT sends EN_CHANGE during a paste or replacement,
+        // before the posted repaint collects the draft.
+        dispatch(Act::Nav(Page::Profiles));
+        dispatch(Act::Edit(Dialog::Profile(0)));
+        let name = child(hwnd, id_for(Act::Field(0)));
+        let replace = |h, value: &str| {
+            SendMessageW(h, EM_SETSEL, 0, -1);
+            SendMessageW(h, EM_REPLACESEL, 1, wide(value).as_ptr() as isize);
+            SendMessageW(hwnd, FILTER, 0, 0);
+        };
+        replace(name, &"s".repeat(150));
+        assert_eq!(content(name), "s".repeat(workspace::NAME_LIMIT));
+        assert_ne!(IsWindowEnabled(child(hwnd, id_for(Act::Save))), 0);
+        APP.with_borrow(|a| {
+            let a = a.as_ref().unwrap();
+            assert!(a.notice.contains("64"));
+            assert_eq!(a.limit_field, Some(0));
+            assert_eq!(a.field(0), content(name));
+        });
+        SendMessageW(name, EM_SETSEL, 2, 4);
+        SendMessageW(name, EM_REPLACESEL, 1, w!("ABCD") as isize);
+        SendMessageW(hwnd, FILTER, 0, 0);
+        assert_eq!(content(name), format!("ssAB{}", "s".repeat(60)));
+        replace(name, &"😀".repeat(65));
+        assert_eq!(content(name), "😀".repeat(64));
+        replace(name, "  ");
+        assert_eq!(IsWindowEnabled(child(hwnd, id_for(Act::Save))), 0);
+        replace(name, &"Ä".repeat(64));
+        APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().limit_field, None));
+        dispatch(Act::Save);
+        APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().cfg.profiles[0].name, "Ä".repeat(64)));
+        dispatch(Act::Nav(Page::Diagnostics));
+        let code = child(hwnd, id_for(Act::Field(0)));
+        replace(code, "0x12");
+        replace(code, "0x123");
+        assert_eq!(content(code), "0x12");
+        replace(code, "0x10");
+        assert_eq!(content(code), "0x10");
         dispatch(Act::Nav(Page::Home));
         SetWindowPos(
             hwnd,
@@ -1212,7 +1271,7 @@ fn report_excludes_user_strings_and_private_vcp_even_for_single_reads() {
     a.action(Act::Inspect(Some(0x12), false)).unwrap();
     wait(&mut a);
     assert!(a.info.errors.is_empty());
-    assert!(a.info.loaded);
+    assert_eq!(a.info.mode, Some(engine::Inspection::All));
     a.action(Act::Select(1)).unwrap();
     assert!(!a.report_open && a.report_text().is_none());
 }
@@ -1733,14 +1792,31 @@ fn copy_menu_respects_masks_scrolling_and_dialogs() {
     a.action(Act::Nav(Page::News)).unwrap();
     let owned = a.t("newsRunStatus").to_string();
     let text = owned.as_str();
+    let layout = Scene::compose(&a, 1120, 620);
+    a.scroll = (find(&layout, text).unwrap().1 - 360).max(0);
     let first = Scene::compose(&a, 1120, 620);
     let (x, y) = find(&first, text).unwrap();
+    assert!((82..620).contains(&y));
     assert_eq!(first.copy_at(x, y).as_deref(), Some(text));
-    a.scroll = 81;
+    a.scroll += 81;
     let scrolled = Scene::compose(&a, 1120, 620);
+    assert_eq!(find(&scrolled, text), Some((x, y - 81)));
     assert_eq!(scrolled.copy_at(x, y - 81).as_deref(), Some(text));
     a.dialog = Some(Dialog::Templates);
     assert!(Scene::compose(&a, 1120, 620).copy_at(x, y - 81).is_none());
+    a.dialog = None;
+    a.cfg.lang = "en".into();
+    let translated = Scene::compose(&a, 1120, 620);
+    let line = a.t("newsRunStatus").split_whitespace().next().unwrap();
+    assert!(
+        translated
+            .shapes
+            .iter()
+            .any(|s| matches!(s,view::Shape::Text(_,val,..) if val.starts_with(line)))
+    );
+    assert!(find(&translated, text).is_none());
+    let narrow = Scene::compose(&a, 750, 620);
+    assert!(narrow.bottom > translated.bottom);
     assert_eq!(a.jobs, 0);
 }
 
@@ -1845,7 +1921,7 @@ fn partial_report_preserves_the_cancelled_read_and_locks_display_selection() {
     assert!(a.action(Act::Select(2)).is_err());
     let mut data = Diagnostics {
         id: id.clone(),
-        loaded: true,
+        mode: Some(engine::Inspection::All),
         codes: vec![0x10, 0x12, 0xc0],
         ..Default::default()
     };
@@ -2004,4 +2080,79 @@ fn refresh_relocks_when_a_display_disappears_even_without_a_windows_event() {
     assert!(!a.can_write() && !a.can_automate());
     assert_eq!(a.mode_label(), "readonly");
     assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn quick_view_distinguishes_reported_features_from_measurements() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    let rows = |a: &App| {
+        Scene::compose(a, 1120, 756)
+            .nodes
+            .into_iter()
+            .filter_map(|n| {
+                if let Act::Inspect(Some(code), false) = n.action {
+                    Some(code)
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    a.action(Act::Inspect(None, true)).unwrap();
+    wait(&mut a);
+    let total = a.info.values.len();
+    assert!(total > 4);
+    assert_eq!(a.info.mode, Some(engine::Inspection::All));
+    assert_eq!(rows(&a).len(), total);
+    a.action(Act::Inspect(None, false)).unwrap();
+    wait(&mut a);
+    assert_eq!(a.info.mode, Some(engine::Inspection::Quick));
+    assert_eq!(a.info.values.len(), 4);
+    assert_eq!(rows(&a), engine::BASICS);
+    assert_eq!(a.info.additional_codes().len() + 4, total);
+    assert!(a.info.codes.len() > total);
+    assert_eq!(a.vcp_result(192), a.t("notQueried"));
+    let before = a.info.values.clone();
+    a.action(Act::ToggleCodes).unwrap();
+    assert_eq!(rows(&a).len(), total);
+    assert_eq!(a.info.values, before);
+    assert_eq!(a.jobs, 0);
+    check_page(&a);
+    a.action(Act::Inspect(Some(192), false)).unwrap();
+    wait(&mut a);
+    a.action(Act::ToggleCodes).unwrap();
+    assert_eq!(rows(&a), [16, 18, 96, 98, 192]);
+    assert_eq!(a.info.values.len(), 5);
+    a.info.codes = vec![16, 4, 0x52, 0xff];
+    assert!(a.info.additional_codes().is_empty());
+    assert!(Scene::compose(&a,750,756).shapes.iter().any(|s|matches!(s,view::Shape::Text(_,text,..) if a.t("noExtraVcp").starts_with(text) && !text.is_empty())));
+}
+#[test]
+fn input_limits_match_field_formats() {
+    use edit::Limit::*;
+    let mut a = simulated();
+    for (d, i, expected) in [
+        (Dialog::Profile(0), 0, Text(64)),
+        (Dialog::Group(0), 0, Text(64)),
+        (Dialog::Import, 3000, Text(48)),
+        (Dialog::Rule(0), 0, Exact(96)),
+        (Dialog::Schedule(0), 0, Text(64)),
+        (Dialog::Schedule(0), 1, Exact(5)),
+        (Dialog::Schedule(0), 2, Exact(10)),
+        (Dialog::Schedule(0), 11, Exact(4)),
+        (Dialog::Schedule(0), 12, Exact(3)),
+        (Dialog::Vacation, 1, Exact(10)),
+    ] {
+        a.dialog = Some(d);
+        assert_eq!(a.edit_limit(i), expected);
+    }
+    a.dialog = None;
+    a.page = Page::Inputs;
+    assert_eq!(a.edit_limit(SOURCE_FIELDS), Text(64));
+    assert_eq!(a.edit_limit(SOURCE_FIELDS + 18), Text(64));
+    assert_eq!(a.edit_limit(SOURCE_FIELDS + SOURCE_CODE), Exact(4));
+    a.page = Page::Controls;
+    assert_eq!(a.edit_limit(11), Exact(3));
+    assert_eq!(a.edit_limit(13), Exact(7));
 }
