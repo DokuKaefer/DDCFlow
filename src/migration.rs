@@ -159,7 +159,10 @@ fn automation(c: &mut Config, k: &mut Keys, v: &Value) -> Check<()> {
             ..Schedule::default()
         };
         let skip = opt(&p["skip"], String::new())?;
-        plan.skip = valid_date(&skip) && skip > plan.fired;
+        if valid_date(&skip) && skip > plan.fired {
+            plan.skip = true;
+            plan.skip_date = skip;
+        }
         for d in rows(&p["days"])? {
             let day: u8 = read(d)?;
             if day > 6 {

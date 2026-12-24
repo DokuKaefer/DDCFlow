@@ -134,7 +134,84 @@ pub fn profile_plan(p: &Profile) -> Vec<Update> {
         })
         .collect()
 }
-pub fn entries(bytes: &[u8]) -> Check<Vec<(String, Vec<String>)>> {
+pub struct XmlMenu {
+    pub version: String,
+    pub rows: Vec<XmlEntry>,
+}
+pub struct XmlEntry {
+    pub slot: usize,
+    pub name: String,
+    pub command: String,
+    pub changes: Option<Vec<(String, u8)>>,
+}
+// Only accept complete input assignments. Other menu entries stay visible
+// in the review but can never become profile commands.
+fn xml_switches(command: &str) -> Option<Vec<(String, u8)>> {
+    let mut line = command.trim();
+    let mut tokens = Vec::new();
+    while !line.is_empty() && !line.starts_with('#') {
+        let word;
+        if let Some(inner) = line.strip_prefix('"') {
+            let (quoted, tail) = inner.split_once('"')?;
+            if quoted.is_empty()
+                || !(tail.is_empty()
+                    || tail.starts_with(char::is_whitespace)
+                    || tail.starts_with('#'))
+            {
+                return None;
+            }
+            word = quoted;
+            line = tail.trim_start();
+        } else {
+            let end = line
+                .find(|c: char| c.is_whitespace() || c == '#')
+                .unwrap_or(line.len());
+            word = &line[..end];
+            if word.contains(['"', ';', ',']) {
+                return None;
+            }
+            line = line[end..].trim_start();
+        }
+        tokens.push(word);
+    }
+    if tokens.len() == 2 {
+        tokens.insert(0, "");
+    }
+    if tokens.is_empty() || !tokens.len().is_multiple_of(3) {
+        return None;
+    }
+    tokens
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|p| {
+            if !p[1].eq_ignore_ascii_case("s")
+                || !matches!(
+                    p[2].to_ascii_uppercase().as_str(),
+                    "VGA"
+                        | "VGA1"
+                        | "VGA2"
+                        | "DVI"
+                        | "DVI1"
+                        | "DVI2"
+                        | "DP"
+                        | "DP1"
+                        | "DP2"
+                        | "DISPLAYPORT"
+                        | "DISPLAYPORT1"
+                        | "DISPLAYPORT2"
+                        | "HDMI"
+                        | "HDMI1"
+                        | "HDMI2"
+                )
+            {
+                return None;
+            }
+            Some((p[0].to_owned(), port(p[2])?))
+        })
+        .collect()
+}
+pub fn entries(bytes: &[u8]) -> Check<XmlMenu> {
     if bytes.len() > 1024 * 1024 {
         return Err("importTooLarge");
     }
@@ -160,14 +237,14 @@ pub fn entries(bytes: &[u8]) -> Check<Vec<(String, Vec<String>)>> {
     };
     let mut r = Reader::from_str(&s);
     let mut fields = BTreeMap::new();
-    let mut version = false;
+    let mut version = String::new();
     let mut depth = 0;
     loop {
         let ev = r.read_event().map_err(|_| "importInvalid")?;
         match &ev {
             Event::DocType(_) => return Err("importInvalid"),
             Event::Start(node) | Event::Empty(node) => {
-                if depth == 0 && (version || node.name().as_ref() != b"settings") {
+                if depth == 0 && (!version.is_empty() || node.name().as_ref() != b"settings") {
                     return Err("importInvalid");
                 }
                 for a in node.attributes() {
@@ -179,7 +256,15 @@ pub fn entries(bytes: &[u8]) -> Check<Vec<(String, Vec<String>)>> {
                         .trim()
                         .to_owned();
                     if depth == 0 && name == "ClickMonitorDDC" {
-                        version = !v.is_empty() && v.split('.').all(|f| f.parse::<u16>().is_ok())
+                        if v.len() > 64
+                            || v.split('.').count() > 4
+                            || !v
+                                .split('.')
+                                .all(|f| !f.is_empty() && f.bytes().all(|c| c.is_ascii_digit()))
+                        {
+                            return Err("importInvalid");
+                        }
+                        version.clone_from(&v);
                     }
                     if depth == 1
                         && node.name().as_ref() == b"set"
@@ -187,64 +272,48 @@ pub fn entries(bytes: &[u8]) -> Check<Vec<(String, Vec<String>)>> {
                             .strip_prefix("m_editbuffer")
                             .and_then(|v| v.parse::<usize>().ok())
                         && n < 30
+                        && name == format!("m_editbuffer{n}")
                         && (v.len() > 1024 || fields.insert(n, v).is_some())
                     {
                         return Err("importInvalid");
                     }
+                }
+                if depth == 0 && version.is_empty() {
+                    return Err("importInvalid");
                 }
                 if matches!(ev, Event::Start(_)) {
                     depth += 1
                 }
             }
             Event::End(_) => depth -= 1,
+            Event::Text(text)
+                if depth == 0 && !text.as_ref().iter().all(u8::is_ascii_whitespace) =>
+            {
+                return Err("importInvalid");
+            }
+            Event::CData(_) if depth == 0 => return Err("importInvalid"),
             Event::Eof => break,
             _ => {}
         }
     }
-    if depth != 0 || !version {
+    if depth != 0 || version.is_empty() {
         return Err("importInvalid");
     }
-    let mut items = vec![];
+    let mut rows = Vec::new();
     for i in 0..15 {
-        let Some(command) = fields.get(&i) else {
-            continue;
-        };
-        let mut words = vec![];
-        let mut word = String::new();
-        let mut quoted = false;
-        for c in command.chars().chain([' ']) {
-            match c {
-                '"' => quoted = !quoted,
-                '#' if !quoted => break,
-                ';' | ',' if !quoted => {
-                    words.clear();
-                    break;
-                }
-                x if x.is_whitespace() && !quoted => {
-                    if !word.is_empty() {
-                        words.push(std::mem::take(&mut word));
-                    }
-                }
-                _ => word.push(c),
-            }
+        if let Some(command) = fields.remove(&i).filter(|c| !c.is_empty()) {
+            rows.push(XmlEntry {
+                slot: i + 1,
+                name: fields.remove(&(i + 15)).unwrap_or_default(),
+                changes: xml_switches(&command),
+                command,
+            });
         }
-        let skip = if words.len() == 2 { 0 } else { 1 };
-        if quoted
-            || words.is_empty()
-            || !words.len().is_multiple_of(2 + skip)
-            || words
-                .chunks(2 + skip)
-                .any(|p| !p[skip].eq_ignore_ascii_case("s") || port(&p[skip + 1]).is_none())
-        {
-            continue;
-        }
-        items.push((fields.get(&(i + 15)).cloned().unwrap_or_default(), words));
     }
-    if items.is_empty() {
-        Err("importEmpty")
-    } else {
-        Ok(items)
+    if rows.is_empty() {
+        return Err("importEmpty");
     }
+    Ok(XmlMenu { version, rows })
 }
 #[cfg(test)]
 mod tests {
@@ -272,8 +341,26 @@ mod tests {
     #[test]
     fn xml_input_only() {
         let e=entries(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="Demo s HDMI" m_editbuffer15="Test" m_editbuffer1="b 10"/></settings>"#).unwrap();
-        assert_eq!(e.len(), 1);
-        assert_eq!(e[0].0, "Test");
+        assert_eq!(e.version, "7.2");
+        assert_eq!(e.rows.len(), 2);
+        assert_eq!(e.rows[0].name, "Test");
+        assert_eq!(e.rows[0].changes, Some(vec![("Demo".into(), 17)]));
+        assert!(e.rows[1].changes.is_none());
+        assert_eq!(
+            xml_switches(r#""Screen A" s HDMI2 B s DP#note"#),
+            Some(vec![("Screen A".into(), 18), ("B".into(), 15)])
+        );
+        for invalid in [
+            "s DP b 10",
+            "s HDMI;",
+            "s 17",
+            r#""A"s DP"#,
+            "# none",
+            "A s DP B c 10",
+            "A s DP, B s DP",
+        ] {
+            assert!(xml_switches(invalid).is_none());
+        }
         assert!(entries(b"<!DOCTYPE a><settings/>").is_err());
     }
     #[test]

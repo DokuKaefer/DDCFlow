@@ -49,7 +49,12 @@ impl App {
         } else if self.page == Page::Controls {
             self.numeric_fields(&mut cfg)?;
         }
+        let imported = cfg.profiles.len().saturating_sub(self.cfg.profiles.len());
         self.persist(cfg)?;
+        if self.dialog == Some(Dialog::Import) {
+            self.notify("importSuccess", false);
+            self.notice = self.notice.replace("{count}", &imported.to_string());
+        }
         self.merge_ports();
         self.reset();
         Ok(())
@@ -90,6 +95,11 @@ impl App {
             _ => return Err("invalidChange"),
         };
         if let Some(id) = removed {
+            if matches!(self.dialog, Some(Dialog::Group(_)))
+                && cfg.sync.as_ref().is_some_and(|(_, group)| *group == id)
+            {
+                cfg.sync = None;
+            }
             // Preserve a disabled plan's missing destination until the user assigns a new one.
             let mut plans = std::mem::take(&mut cfg.plans);
             if cfg.uses(&id) {
@@ -238,7 +248,7 @@ impl App {
                 self.page = Page::Settings;
                 self.tab = 0;
                 self.reset();
-                self.scroll = 1645;
+                self.scroll = 1735;
             }
             Nav(page) => {
                 if self.page != page
@@ -271,6 +281,7 @@ impl App {
                 }
                 self.reset();
                 self.send(Job::Scan(self.real))?;
+                self.refreshing = true;
                 self.layout_dirty = false;
             }
             Identify => {
@@ -362,6 +373,12 @@ impl App {
             }
             Save => self.save()?,
             Remove => {
+                if let Some(Dialog::Group(i)) = self.dialog
+                    && let Some(g) = self.cfg.groups.get(i)
+                    && self.cfg.has_binding(&g.id)
+                {
+                    return Err("groupUsed");
+                }
                 self.deletion().ok_or("invalidChange")?;
                 self.delete_pending = true;
                 self.scroll = 0;
@@ -459,20 +476,10 @@ impl App {
                 self.action(Inspect(Some(code), false))?;
             }
             More => self.more = !self.more,
+            Report => self.report_open = !self.report_open,
             Copy => {
-                let mut report = format!("DDCFlow {} · DDC/CI\r\n", env!("CARGO_PKG_VERSION"));
-                if self.info.id == self.current().id {
-                    for n in self.info.values.keys() {
-                        if *n != 96 && *n < 224 {
-                            report += &format!(
-                                "0x{n:02X}  {}  {}\r\n",
-                                self.feature(*n),
-                                self.reading(*n)
-                            );
-                        }
-                    }
-                }
-                commands_ui::copy(self.hwnd, &report)?;
+                let report = self.report_text().ok_or("unavailable")?;
+                commands_ui::copy(self.hwnd, &report).map_err(|_| "copyFailed")?;
                 self.notify("reportCopied", false);
             }
             Mode => {
@@ -504,6 +511,7 @@ impl App {
                 }
                 if self.can_write() {
                     self.manual = false;
+                    self.last_minute = None;
                     self.unlocked = false;
                     self.fading.clear();
                     self.active_rules.clear();
@@ -529,6 +537,7 @@ impl App {
                         &format!("{}\n\n{}", self.t("unlockHint"), self.t("warn")),
                     )
                 {
+                    self.last_minute = None;
                     self.unlocked = !self.unlocked;
                     self.manual = true;
                     self.active_rules.clear();
@@ -570,11 +579,16 @@ impl App {
                 self.store.open("language")?;
             }
             BackupFolder => self.store.open("backups")?,
+            Xml if self.dialog.is_none() => {
+                self.edit(Dialog::Import);
+            }
             Import | Xml => {
                 if self.store.sandbox {
                     return Err("unavailable");
                 }
-                self.import_file(act == Xml)?;
+                if self.permit_leave() {
+                    self.import_file(act == Xml)?;
+                }
             }
             Osd => self.overlay(0),
             Binding(scope, row, col) => self.binding(scope, row, col)?,
@@ -587,6 +601,11 @@ impl App {
             OsdSetting(duration) => self.osd_setting(duration)?,
             Enable(i) | Skip(i) => {
                 let mut c = self.cfg.clone();
+                let (today_key, minute) = today();
+                let now = (today_key.as_str(), minute);
+                let current = c.plans.get(i).ok_or("planInvalid")?;
+                let pending = calendar::skip_pending(current, c.location, now);
+                let next = calendar::next(current, c.location, now, Some(&c));
                 let p = c.plans.get_mut(i).ok_or("planInvalid")?;
                 if matches!(act, Enable(_)) {
                     if !p.enabled && !self.schedule_ready(p) {
@@ -595,8 +614,8 @@ impl App {
                     p.enabled = !p.enabled;
                     if p.enabled {
                         let (date, minute) = today();
-                        if c.plans.iter().enumerate().any(|(j, q)| {
-                            i != j
+                        if let Some((_, other)) = c.plans.iter().enumerate().find(|(j, q)| {
+                            i != *j
                                 && calendar::overlaps(
                                     self,
                                     &c.plans[i],
@@ -605,16 +624,29 @@ impl App {
                                     (&date, minute),
                                 )
                         }) {
-                            return Err("scheduleOverlap");
+                            self.notify("planConflict", true);
+                            self.notice = self.notice.replace("{name}", &other.name);
+                            return Ok(());
                         }
                     }
                 } else {
-                    p.skip = !p.skip
+                    if pending {
+                        p.skip = false;
+                        p.skip_date.clear();
+                    } else {
+                        if !p.enabled {
+                            return Err("planInvalid");
+                        }
+                        p.skip_date = next.ok_or("noUpcoming")?.0.iso();
+                        p.skip = true;
+                    }
                 }
                 self.persist(c)?;
             }
             Key(k) => {
-                if self.dialog == Some(Dialog::Sync) && k >= 400 {
+                if self.dialog == Some(Dialog::Import) && (2000..2015).contains(&k) {
+                    self.toggle_xml(k)?;
+                } else if self.dialog == Some(Dialog::Sync) && k >= 400 {
                     let panel = self
                         .panels
                         .get(k - 400)
@@ -635,8 +667,9 @@ impl App {
                     return Err("unavailable");
                 }
                 let p = &self.cfg.profiles[i];
-                shortcut::desktop(&p.id, &self.profile_name(p))?;
-                self.notify("saved", false);
+                let file = shortcut::desktop(&p.id, &self.profile_name(p))?;
+                self.notify("shortcutCreated", false);
+                self.notice = self.notice.replace("{file}", &file);
             }
             PickProgram => {
                 let apps = if self.store.sandbox {

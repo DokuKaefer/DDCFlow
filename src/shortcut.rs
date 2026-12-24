@@ -85,7 +85,7 @@ fn create(folder: &Path, exe: &Path, id: &str, name: &str) -> Result<String, &'s
     Ok(file)
 }
 
-pub fn desktop(id: &str, name: &str) -> Result<(), &'static str> {
+pub fn desktop(id: &str, name: &str) -> Result<String, &'static str> {
     let mut buf = [0u16; 260];
     unsafe {
         use windows_sys::Win32::UI::Shell::{CSIDL_DESKTOPDIRECTORY, SHGetFolderPathW};
@@ -106,6 +106,5 @@ pub fn desktop(id: &str, name: &str) -> Result<(), &'static str> {
         &std::env::current_exe().map_err(|_| FAILED)?,
         id,
         name,
-    )?;
-    Ok(())
+    )
 }

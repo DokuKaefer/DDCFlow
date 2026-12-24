@@ -25,6 +25,7 @@ mod popup;
 mod programs;
 mod prompt;
 mod scale;
+mod vcp_report;
 use scale::px;
 mod shortcut;
 mod startup;
@@ -924,15 +925,15 @@ fn main() {
             a.allow_manual();
         }
         a.run_login = args == ["--login"] && a.autostart;
-        let start_in_tray = args == ["--tray"];
-        if !tester && !a.run_login && !start_in_tray {
+        let start_in_tray = a.run_login || args == ["--tray"];
+        if !tester && !start_in_tray {
             a.start_args = args;
         }
         if !tester {
             a.start();
         }
         sync(&mut a);
-        let hidden = (a.run_login || start_in_tray) && tray::ready();
+        let hidden = start_in_tray && tray::ready();
         APP.set(Some(a));
         SetTimer(hwnd, 1, 1000, None);
         if !hidden {

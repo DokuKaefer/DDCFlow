@@ -137,7 +137,7 @@ impl App {
         self.osd.push_back((k, ids));
         Ok(())
     }
-    fn combination(&self, mods: u8) -> String {
+    pub fn combination(&self, mods: u8) -> String {
         let mut parts = vec![];
         for (flag, label) in [(1, "ctrlKey"), (2, "shiftKey"), (4, "altKey")] {
             if mods & flag != 0 {

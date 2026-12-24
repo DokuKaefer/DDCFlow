@@ -66,6 +66,8 @@ pub struct App {
     pub autostart: bool,
     pub fields: BTreeMap<usize, String>,
     pub info: Diagnostics,
+    pub report_open: bool,
+    accept_readings: bool,
     reports: BTreeMap<String, Diagnostics>,
     pub languages: lang::Languages,
     pub problems: Vec<(String, ddc::DdcFailure, bool)>,
@@ -89,7 +91,8 @@ pub struct App {
     pub api: pipe::Server,
     pub active_rules: HashSet<usize>,
     pub tick: u32,
-    pub last_minute: String,
+    pub last_minute: Option<(String, u16)>,
+    pub timer_seen: Instant,
     pub locked_save: bool,
     pub run_login: bool,
     pub fading: Vec<Fade>,
@@ -142,6 +145,8 @@ impl App {
             autostart: !sandbox && store::registered(),
             fields: BTreeMap::new(),
             info: Diagnostics::default(),
+            report_open: false,
+            accept_readings: false,
             reports: BTreeMap::new(),
             problems: vec![],
             more: false,
@@ -166,7 +171,8 @@ impl App {
             api: pipe::Server::default(),
             active_rules: HashSet::new(),
             tick: 0,
-            last_minute: String::new(),
+            last_minute: None,
+            timer_seen: Instant::now(),
             locked_save: locked,
             run_login: false,
             fading: vec![],
@@ -275,7 +281,11 @@ impl App {
         }
         if active && self.panels[i].input == Some(u32::from(n)) {
             value.push_str(" · ");
-            value.push_str(self.t("activeInput"));
+            value.push_str(self.t(if self.panels[i].input_requested {
+                "applying"
+            } else {
+                "activeInput"
+            }));
         }
         value
     }
@@ -404,11 +414,16 @@ impl App {
         if n == 96 {
             if self.info.id == self.current().id
                 && let Some(Some((v, _))) = self.info.values.get(&96)
+                && *v > 0
                 && let Ok(port) = u8::try_from(*v)
             {
                 return self.port(self.selected, port);
             }
-            return self.active(self.selected);
+            return if self.info.id == self.current().id && self.info.values.contains_key(&96) {
+                "—".into()
+            } else {
+                self.active(self.selected)
+            };
         }
         if self.info.id != self.current().id {
             return "—".into();
@@ -531,7 +546,9 @@ impl App {
         self.fields.insert(i, value.to_string());
     }
     pub fn clear_reports(&mut self) {
+        self.accept_readings = false;
         self.info = Diagnostics::default();
+        self.report_open = false;
         self.reports.clear();
         self.more = false;
     }
@@ -539,18 +556,21 @@ impl App {
         if self.info.id == self.current().id {
             return;
         }
+        self.accept_readings = false;
         let previous = std::mem::take(&mut self.info);
         if !previous.id.is_empty() {
             self.reports.insert(previous.id.clone(), previous);
         }
         let id = self.current().id.clone();
         self.info = self.reports.remove(&id).unwrap_or_default();
+        self.report_open = false;
         self.more = false;
         self.progress = None;
     }
     pub fn reset(&mut self) {
         self.reveal = false;
         if self.progress.is_some() {
+            self.info.stopped = true;
             self.stop_batch();
         }
         self.fields.clear();
@@ -628,11 +648,13 @@ impl App {
             if self.jobs > 0 {
                 return Err("busyError");
             }
+            self.accept_readings = true;
             self.worker
                 .stop
                 .store(false, std::sync::atomic::Ordering::Release);
             if matches!(job, Job::Inspect(_, None, _)) {
                 self.info = Diagnostics::default();
+                self.report_open = false;
                 self.more = false;
                 if self.page == Page::Diagnostics {
                     self.put(0, "");
@@ -651,6 +673,9 @@ impl App {
         Ok(())
     }
     pub fn change(&mut self, ops: Vec<Update>, ask: bool) -> Check<()> {
+        self.named_change(ops, ask, "")
+    }
+    fn named_change(&mut self, ops: Vec<Update>, ask: bool, name: &str) -> Check<()> {
         if !self.can_write() {
             return Err("realNotice");
         }
@@ -663,9 +688,11 @@ impl App {
         }
         if ask
             && ops.iter().any(|o| o.input.is_some())
-            && !self.confirm(self.t("confirm"), self.t("warn"))
+            && self.confirm_inputs(name, &ops, prompt::SwitchReason::Manual)?
         {
-            return Err("declined");
+            let mut cfg = self.cfg.clone();
+            cfg.confirm = false;
+            self.persist(cfg)?;
         }
         self.send(Job::Apply(ops))
     }
@@ -676,7 +703,11 @@ impl App {
             .iter()
             .find(|p| p.id == id)
             .ok_or("cliProfile")?;
-        self.change(commands::profile_plan(p), self.cfg.confirm)
+        self.named_change(
+            commands::profile_plan(p),
+            self.cfg.confirm,
+            &self.profile_name(p),
+        )
     }
     pub fn targets(&self) -> Vec<commands::Target> {
         self.panels
@@ -774,7 +805,7 @@ impl App {
                         self.cfg = cfg;
                         self.problems.clear();
                         self.locked_save = false;
-                        self.last_minute.clear();
+                        self.last_minute = None;
                         self.unlocked = false;
                         self.manual = false;
                         self.single = false;
@@ -812,19 +843,17 @@ impl App {
                     }
                 }
                 Reply::Progress(data, total) => {
-                    if self.current().id == data.id && self.progress.is_some() {
+                    if self.accept_readings
+                        && self.current().id == data.id
+                        && self.progress.is_some()
+                    {
                         self.info = data;
                         self.progress = Some(total);
                     }
                 }
-                Reply::Report(mut data) => {
-                    if self.current().id != data.id {
-                        continue;
-                    }
-                    if self.info.id == data.id && data.codes.is_empty() {
-                        self.info.values.append(&mut data.values);
-                    } else {
-                        self.info = data;
+                Reply::Report(data) => {
+                    if self.accept_readings && self.current().id == data.id {
+                        self.info.merge(data);
                     }
                 }
                 Reply::Feedback(id, error) => {
@@ -858,6 +887,10 @@ impl App {
                     }
                 }
                 Reply::Notice(k) => {
+                    if k == "batchStopped" && self.accept_readings && self.progress.is_some() {
+                        self.info.stopped = true;
+                    }
+                    self.accept_readings = false;
                     self.progress = None;
                     self.jobs = self.jobs.saturating_sub(1);
                     self.busy = self.jobs != 0;

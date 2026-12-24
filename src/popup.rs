@@ -4,6 +4,7 @@ use view::{Colors, Node, Shape, Style::*};
 thread_local! {
  static WINDOW:Cell<HWND>=const{Cell::new(null_mut())};
  static EDITING:Cell<bool>=const{Cell::new(false)};
+ static CONFIRM_PAGE:Cell<usize>=const{Cell::new(0)};
  static PAGE:Cell<usize>=const{Cell::new(0)};
  static DEVICE:RefCell<(String,Option<u8>)>=const{RefCell::new((String::new(),None))};
  static CONFIRM:RefCell<Option<(String,Vec<commands::Update>)>>=const{RefCell::new(None)};
@@ -70,7 +71,12 @@ pub fn scene(a: &App) -> Scene {
     s.button((383, 12, 31, 31), "", "x", Icon, Act::Hide).name = t("close").into();
     let editing = EDITING.get();
     let locked = a.nav_dirty || a.dialog.is_some();
-    let next = a.upcoming();
+    let pending = CONFIRM.with_borrow(Clone::clone);
+    let next = if pending.is_some() || editing {
+        None
+    } else {
+        a.upcoming()
+    };
     let scheduled = next.is_some();
     if let Some((i, label)) = next {
         s.shapes
@@ -82,7 +88,10 @@ pub fn scene(a: &App) -> Scene {
             ScheduleBar,
             Act::Nav(Page::Auto),
         );
-        if i != usize::MAX {
+        let now = today();
+        if i != usize::MAX
+            && !calendar::skip_pending(&a.cfg.plans[i], a.cfg.location, (&now.0, now.1))
+        {
             s.button((338, 51, 32, 28), "", "skip-forward", Muted, Act::Skip(i))
                 .name = t("skipOnce").into();
         }
@@ -91,25 +100,50 @@ pub fn scene(a: &App) -> Scene {
             "",
             if i == usize::MAX { "play" } else { "pause" },
             Muted,
-            Act::Toggle("pause"),
+            if a.cfg.vacation[0] <= now.0 && a.cfg.vacation[1] >= now.0 {
+                Act::Nav(Page::Auto)
+            } else {
+                Act::Toggle("pause")
+            },
         )
-        .name = t("pauseDay").into();
+        .name = t(if i == usize::MAX {
+            "resume"
+        } else {
+            "pauseDay"
+        })
+        .into();
     }
     let top = if scheduled { 91 } else { 58 };
-    let pending = CONFIRM.with_borrow(Clone::clone);
     if let Some((name, changes)) = pending {
-        s.sub((18, top, 390, 32), name);
-        s.hint((18, top + 34, 390, 52), t("warn"));
-        for (i, u) in changes.iter().take(4).enumerate() {
-            if let Some(j) = a.panels.iter().position(|m| m.id == u.id)
-                && let Some(n) = u.input
-            {
-                s.text(
-                    (18, top + 89 + i as i32 * 29, 390, 28),
-                    format!("{}   ·   {}   →   {}", a.name(j), a.active(j), a.port(j, n)),
-                );
-            }
+        s.words((18, top + 32, 385, 26), name, 14, 600, c.key);
+        let rows = a.switch_rows(&changes);
+        let pages = rows.len().div_ceil(4).max(1);
+        s.words(
+            (18, top, if pages > 1 { 231 } else { 386 }, 30),
+            t("confirm"),
+            17,
+            600,
+            c.ink,
+        );
+        let page = CONFIRM_PAGE.get().min(pages - 1);
+        for (i, (left, right)) in rows.iter().skip(4 * page).take(4).enumerate() {
+            let y = top + 62 + i as i32 * 29;
+            s.words((18, y, 145, 27), left, 13, 500, c.ink);
+            s.glyph((169, y, 24, 27), "arrow-right", c.muted);
+            s.words((198, y, 212, 27), right, 13, 500, c.ink);
         }
+        if pages > 1 {
+            for (x, k, icon) in [
+                (255, "previousPage", "chevron-left"),
+                (381, "nextPage", "chevron-right"),
+            ] {
+                s.button((x, top, 31, 31), "", icon, Icon, Act::Toggle(k))
+                    .name = t(k).into()
+            }
+            s.hint((298, top, 79, 31), format!("{} / {}", page + 1, pages));
+        }
+        s.glyph((18, top + 189, 21, 24), "triangle-alert", c.warn);
+        s.words((45, top + 187, 365, 65), t("warn"), 13, 400, c.warn);
         s.button((182, 319, 105, 35), t("cancel"), "", Plain, Act::Cancel);
         s.button(
             (294, 319, 119, 35),
@@ -117,7 +151,14 @@ pub fn scene(a: &App) -> Scene {
             "check",
             Primary,
             Act::Save,
-        );
+        )
+        .enabled = !locked
+            && !a.busy
+            && a.can_write()
+            && !changes.is_empty()
+            && changes
+                .iter()
+                .all(|u| a.panels.iter().any(|d| d.id == u.id && !d.blocked));
     } else {
         s.w = 398;
         s.devices(a, top);
@@ -144,8 +185,8 @@ pub fn scene(a: &App) -> Scene {
                 s.button(
                     (318, y, 96, 35),
                     t("symbolColor"),
-                    "palette",
-                    Plain,
+                    "",
+                    Swatch(d.options[i].ink(i)),
                     Act::Symbol(i, 1),
                 );
             }
@@ -241,13 +282,15 @@ pub fn scene(a: &App) -> Scene {
         }
     }
     s.line(16, 372, 398);
-    s.button(
-        (16, 378, 193, 35),
-        t(if editing { "back" } else { "symbols" }),
-        if editing { "arrow-left" } else { "settings-2" },
-        Link,
-        Act::Toggle("symbols"),
-    );
+    if !CONFIRM.with_borrow(Option::is_some) {
+        s.button(
+            (16, 378, 193, 35),
+            t(if editing { "back" } else { "symbols" }),
+            if editing { "arrow-left" } else { "settings-2" },
+            Link,
+            Act::Toggle("symbols"),
+        );
+    }
     if a.error && !a.notice.is_empty() {
         s.words((198, 378, 131, 35), &a.notice, 12, 400, c.warn);
     }
@@ -408,6 +451,14 @@ fn execute(a: &mut App, act: Act) -> Check<bool> {
     match act {
         Act::Hide => hide(),
         Act::Toggle("symbols") => EDITING.set(!EDITING.get()),
+        Act::Toggle(k @ ("previousPage" | "nextPage")) => CONFIRM.with_borrow(|p| {
+            if let Some((_, ops)) = p {
+                let pages = a.switch_rows(ops).len().div_ceil(4).max(1);
+                CONFIRM_PAGE.set(
+                    (CONFIRM_PAGE.get() + if k == "previousPage" { pages - 1 } else { 1 }) % pages,
+                );
+            }
+        }),
         Act::Toggle("nextFavorites") => PAGE.set(PAGE.get() + 1),
         Act::Toggle("previousFavorites") => PAGE.set(PAGE.get().saturating_sub(1)),
         Act::Select(i) => {
@@ -433,6 +484,7 @@ fn execute(a: &mut App, act: Act) -> Check<bool> {
                 ),
             };
             if a.cfg.confirm {
+                CONFIRM_PAGE.set(0);
                 CONFIRM.set(Some((name, changes)));
             } else {
                 a.change(changes, false)?;

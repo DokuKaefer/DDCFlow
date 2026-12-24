@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.4.exe --profile "Laptop" o DDCFlow-Rust-0.3.4.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.5.exe --profile "Laptop" o DDCFlow-Rust-0.3.5.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -826,8 +826,8 @@ clockHours	Horas
 clockMinutes	Minutos
 timePick	Elegir hora
 timeDone	Listo
-nextPage	Más ciudades
-previousPage	Ciudades anteriores
+nextPage	Página siguiente
+previousPage	Página anterior
 dateFormat	AAAA-MM-DD
 buildDay24	24 de diciembre de 2026
 buildDay23	23 de diciembre de 2026
@@ -845,3 +845,20 @@ partialPlan	Algunos monitores o valores no están disponibles. Solo se cambiará
 newsPartial	Los horarios omiten los ajustes no disponibles y avisan en la vista previa.
 newsSolar	La vista previa y los horarios usan la hora local de Windows. Se detectan conflictos incluso al cruzar la medianoche.
 newsReadOnly	Usa --read-only para impedir cambios en los monitores de Windows hasta cerrar la aplicación.
+copyFailed	No se pudo copiar el informe al portapapeles.
+loginConfirm	Confirma el perfil de inicio de sesión en un minuto. La automatización seguirá bloqueada.
+sessionAccess	Confirma el perfil al iniciar sesión. Para aplicar el perfil al apagar, permite la automatización en esta sesión.
+newsInspection	Diagnóstico y cambio de entrada
+newsReport	Diagnóstico muestra las lecturas interrumpidas y los códigos de error de Windows. Revisa el informe antes de copiarlo.
+newsInputSummary	Comprueba la entrada prevista para cada monitor antes de confirmar. Puedes desactivar la confirmación de los cambios manuales.
+newsAgenda	Los horarios se ordenan por hora. El amanecer y el atardecer muestran la hora calculada.
+newsSettingsHint	Los ajustes de Windows explican el inicio, el cierre y las confirmaciones. Verás el nombre del archivo al crear un acceso directo en el escritorio.
+newsReportFilter	El informe omite los códigos sensibles del dispositivo incluso tras consultas individuales.
+newsSkipDate	Omitir una vez solo afecta a la fecha indicada. Tras una interrupción, el historial muestra los eventos perdidos.
+newsLogin	Al iniciar Windows puedes confirmar el perfil de inicio de sesión sin desbloquear la automatización.
+newsXmlReview	La importación XML muestra los monitores asignados, las asignaciones existentes y los comandos incompatibles. Las asignaciones iguales se desmarcan inicialmente.
+newsProgramRules	Las reglas de aplicaciones muestran ambos cambios de perfil. En caso de conflicto verás el nombre del otro horario.
+newsGroupLock	Los grupos muestran acciones de la rueda y horarios asociados. Al confirmar la eliminación del grupo de destino se detiene la sincronización de brillo.
+newsApiStatus	El comprobador de la API indica si no hay perfiles y avisa de posibles confirmaciones pendientes al aceptar una solicitud.
+newsSent	Un cambio de entrada figura como enviado hasta que el monitor comunique su entrada en la siguiente lectura.
+newsTabWidth	Las pestañas de control siguen siendo legibles en ventanas estrechas.

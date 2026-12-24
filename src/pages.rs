@@ -419,8 +419,8 @@ impl Scene {
         let r = x + w;
         let t = |k: &str| a.t(k);
         let cfg = &a.cfg;
-        self.tabs(a, &["wheel", "groups", "symbols", "osd"], self.row_start());
-        let mut y = self.row_start() + 36 + self.gap();
+        let bottom = self.tabs(a, &["wheel", "groups", "symbols", "osd"], self.row_start());
+        let mut y = bottom + self.gap();
         match a.tab {
             0 => y = self.wheel_page(a, y),
             1 => {
@@ -431,7 +431,14 @@ impl Scene {
                     Primary,
                     Act::Edit(Dialog::Group(cfg.groups.len())),
                 );
-                self.hint((x, y, w, 29), t("groupExample"));
+                self.hint(
+                    (x, y, w, 34),
+                    t(if cfg.groups.is_empty() {
+                        "groupExample"
+                    } else {
+                        "groupHint"
+                    }),
+                );
                 y += 42;
                 for (i, g) in cfg.groups.iter().enumerate() {
                     self.panel((x, y, w, 88));
@@ -495,7 +502,8 @@ impl Scene {
             left += width + 6;
         }
         let mut y = self.row_start() + 36 + self.gap();
-        let date = today().0;
+        let (date, minute) = today();
+        let now = (date.as_str(), minute);
         let paused = cfg.pause == date;
         let vacation = cfg.vacation[0] <= date && date <= cfg.vacation[1];
         let show_pause = !vacation
@@ -586,6 +594,7 @@ impl Scene {
                     );
                     if let Some((i, _)) = upcoming
                         && i < cfg.plans.len()
+                        && !calendar::skip_pending(&cfg.plans[i], cfg.location, now)
                     {
                         self.button(
                             (r - 190, y + 20, 170, 34),
@@ -597,17 +606,26 @@ impl Scene {
                     }
                     y += 90;
                 }
-                for (i, p) in cfg.plans.iter().enumerate() {
-                    self.panel((x, y, w, 95));
-                    let time = if p.sun == 0 {
-                        p.time.clone()
-                    } else {
-                        t(if p.sun < 0 { "sunrise" } else { "sunset" }).to_string()
-                    };
+                let mut rows = cfg
+                    .plans
+                    .iter()
+                    .enumerate()
+                    .map(|(i, p)| (calendar::show_time(p, cfg, now), i, p))
+                    .collect::<Vec<_>>();
+                rows.sort_by_key(|row| row.0.unwrap_or(u16::MAX));
+                for (at, i, p) in rows {
+                    let skip = calendar::skip_pending(p, cfg.location, now);
+                    let height = if skip { 130 } else { 95 };
+                    self.panel((x, y, w, height));
+                    let time = at
+                        .map(|v| format!("{:02}:{:02}", v / 60, v % 60))
+                        .unwrap_or_else(|| "—".into());
                     let days = if !p.date.is_empty() {
-                        p.date.clone()
+                        calendar::date_label(&cfg.lang, &p.date)
                     } else if p.days == 31 {
                         t("weekdays").to_owned()
+                    } else if p.days == 96 {
+                        t("weekend").to_owned()
                     } else if p.days == 127 {
                         t("everyDay").to_owned()
                     } else {
@@ -624,14 +642,18 @@ impl Scene {
                     } else {
                         self.colors.muted
                     };
-                    self.words(
-                        (x + 19, y + 13, 142, 35),
-                        time,
-                        if p.sun == 0 { 21 } else { 14 },
-                        600,
-                        col,
-                    );
-                    self.hint((x + 19, y + 49, 144, 31), days);
+                    let offset = if p.sun == 0 { 10 } else { 0 };
+                    self.words((x + 19, y + 6 + offset, 120, 31), time, 21, 600, col);
+                    if p.sun != 0 {
+                        self.words(
+                            (x + 19, y + 37, 125, 21),
+                            t(if p.sun < 0 { "sunrise" } else { "sunset" }),
+                            12,
+                            500,
+                            self.colors.key,
+                        );
+                    }
+                    self.hint((x + 19, y + 59 - offset, 123, 30), days);
                     self.shapes.push(Shape::Panel(
                         (x + 145, y + 20, 1, 55),
                         self.colors.edge,
@@ -658,7 +680,7 @@ impl Scene {
                         19,
                         self.colors.key,
                     ));
-                    let area = w - 356 - if p.skip { 110 } else { 0 };
+                    let area = w - 348;
                     self.words((x + 216, y + 15, area, 27), &p.name, 15, 600, col);
                     let detail = if !p.profile.is_empty() {
                         let mut text =
@@ -675,14 +697,31 @@ impl Scene {
                             .filter_map(|(j, v)| v.map(|n| format!("{} {n} %", t(LEVELS[j]))))
                             .collect::<Vec<_>>()
                             .join(" · ");
-                        format!("{} · {changes}", a.target_name(&p.target))
+                        let mut text = format!("{} · {changes}", a.target_name(&p.target));
+                        if p.fade > 0 {
+                            text.push_str(&format!(
+                                " · {}",
+                                t("fadeMinutes").replace("{n}", &p.fade.to_string())
+                            ))
+                        }
+                        text
                     };
                     let valid = a.schedule_ready(p);
-                    let ended = !p.date.is_empty() && (p.date <= p.fired || p.date < date);
-                    if !valid || ended {
+                    let needs_place = p.sun != 0 && cfg.location.is_none();
+                    let ended = !p.date.is_empty()
+                        && (p.date <= p.fired
+                            || p.date < date
+                            || p.date == date && at.is_some_and(|v| v <= minute));
+                    if !valid || ended || needs_place {
                         self.words(
                             (x + 216, y + 44, area, 28),
-                            t(if ended { "ended" } else { "missingTarget" }),
+                            t(if ended {
+                                "ended"
+                            } else if needs_place {
+                                "needLocation"
+                            } else {
+                                "missingTarget"
+                            }),
                             13,
                             500,
                             self.colors.warn,
@@ -690,12 +729,18 @@ impl Scene {
                     } else {
                         self.hint((x + 216, y + 44, area, 42), detail);
                     }
-                    if p.skip {
+                    if skip {
+                        let label = if p.skip_date.is_empty() {
+                            t("resume").into()
+                        } else {
+                            t("undoSkip")
+                                .replace("{date}", &calendar::date_label(&cfg.lang, &p.skip_date))
+                        };
                         self.button(
-                            (r - 243, y + 29, 103, 36),
-                            t("resume"),
-                            "",
-                            Plain,
+                            (x + 154, y + 87, (w - 174).min(348), 31),
+                            label,
+                            "undo-2",
+                            Flat,
                             Act::Skip(i),
                         );
                     }
@@ -715,7 +760,7 @@ impl Scene {
                         Act::Enable(i),
                     )
                     .enabled = !ended && (p.enabled || valid);
-                    y += 108;
+                    y += height + 13;
                 }
                 self.hint((x, y, w, 46), t("scheduleHint"));
                 y += 50;
@@ -741,16 +786,29 @@ impl Scene {
                 .enabled = !cfg.profiles.is_empty();
                 y += 112;
                 for (i, u) in cfg.rules.iter().enumerate() {
-                    self.panel((x, y, w, 64));
-                    self.text(
-                        (x + 22, y + 13, w - 198, 37),
+                    let usable = w - 193;
+                    let title = if u.maximized { "onMax" } else { "onRun" };
+                    let after = if u.maximized { "onRestore" } else { "onExit" };
+                    let line =
+                        |key: &str, id: &str| format!("{} → {}", t(key), a.profile_label(id));
+                    let labels = [line(title, &u.enter), line(after, &u.leave)];
+                    let mut lines = Vec::new();
+                    for text in &labels {
+                        lines.extend(paint::lines(text, usable));
+                    }
+                    let height = 56 + lines.len() as i32 * 21;
+                    self.panel((x, y, w, height));
+                    self.sub(
+                        (x + 22, y + 10, usable, 28),
                         format!(
-                            "{}  ·  {}  ·  {}",
+                            "{}  ·  {}",
                             u.program,
-                            a.profile_label(&u.enter),
                             t(if u.enabled { "on" } else { "off" })
                         ),
                     );
+                    for (j, text) in lines.into_iter().enumerate() {
+                        self.hint((x + 22, y + 39 + j as i32 * 21, usable, 21), text);
+                    }
                     self.button(
                         (r - 150, y + 13, 129, 36),
                         t("edit"),
@@ -758,7 +816,7 @@ impl Scene {
                         Plain,
                         Act::Edit(Dialog::Rule(i)),
                     );
-                    y += 76;
+                    y += height + 12;
                 }
                 for (i, (key, hint, dialog)) in [
                     ("syncRule", "syncHint", Dialog::Sync),
@@ -773,7 +831,10 @@ impl Scene {
                         if i == 0 { "refresh-cw" } else { "power" },
                         self.colors.key,
                     );
-                    self.sub((x + 49, y + 14, w - 425, 32), t(key));
+                    self.sub(
+                        (x + 49, y + 14, w - if i == 0 { 465 } else { 205 }, 32),
+                        t(key),
+                    );
                     if i == 0 {
                         self.button(
                             (r - 407, y + 16, 247, 34),
@@ -814,8 +875,10 @@ impl Scene {
                             })
                     } else {
                         format!(
-                            "{}   ·   {}",
+                            "{} → {}   ·   {} → {}",
+                            t("loginRule"),
                             a.profile_label(&cfg.login),
+                            t("shutdownRule"),
                             a.profile_label(&cfg.shutdown)
                         )
                     };
@@ -870,15 +933,43 @@ impl Scene {
         } else {
             0
         };
-        let status_height = if active && !narrow { 44 } else { 68 };
+        let count = info.basics();
+        let failures = info.values.values().filter(|v| v.is_none()).count();
+        let loaded = active && info.loaded;
+        let hint = if !loaded || a.progress.is_some() || d.blocked {
+            None
+        } else if count == 0 {
+            Some("inactive")
+        } else if info.codes.is_empty() {
+            Some("missingCaps")
+        } else if count < 4 {
+            Some("partialRead")
+        } else if !metrics {
+            Some("monitorHint")
+        } else {
+            None
+        };
+        let stopped = active && info.stopped && a.progress.is_none();
+        let status_base = if active && !narrow { 44 } else { 68 };
+        let show_failures = active && (failures > 0 || stopped);
+        let feedback = if show_failures { 26 } else { 0 };
+        let status_height = status_base
+            + feedback
+            + if hint.is_some() {
+                if narrow { 50 } else { 37 }
+            } else {
+                0
+            };
         let actions_y = 282 + delta + status_height + metric_height;
-        let height = actions_y - 131 + if active { 46 } else { 8 };
+        let height = actions_y - 131 + if extra { 46 } else { 8 };
         self.panel((x, 131, w, height));
         self.glyph((x + 20, 147, 21, 30), "monitor", c.key);
         self.sub((x + 49, 147, w - 350, 28), &d.model);
         self.hint(
             (x + 49, 173, w - 332, 26),
-            format!("Windows · {} × {}", d.width, d.height),
+            t("monitorOrigin")
+                .replace("{width}", &d.width.to_string())
+                .replace("{height}", &d.height.to_string()),
         );
         for (i, key) in ["quickVcp", "readAllVcp"].iter().enumerate() {
             self.button(
@@ -893,7 +984,7 @@ impl Scene {
                 } else if a.progress.is_some() {
                     "x"
                 } else {
-                    "refresh-cw"
+                    "list-checks"
                 },
                 if i == 0 { Plain } else { Primary },
                 if i == 1 && a.progress.is_some() {
@@ -921,7 +1012,11 @@ impl Scene {
                 val(ed.and_then(|m| m.manufacturer.clone()), "ABC"),
             ),
             (
-                "edidMade",
+                if ed.is_some_and(|m| m.model_year) {
+                    "edidModelYear"
+                } else {
+                    "edidMade"
+                },
                 val(
                     ed.and_then(|m| {
                         m.year.map(|year| {
@@ -929,8 +1024,6 @@ impl Scene {
                                 t("edidWeek")
                                     .replace("{week}", &week.to_string())
                                     .replace("{year}", &year.to_string())
-                            } else if m.model_year {
-                                format!("{} {}", t("edidModelYear"), year)
                             } else {
                                 year.to_string()
                             }
@@ -944,7 +1037,13 @@ impl Scene {
             (
                 "edidPanel",
                 val(
-                    ed.and_then(|m| m.size_cm.map(|(w, h)| format!("{w} × {h} cm"))),
+                    ed.and_then(|m| {
+                        m.size_cm.map(|(w, h)| {
+                            t("edidSize")
+                                .replace("{width}", &w.to_string())
+                                .replace("{height}", &h.to_string())
+                        })
+                    }),
                     "60 × 34 cm",
                 ),
             ),
@@ -1001,20 +1100,25 @@ impl Scene {
             self.bottom = y;
             return;
         }
-        let count = if active {
-            [16, 18, 96, 98]
-                .iter()
-                .filter(|n| info.values.get(*n).is_some_and(Option::is_some))
-                .count()
-        } else {
-            0
-        };
         let heading = t("connectionLabel");
         if !active {
-            self.words((x + 21, status + 6, w - 42, 22), heading, 13, 600, c.ink);
+            let single = !narrow
+                && a.progress.is_none()
+                && paint::label_width(t("diagHint"), 13, 400) < w - 126;
+            self.words(
+                (x + 21, status + if single { 15 } else { 6 }, 82, 22),
+                heading,
+                13,
+                600,
+                c.key,
+            );
             self.hint(
-                (x + 21, status + 29, w - 42, 38),
-                t(if a.progress.is_some() {
+                if single {
+                    (x + 97, status + 15, w - 119, 22)
+                } else {
+                    (x + 21, status + 29, w - 42, 38)
+                },
+                t(if a.progress.is_some() || a.busy {
                     "batchWaiting"
                 } else {
                     "diagHint"
@@ -1022,7 +1126,8 @@ impl Scene {
             );
         } else {
             let valid = info.values.values().flatten().count();
-            let ready = t(if valid > 0 { "ddcReady" } else { "unavailable" });
+            let reachable = if loaded { count > 0 } else { valid > 0 };
+            let ready = t(if reachable { "ddcReady" } else { "unavailable" });
             let available = if info.codes.is_empty() {
                 "—".into()
             } else {
@@ -1043,7 +1148,7 @@ impl Scene {
                 caption,
                 13,
                 500,
-                if valid > 0 { c.key } else { c.warn },
+                if reachable { c.key } else { c.warn },
             );
             let (left, top) = if narrow {
                 (x + 21, status + 30)
@@ -1059,7 +1164,7 @@ impl Scene {
                         .replace("{total}", &total.to_string())
                 };
                 self.hint((left, top, r - left - 15, 28), progress);
-                let bar = status + status_height - 8;
+                let bar = status + status_base - 8;
                 self.shapes
                     .push(Shape::Panel((x + 21, bar, w - 42, 4), c.edge, c.edge, 2));
                 if total > 0 {
@@ -1084,6 +1189,40 @@ impl Scene {
                 );
             }
         }
+        if show_failures {
+            let mut messages = vec![];
+            if stopped {
+                messages.push(t("batchStopped").to_owned());
+            }
+            if failures > 0 {
+                messages.push(t("batchFailed").replace("{count}", &failures.to_string()));
+            }
+            self.words(
+                (x + 21, status + status_base, w - 42, 25),
+                messages.join(" · "),
+                13,
+                600,
+                c.warn,
+            );
+        }
+        if let Some(key) = hint {
+            self.words(
+                (
+                    x + 21,
+                    status + status_base + feedback,
+                    w - 42,
+                    status_height - status_base - feedback - 2,
+                ),
+                t(key),
+                13,
+                400,
+                if key == "monitorHint" {
+                    c.muted
+                } else {
+                    c.warn
+                },
+            );
+        }
         if metrics {
             let cell = (w - 35) / metric_cols;
             for (i, (key, n)) in metric.into_iter().enumerate() {
@@ -1106,23 +1245,13 @@ impl Scene {
                 );
             }
         }
-        if active {
-            if extra {
-                self.button(
-                    (x + 12, actions_y, 190, 30),
-                    t("moreMonitorInfo"),
-                    "chevron-down",
-                    Flat,
-                    Act::More,
-                );
-            }
-            let copy_width = (w - 220).min(355);
+        if extra {
             self.button(
-                (r - copy_width - 10, actions_y, copy_width, 30),
-                t("diagReport"),
-                "copy",
+                (x + 12, actions_y, 250, 30),
+                t("moreMonitorInfo"),
+                if a.more { "chevron-up" } else { "chevron-down" },
                 Flat,
-                Act::Copy,
+                Act::More,
             );
         }
         if extra && a.more {
@@ -1162,7 +1291,7 @@ impl Scene {
         } else {
             t("vcpHint").into()
         };
-        let detailed = active && [16, 18, 96, 98].iter().all(|n| info.values.contains_key(n));
+        let detailed = loaded;
         let hint_extra = match (narrow, detailed) {
             (true, true) => 26,
             (false, true) => 0,
@@ -1206,21 +1335,23 @@ impl Scene {
         }
         y += hint_extra;
         self.line(x + 22, y + 122, w - 44);
-        for (n, k) in [
-            (21, "vcpCode"),
-            (100, "vcpFeature"),
-            (w - 260, "advertised"),
-            (w - 167, "vcpResult"),
+        let advertised = if narrow { w - 247 } else { w - 354 };
+        let output = advertised + if narrow { 80 } else { 109 };
+        for (n, width, k) in [
+            (21, 62, "vcpCode"),
+            (88, advertised - 94, "vcpFeature"),
+            (advertised, output - advertised - 4, "advertised"),
+            (output, w - output - 35, "readingValue"),
         ] {
-            self.hint((x + n, y + 122, 120, 39), t(k));
+            self.hint((x + n, y + 122, width, 39), t(k));
         }
         y += 161;
         for n in codes {
             self.line(x + 21, y, w - 42);
             self.words((x + 21, y, 78, 38), format!("0x{n:02X}"), 13, 600, c.key);
-            self.text((x + 100, y, w - 370, 38), a.feature(n));
+            self.text((x + 88, y, advertised - 94, 38), a.feature(n));
             self.hint(
-                (r - 260, y, 85, 38),
+                (x + advertised, y, output - advertised - 4, 38),
                 if active && info.codes.contains(&n) {
                     t("listed")
                 } else {
@@ -1228,15 +1359,16 @@ impl Scene {
                 },
             );
             if let Some(reason) = commands::restriction(n) {
-                self.hint((r - 167, y, 150, 38), t(reason));
+                self.hint((x + output, y, w - output - 20, 38), t(reason));
             } else {
-                self.text(
-                    (r - 167, y, 111, 38),
-                    if active && info.values.contains_key(&n) {
-                        a.reading(n)
-                    } else {
-                        "—".into()
-                    },
+                let value = a.vcp_result(n);
+                let failed = active && matches!(info.values.get(&n), Some(None));
+                self.words(
+                    (x + output, y, w - output - 57, 38),
+                    value,
+                    if narrow { 12 } else { 13 },
+                    400,
+                    if failed { c.warn } else { c.ink },
                 );
                 let read = self.button(
                     (r - 54, y + 2, 33, 33),
@@ -1246,11 +1378,15 @@ impl Scene {
                     Act::Inspect(Some(n), false),
                 );
                 read.enabled = !a.busy;
-                read.name = format!("{} 0x{n:02X}", t("readCode"));
+                read.name = format!("{} 0x{n:02X} · {}", t("readCode"), a.feature(n));
             }
             y += 39;
         }
-        self.bottom = y + 17;
+        self.bottom = if active && !info.values.is_empty() {
+            self.report_panel(a, x, y + 30, w)
+        } else {
+            y + 17
+        };
     }
     pub fn settings(&mut self, a: &App) {
         let (x, w) = (self.x, self.w);
@@ -1411,31 +1547,35 @@ impl Scene {
             Plain,
             Act::Reload,
         );
-        self.panel((x, 1346, w, 308));
+        self.panel((x, 1346, w, 398));
         self.heading(a, 1346, "win");
-        for (i, (key, value)) in [
-            ("direct", cfg.confirm),
-            ("hide", cfg.hide),
-            ("localKeys", cfg.shortcuts),
-            ("auto", a.autostart),
+        for (i, (key, value, hint)) in [
+            ("auto", a.autostart, "startHint"),
+            ("hide", cfg.hide, "hideHint"),
+            ("direct", cfg.confirm, "directHint"),
+            ("localKeys", cfg.shortcuts, ""),
         ]
         .into_iter()
         .enumerate()
         {
-            self.toggle(a, 1414 + 45 * i as i32, key, value, Act::Toggle(key));
+            let y = 1404 + 70 * i as i32;
+            self.toggle(a, y, key, value, Act::Toggle(key));
+            if !hint.is_empty() {
+                self.hint((x + 21, y + 28, w - 45, 37), t(hint));
+            }
         }
         self.button(
-            (x + 21, 1601, 154, 36),
+            (x + 21, 1691, 154, 36),
             t("inTray"),
             "panel-bottom",
             Plain,
             Act::Hide,
         );
-        self.button((r - 161, 1601, 140, 36), t("appQuit"), "", Plain, Act::Quit);
-        self.panel((x, 1672, w, if a.real { 260 } else { 191 }));
-        self.heading(a, 1672, "mode");
+        self.button((r - 161, 1691, 140, 36), t("appQuit"), "", Plain, Act::Quit);
+        self.panel((x, 1762, w, if a.real { 260 } else { 191 }));
+        self.heading(a, 1762, "mode");
         self.text(
-            (x + 21, 1740, w - 296, 36),
+            (x + 21, 1830, w - 296, 36),
             t(if !a.real {
                 "sandboxHint"
             } else if a.unlocked {
@@ -1447,7 +1587,7 @@ impl Scene {
             }),
         );
         self.button(
-            (r - 281, 1740, 260, 36),
+            (r - 281, 1830, 260, 36),
             t(if a.real { "simulation" } else { "firstStep" }),
             "",
             Plain,
@@ -1455,7 +1595,7 @@ impl Scene {
         );
         if a.real {
             self.button(
-                (r - 281, 1794, 260, 36),
+                (r - 281, 1884, 260, 36),
                 t(if a.can_write() {
                     "readonly"
                 } else {
@@ -1466,9 +1606,9 @@ impl Scene {
                 Act::ManualMode,
             )
             .enabled = !a.read_only_start;
-            self.hint((x + 21, 1785, w - 322, 55), t("manualHint"));
+            self.hint((x + 21, 1875, w - 322, 55), t("manualHint"));
             self.button(
-                (r - 281, 1864, 260, 36),
+                (r - 281, 1954, 260, 36),
                 t(if a.unlocked {
                     "automationOff"
                 } else {
@@ -1479,18 +1619,18 @@ impl Scene {
                 Act::Unlock,
             )
             .enabled = !a.read_only_start;
-            self.hint((x + 21, 1850, w - 322, 68), t("unlockHint"));
+            self.hint((x + 21, 1940, w - 322, 68), t("unlockHint"));
         } else {
-            self.button((r - 281, 1793, 260, 36), t("scenario"), "", Drop, Act::Test);
+            self.button((r - 281, 1883, 260, 36), t("scenario"), "", Drop, Act::Test);
             self.button(
-                (x + 21, 1793, 216, 36),
+                (x + 21, 1883, 216, 36),
                 t(if a.single { "allScreens" } else { "single" }),
                 "",
                 Plain,
                 Act::ViewOne,
             );
         }
-        self.bottom = if a.real { 1932 } else { 1863 };
+        self.bottom = if a.real { 2022 } else { 1953 };
     }
     pub fn news(&mut self, a: &App) {
         let t = |k: &str| a.t(k);
@@ -1535,9 +1675,31 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 6] = [
+        let versions: [ReleaseNotes; 7] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay24",
+                "newsInspection",
+                [
+                    &["newsReport", "newsInputSummary", "newsXmlReview"],
+                    &[
+                        "newsAgenda",
+                        "newsSettingsHint",
+                        "newsProgramRules",
+                        "newsGroupLock",
+                        "newsApiStatus",
+                    ],
+                    &[
+                        "newsReportFilter",
+                        "newsSkipDate",
+                        "newsLogin",
+                        "newsSent",
+                        "newsTabWidth",
+                    ],
+                ],
+            ),
+            (
+                "0.3.4",
                 "buildDay24",
                 "newsPlanner",
                 [

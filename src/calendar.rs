@@ -99,7 +99,7 @@ pub fn next(
     let start = Day::from(now.0)?;
     let once = !p.date.is_empty();
     let mut day = if once { Day::from(&p.date)? } else { start };
-    let mut skip = p.skip && cfg.is_some();
+    let mut skip = p.skip && p.skip_date.is_empty() && cfg.is_some();
     for _ in 0..=370 {
         let key = day.iso();
         if key.as_str() >= now.0
@@ -109,7 +109,7 @@ pub fn next(
         {
             let paused =
                 cfg.is_some_and(|c| c.pause == key || c.vacation[0] <= key && c.vacation[1] >= key);
-            if !paused && !skip {
+            if !paused && !skip && !(cfg.is_some() && p.skip && p.skip_date == key) {
                 return Some((day, at));
             }
             skip = false;
@@ -121,6 +121,44 @@ pub fn next(
     }
     None
 }
+pub fn skip_pending(p: &Schedule, loc: Location, now: (&str, u16)) -> bool {
+    if !p.skip {
+        return false;
+    }
+    if p.skip_date.is_empty() {
+        return next(p, loc, now, None).is_some();
+    }
+    p.skip_date > p.fired
+        && p.skip_date.as_str() >= now.0
+        && Day::from(&p.skip_date)
+            .and_then(|d| d.at(p, loc))
+            .is_some_and(|t| p.skip_date.as_str() > now.0 || t > now.1)
+}
+pub fn show_time(p: &Schedule, cfg: &Config, now: (&str, u16)) -> Option<u16> {
+    if p.sun == 0 {
+        return workspace::clock_time(&p.time);
+    }
+    next(p, cfg.location, now, Some(cfg))
+        .or_else(|| next(p, cfg.location, now, None))
+        .map(|(_, m)| m)
+        .or_else(|| Day::from(if p.date.is_empty() { now.0 } else { &p.date })?.at(p, cfg.location))
+}
+pub fn date_label(lang: &str, iso: &str) -> String {
+    if !workspace::valid_date(iso) {
+        return iso.to_owned();
+    }
+    let year = &iso[..4];
+    let month = &iso[5..7];
+    let day = &iso[8..];
+    let short = |v: &str| v.parse::<u8>().unwrap_or_default();
+    match lang {
+        "de" => format!("{}.{}.{year}", short(day), short(month)),
+        "en" => format!("{}/{}/{year}", short(month), short(day)),
+        "fr" => format!("{day}/{month}/{year}"),
+        "es" => format!("{}/{}/{year}", short(day), short(month)),
+        _ => iso.to_owned(),
+    }
+}
 pub fn label(a: &App, date: &str, day: Day, at: u16) -> String {
     let offset = day.0 - Day::from(date).map_or(0, |v| v.0);
     let when = match offset {
@@ -129,7 +167,7 @@ pub fn label(a: &App, date: &str, day: Day, at: u16) -> String {
         2..=6 => a
             .t(["mon", "tue", "wed", "thu", "fri", "sat", "sun"][day.0.rem_euclid(7) as usize])
             .to_string(),
-        _ => day.iso(),
+        _ => date_label(&a.cfg.lang, &day.iso()),
     };
     format!("{} · {:02}:{:02}", when, at / 60, at % 60)
 }
@@ -225,4 +263,17 @@ fn calendar_boundaries_and_daily_skip() {
             .iso(),
         "2028-01-03"
     );
+}
+
+#[test]
+fn display_dates_do_not_change_storage_format() {
+    for (lang, shown) in [
+        ("de", "9.4.2030"),
+        ("en", "4/9/2030"),
+        ("fr", "09/04/2030"),
+        ("es", "9/4/2030"),
+    ] {
+        assert_eq!(date_label(lang, "2030-04-09"), shown);
+    }
+    assert_eq!(date_label("de", ""), "");
 }

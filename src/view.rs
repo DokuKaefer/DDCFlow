@@ -85,6 +85,7 @@ pub enum Act {
     Inspect(Option<u8>, bool),
     Manual,
     Copy,
+    Report,
     More,
     Mode,
     ModeSettings,
@@ -322,29 +323,46 @@ impl Scene {
             n.cue = label.into();
         }
     }
-    pub fn tabs(&mut self, a: &App, keys: &[&str], y: i32) {
-        self.line(self.x, y + 36, self.w);
-        let mut x = self.x;
-        for (i, key) in keys.iter().enumerate() {
-            let name = a.t(key);
-            let width = (32 + name.chars().count() as i32 * 7).min(self.w / keys.len() as i32 - 6);
-            self.button(
-                (x, y, width, 36),
-                name,
-                match *key {
-                    "wheel" => "mouse",
-                    "groups" => "layers",
-                    "symbols" => "panel-bottom",
-                    "osd" => "panel-top",
-                    "myPlans" => "calendar-days",
-                    "autoRules" => "sliders-horizontal",
-                    _ => "history",
-                },
-                Style::Section(a.tab == i),
-                Act::Tab(i),
-            );
-            x += width + 6;
+    pub fn tabs(&mut self, a: &App, keys: &[&str], mut y: i32) -> i32 {
+        // Reserve the icon and the measured caption before distributing the gaps.
+        let widths: Vec<_> = keys
+            .iter()
+            .map(|k| (paint::label_width(a.t(k), 13, 600) + 32).min(self.w))
+            .collect();
+        let mut start = 0;
+        while start < keys.len() {
+            let mut end = start + 1;
+            let mut total = widths[start];
+            while end < keys.len() && total + widths[end] + 6 * (end - start) as i32 <= self.w {
+                total += widths[end];
+                end += 1;
+            }
+            let gap = ((self.w - total) / (end - start - 1).max(1) as i32).min(18);
+            let mut x = self.x;
+            self.line(self.x, y + 36, self.w);
+            for i in start..end {
+                let key = keys[i];
+                self.button(
+                    (x, y, widths[i], 36),
+                    a.t(key),
+                    match key {
+                        "wheel" => "mouse",
+                        "groups" => "layers",
+                        "symbols" => "panel-bottom",
+                        "osd" => "panel-top",
+                        "myPlans" => "calendar-days",
+                        "autoRules" => "sliders-horizontal",
+                        _ => "history",
+                    },
+                    Style::Section(a.tab == i),
+                    Act::Tab(i),
+                );
+                x += widths[i] + gap;
+            }
+            y += 40;
+            start = end;
         }
+        y - 4
     }
     pub fn devices(&mut self, a: &App, y: i32) {
         let c = self.colors;
@@ -941,8 +959,14 @@ impl Scene {
                 .push(Shape::Level((r - pad - 27, yy, 32, line_h), i, false));
         }
         self.bottom = y + height;
-        if d.blocked {
-            self.words((x, self.bottom + 5, w, 32), t("inactive"), 14, 500, c.warn);
+        if d.blocked || d.input_requested {
+            self.words(
+                (x, self.bottom + 5, w, 32),
+                t(if d.blocked { "inactive" } else { "pendingHint" }),
+                14,
+                500,
+                c.warn,
+            );
             self.bottom += 37;
         }
     }

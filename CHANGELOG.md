@@ -4,6 +4,13 @@
 
 ### Added
 
+* Die XML-Vorschau zeigt die Version der Quelldatei, die Anzahl der zugeordneten Monitore und den Grund für übersprungene Einträge. Gleiche Belegungen sind zunächst abgewählt und lassen sich gezielt auswählen.
+* Im Gruppeneditor erkennst du zugehörige Zeitpläne und Mausrad- oder Mittelklickbelegungen. Über **Belegungen verwalten** gelangst du zu den betroffenen Einstellungen.
+
+* Unter **Diagnose** kannst du den Bericht aufklappen und vor dem Kopieren prüfen. Die Tabelle zeigt auch fehlgeschlagene Abfragen mit dem Windows-Fehlercode und kennzeichnet Funktionen für die Einzelabfrage.
+* Vor einem bestätigungspflichtigen Eingangswechsel siehst du die Zuordnung für jeden Monitor. Bei direkter Bedienung kannst du die Rückfrage im Dialog für die Zukunft abschalten.
+* Das Traymenü zeigt die Ziele beim Wechsel seitenweise an. Auch bei mehr als vier beteiligten Monitoren kannst du alle Zuordnungen prüfen.
+
 * Unter **Neuer Zeitplan** wählst du Stunden und Minuten, Wochentage oder einen einzelnen Termin. Lege ein Profil oder einzelne Monitorwerte mit Übergang fest.
 * Für Sonnenzeiten kannst du eine Stadt offline suchen oder eigene Koordinaten eingeben.
 * Die Vorschau zeigt den nächsten Termin, das Ziel und die Änderungen. Sie warnt bei fehlenden Werten und Überschneidungen. Die Zielliste trennt Gruppen von einzelnen Monitoren.
@@ -37,6 +44,14 @@
 
 ### Changed
 
+* Bei Programmregeln siehst du beide Profilaktionen und ihre Auslöser. Die Zeitplanvorschau nennt bei Überschneidungen den anderen Zeitplan.
+* Der API-Test meldet eine leere Profilliste. Nach einer angenommenen Anfrage erinnert er an eine mögliche Bestätigung in DDCFlow.
+
+* Die Diagnose unterscheidet abgebrochene Durchläufe und fehlende Antworten. Bei fehlender Funktionsliste bleiben Einzelabfragen möglich.
+* Zeitpläne sind nach Uhrzeit sortiert. Bei Sonnenzeiten siehst du die berechnete Uhrzeit und bei einem Übergang die Dauer. Termine und übersprungene Tage verwenden das Datumsformat deiner Sprache.
+* Die Windows-Einstellungen erklären Autostart, Schließen und Rückfragen. Bei den Regeln erkennst du, welches Profil zur Anmeldung und welches zum Herunterfahren gehört. Für Programmregeln gibt es ein Eingabebeispiel.
+* Beim Anlegen einer Desktopverknüpfung siehst du den Namen der erstellten Datei.
+
 * Direkt nach dem normalen Start im Windows-Modus kannst du Regler, Eingänge und Profile bedienen. Unter **Einstellungen → Betriebsart** kannst du auf **Nur lesen** umschalten oder die Automatik für die Sitzung freigeben.
 * **Was ist neu?** hebt die installierte Version hervor und zeigt die Änderungen als Zeitleiste mit Datum und aufklappbaren Abschnitten.
 * Mit **Strg+F** suchst du in den Änderungen. Die Treffer sind markiert. **Esc** stellt die vorherige Ansicht wieder her.
@@ -61,6 +76,16 @@
 * Auswahllisten, Menüsymbole und die Monitorübersicht folgen dem gewählten Farbschema. Die Listen unterstützen Tastatur und Mausrad.
 
 ### Fixed
+
+* Auch bei geringer Fensterbreite bleiben die Reiter unter **Steuerung** lesbar. Wenn der Platz für alle Namen nebeneinander fehlt, rücken weitere Reiter in eine zweite Zeile.
+
+* Nach einem Eingangswechsel steht in der Monitoransicht und im Traymenü **Gesendet**, bis der Monitor beim erneuten Auslesen seinen Eingang gemeldet hat.
+* Der XML-Import ordnet reine Bildschirmnummern, mehrdeutige oder gesperrte Monitore nicht automatisch zu. Einträge mit gemischten Befehlen bleiben sichtbar und werden nicht übernommen.
+* Beim bestätigten Löschen einer Monitorgruppe endet der zugehörige Helligkeitsabgleich. Auch ausgeschaltete Mausrad- und Mittelklickbelegungen schützen ihre Zielgruppe vor dem Löschen.
+
+* Der Diagnosebericht lässt sensible Gerätecodes und herstellerspezifische Werte bei Einzel- und Sammelabfragen aus. Beim Wechsel der Ansicht überschreiben verspätete Ergebnisse keine neuere Diagnose.
+* **Einmal überspringen** gilt nur für den angezeigten Tag, auch wenn DDCFlow an diesem Tag geschlossen bleibt. Nach einer Unterbrechung der laufenden App erscheinen verpasste Termine im Verlauf. Sie werden nicht nachgeholt.
+* Beim Windows-Autostart kannst du ein eingerichtetes Anmeldeprofil einmalig bestätigen. Die Automatik bleibt gesperrt. Im Lesemodus findet kein Wechsel statt.
 
 * Das Mausrad funktioniert über der ganzen Reglerzeile, auch wenn ein anderes Feld den Fokus hat. Beim Monitorwechsel beginnen feine Scrollbewegungen wieder bei null.
 * Beim Anzeigen der Seriennummer oder Öffnen einer Auswahlliste behalten die Eingabefelder ihre Textposition.

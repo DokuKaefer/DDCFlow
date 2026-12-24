@@ -124,6 +124,11 @@ impl App {
             self.put(3, "");
         }
         self.put(0, text);
+        if v["accepted"].as_bool() == Some(true) {
+            self.notify("apiAccepted", false);
+        } else if v["profiles"].as_array().is_some_and(Vec::is_empty) {
+            self.notify("apiNoProfiles", false);
+        }
         Ok(())
     }
 }

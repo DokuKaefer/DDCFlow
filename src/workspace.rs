@@ -78,6 +78,8 @@ pub struct Schedule {
     pub date: String,
     pub enabled: bool,
     pub skip: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub skip_date: String,
     pub profile: String,
     pub target: String,
     pub levels: [Option<u8>; 3],
@@ -381,6 +383,7 @@ impl Config {
         for p in &self.plans {
             if !clean(&p.name, 64)
                 || clock_time(&p.time).is_none()
+                || (!p.skip_date.is_empty() && !valid_date(&p.skip_date))
                 || p.days > 127
                 || (p.date.is_empty() && p.days == 0)
                 || (!p.date.is_empty() && !valid_date(&p.date))
@@ -444,13 +447,15 @@ impl Config {
         self.history.insert(0, line.chars().take(320).collect());
         self.history.truncate(100);
     }
+    pub fn has_binding(&self, id: &str) -> bool {
+        self.bindings.iter().flatten().any(|b| b.target == id) || self.target == id
+    }
     pub fn uses(&self, id: &str) -> bool {
         self.plans.iter().any(|p| p.profile == id || p.target == id)
             || self.rules.iter().any(|r| r.enter == id || r.leave == id)
             || self.login == id
             || self.shutdown == id
-            || self.bindings.iter().flatten().any(|b| b.target == id)
-            || self.target == id
+            || self.has_binding(id)
             || self.sync.as_ref().is_some_and(|(_, group)| group == id)
     }
 }

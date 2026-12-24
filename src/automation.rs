@@ -2,10 +2,55 @@ use super::*;
 use commands::Update;
 use std::time::Instant;
 
-fn due(p: &workspace::Schedule, date: &str, minute: u16, location: calendar::Location) -> bool {
-    p.enabled
-        && p.fired.as_str() < date
-        && calendar::Day::from(date).and_then(|d| d.at(p, location)) == Some(minute)
+// Do not replay actions after a gap. Record the affected occurrences instead.
+fn occurrences(
+    cfg: &Config,
+    previous: (&str, u16),
+    now: (&str, u16),
+    interrupted: bool,
+) -> Vec<(String, u16, usize, Option<&'static str>)> {
+    let mut list = Vec::new();
+    if previous >= now {
+        return list;
+    }
+    let Some(end) = calendar::Day::from(now.0) else {
+        return list;
+    };
+    for (i, p) in cfg.plans.iter().enumerate().filter(|(_, p)| p.enabled) {
+        let legacy_skip = if p.skip && p.skip_date.is_empty() {
+            calendar::next(p, cfg.location, previous, None).map(|(day, _)| day)
+        } else {
+            None
+        };
+        let specific = calendar::Day::from(&p.date);
+        for d in 0..if specific.is_some() { 1 } else { 8 } {
+            let day = specific.unwrap_or_else(|| end.add(-d));
+            let key = day.iso();
+            if key.as_str() < previous.0 || key <= p.fired {
+                break;
+            }
+            let Some(minute) = day.at(p, cfg.location) else {
+                continue;
+            };
+            let at = (key.as_str(), minute);
+            if at <= previous || at > now {
+                continue;
+            }
+            let reason = if cfg.pause == key
+                || cfg.vacation[0] <= key && cfg.vacation[1] >= key
+                || p.skip && (legacy_skip == Some(day) || p.skip_date == key)
+            {
+                Some("skipped")
+            } else if interrupted || at != now {
+                Some("missed")
+            } else {
+                None
+            };
+            list.push((key, minute, i, reason));
+        }
+    }
+    list.sort();
+    list
 }
 pub struct PlanTargets {
     pub changes: Vec<Update>,
@@ -14,7 +59,11 @@ pub struct PlanTargets {
 impl App {
     pub fn schedule_ready(&self, p: &workspace::Schedule) -> bool {
         if !p.profile.is_empty() {
-            return self.cfg.profiles.iter().any(|v| v.id == p.profile);
+            return self
+                .cfg
+                .profiles
+                .iter()
+                .any(|v| v.id == p.profile && v.inputs.values().any(Option::is_some));
         }
         p.target.is_empty()
             || self.cfg.groups.iter().any(|g| g.id == p.target)
@@ -65,13 +114,37 @@ impl App {
         if let Err(k) = self.cli(&args) {
             self.notify(k, true);
         }
-        if self.run_login
-            && self.can_automate()
+        if std::mem::take(&mut self.run_login)
             && !self.cfg.login.is_empty()
-            && let Err(k) = self.activate(&self.cfg.login.clone())
+            && let Err(k) = self.login_profile()
         {
             self.notify(k, true);
         }
+    }
+    fn login_profile(&mut self) -> Check<()> {
+        if self.read_only_start || !self.can_write() {
+            return Err("realNotice");
+        }
+        if !self.real {
+            return self.activate(&self.cfg.login.clone());
+        }
+        // One explicit decision for this profile cannot unlock background commands.
+        let p = self
+            .cfg
+            .profiles
+            .iter()
+            .find(|p| p.id == self.cfg.login)
+            .ok_or("missingTarget")?;
+        let ops = commands::profile_plan(p);
+        if ops.is_empty()
+            || ops
+                .iter()
+                .any(|op| !self.panels.iter().any(|m| m.id == op.id && !m.blocked))
+        {
+            return Err("monitorMissing");
+        }
+        self.confirm_inputs(&self.profile_name(p), &ops, prompt::SwitchReason::Login)?;
+        self.change(ops, false)
     }
     pub fn acknowledge_update(&mut self) {
         if self.offline()
@@ -241,10 +314,10 @@ impl App {
         if !p.profile.is_empty() {
             if p.ask {
                 let stamp = today();
-                if !self.confirm(
-                    &p.name,
-                    &format!("{}\n\n{}", self.t("warn"), self.t("scheduledConfirm")),
-                ) || today() != stamp
+                if self
+                    .confirm_inputs(&p.name, &changes, prompt::SwitchReason::Schedule)
+                    .is_err()
+                    || today() != stamp
                 {
                     return Err("skipped");
                 }
@@ -387,33 +460,55 @@ impl App {
         {
             self.activate(&id)?;
         }
+        let (date, minute) = today();
+        let interrupted = self.timer_seen.elapsed().as_secs() >= 60;
+        self.timer_seen = Instant::now();
+        let advanced = self
+            .last_minute
+            .as_ref()
+            .is_none_or(|(d, m)| *d != date || *m != minute);
+        let previous = if advanced {
+            self.last_minute.replace((date.clone(), minute))
+        } else {
+            None
+        };
+        changed |= advanced && (self.page == Page::Auto || popup::visible());
         if self.locked_save || !self.can_automate() || self.store.sandbox {
             return Ok(changed);
         }
-        let (date, minute) = today();
         let paused = self.cfg.pause == date
             || (self.cfg.vacation[0] <= date && self.cfg.vacation[1] >= date);
         if paused {
             self.fading.clear();
         }
-        let now = format!("{date} {:02}:{:02}", minute / 60, minute % 60);
-        if self.last_minute != now {
-            self.last_minute = now.clone();
-            for i in 0..self.cfg.plans.len() {
-                let p = self.cfg.plans[i].clone();
-                if !due(&p, &date, minute, self.cfg.location) {
-                    continue;
+        if let Some((before, at)) = previous {
+            for (day, slot, i, reason) in
+                occurrences(&self.cfg, (&before, at), (&date, minute), interrupted)
+            {
+                let p = &mut self.cfg.plans[i];
+                p.fired = day.clone();
+                if p.skip_date <= day {
+                    p.skip = false;
+                    p.skip_date.clear();
                 }
-                self.cfg.plans[i].fired = date.clone();
-                self.cfg.plans[i].skip = false;
+                let p = p.clone();
                 self.store.save(&self.cfg, self.real)?;
-                let key = if paused || p.skip {
-                    "skipped"
+                let key = if let Some(key) = reason {
+                    key
+                } else if today() != (date.clone(), minute) {
+                    "missed"
+                } else if self.dialog.is_some() || self.nav_dirty || popup::editing() {
+                    "scheduleBusy"
                 } else {
                     self.run_plan(&p).unwrap_or_else(|key| key)
                 };
-                self.cfg
-                    .log(format!("{now} · {} · {}", p.name, self.t(key)));
+                self.cfg.log(format!(
+                    "{day} {:02}:{:02} · {} · {}",
+                    slot / 60,
+                    slot % 60,
+                    p.name,
+                    self.t(key)
+                ));
                 self.store.save(&self.cfg, self.real)?;
                 changed = true;
             }
@@ -439,16 +534,57 @@ impl App {
 }
 #[test]
 fn day_and_clock() {
-    let mut p = workspace::Schedule {
+    let mut cfg = Config::default();
+    cfg.plans.push(workspace::Schedule {
         time: "18:05".into(),
         days: 1,
         enabled: true,
         ..Default::default()
+    });
+    let day = |cfg: &Config, key: &str| occurrences(cfg, (key, 1084), (key, 1085), false);
+    assert_eq!(day(&cfg, "2030-01-07")[0].3, None);
+    assert!(day(&cfg, "2030-01-08").is_empty());
+    cfg.plans[0].fired = "2030-01-07".into();
+    assert!(day(&cfg, "2030-01-07").is_empty());
+}
+#[test]
+fn dated_skip_survives_absence_without_suppressing_the_next_day() {
+    let mut cfg = Config::default();
+    let plan = workspace::Schedule {
+        time: "18:05".into(),
+        days: 127,
+        enabled: true,
+        skip: true,
+        skip_date: "2030-01-07".into(),
+        ..Default::default()
     };
-    assert!(due(&p, "2030-01-07", 1085, None));
-    assert!(!due(&p, "2030-01-08", 1085, None));
-    p.fired = "2030-01-07".into();
-    assert!(!due(&p, "2030-01-07", 1085, None));
+    cfg.plans.push(plan.clone());
+    let morning = ("2030-01-07", 720);
+    assert!(calendar::skip_pending(&plan, None, morning));
+    assert_eq!(
+        calendar::next(&plan, None, morning, Some(&cfg))
+            .unwrap()
+            .0
+            .iso(),
+        "2030-01-08"
+    );
+    let later = ("2030-01-08", 720);
+    assert!(!calendar::skip_pending(&plan, None, later));
+    assert_eq!(
+        calendar::next(&plan, None, later, Some(&cfg))
+            .unwrap()
+            .0
+            .iso(),
+        "2030-01-08"
+    );
+    let entries = occurrences(&cfg, morning, ("2030-01-08", 1085), true);
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].3, Some("skipped"));
+    assert_eq!(entries[1].3, Some("missed"));
+    assert_eq!(
+        occurrences(&cfg, ("2030-01-08", 1084), ("2030-01-08", 1085), false)[0].3,
+        None
+    );
 }
 
 #[test]
@@ -473,4 +609,34 @@ fn unavailable_schedule_values_are_skipped_individually() {
     p.profile = a.cfg.profiles[0].id.clone();
     assert_eq!(a.run_plan(&p), Err("monitorMissing"));
     assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn login_policy_cannot_grant_background_control() {
+    let mut a = App::new(null_mut(), true);
+    a.cfg.login = a.cfg.profiles[1].id.clone();
+    a.cfg.confirm = false;
+    a.real = true;
+    a.manual = true;
+    a.read_only_start = true;
+    assert_eq!(a.login_profile(), Err("realNotice"));
+    a.read_only_start = false;
+    assert_eq!(a.login_profile(), Err("declined"));
+    assert_eq!(a.jobs, 0);
+    assert!(!a.can_automate());
+}
+#[test]
+fn previous_skip_flag_only_affects_one_missed_day() {
+    let mut cfg = Config::default();
+    cfg.plans.push(workspace::Schedule {
+        time: "08:00".into(),
+        days: 127,
+        enabled: true,
+        skip: true,
+        ..Default::default()
+    });
+    let events = occurrences(&cfg, ("2030-01-07", 420), ("2030-01-08", 482), true);
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0].3, Some("skipped"));
+    assert_eq!(events[1].3, Some("missed"));
 }

@@ -152,6 +152,13 @@ impl App {
         })
     }
     pub fn preview_plan(&self, i: usize) -> Check<(Schedule, Location, String)> {
+        self.review_plan(i, &mut None)
+    }
+    fn review_plan<'a>(
+        &'a self,
+        i: usize,
+        conflict: &mut Option<&'a str>,
+    ) -> Check<(Schedule, Location, String)> {
         let f = |k| self.field(k).trim();
         let sun = f(10).parse::<i8>().map_err(|_| "planInvalid")?;
         let location = if sun != 0 {
@@ -222,18 +229,20 @@ impl App {
             && old.offset == p.offset
         {
             p.skip = old.skip;
+            p.skip_date.clone_from(&old.skip_date);
             p.fired = old.fired.clone();
         }
         let (date, minute, ..) = today();
         let now = (date.as_str(), minute);
         let (day, at) = calendar::next(&p, location, now, None).ok_or("needTime")?;
-        if self
+        if let Some((_, other)) = self
             .cfg
             .plans
             .iter()
             .enumerate()
-            .any(|(j, q)| i != j && calendar::overlaps(self, &p, q, location, now))
+            .find(|(j, q)| *j != i && calendar::overlaps(self, &p, q, location, now))
         {
+            *conflict = Some(&other.name);
             return Err("scheduleOverlap");
         }
         let next = if p.skip || !self.cfg.pause.is_empty() || !self.cfg.vacation[0].is_empty() {
@@ -722,7 +731,9 @@ impl Scene {
             self.entry((r - 84, y, 84, 37), a, 12, t("fadeDuration"));
             y += 49;
         }
-        let preview = a.preview_plan(i);
+        let mut conflict = None;
+        let preview = a.review_plan(i, &mut conflict);
+        let conflict = conflict.map(|name| t("planConflict").replace("{name}", name));
         let warning = preview
             .as_ref()
             .ok()
@@ -751,14 +762,25 @@ impl Scene {
             .unwrap_or_default();
         let lines = paint::lines(&detail, 448);
         let extra = (lines.len().saturating_sub(1) as i32) * 18;
-        let h = if profile && preview.is_ok() { 94 } else { 65 }
-            + extra
+        let h = if let Some(msg) = &conflict {
+            (paint::lines(msg, 448).len() as i32 * 20 + 24).max(65)
+        } else if profile && preview.is_ok() {
+            94
+        } else {
+            65
+        } + extra
             + if warning.is_some() { 42 } else { 0 };
         self.shapes
             .push(Shape::Panel((x, y, 500, h), c.side, c.side, 9));
         self.glyph((x + 10, y + 6, 23, 29), "eye", c.key);
         match preview {
-            Err(key) => self.words((x + 38, y + 12, 450, h - 21), t(key), 13, 500, c.warn),
+            Err(key) => self.words(
+                (x + 38, y + 12, 450, h - 21),
+                conflict.as_deref().unwrap_or(t(key)),
+                13,
+                500,
+                c.warn,
+            ),
             Ok((p, _, when)) => {
                 self.words(
                     (x + 38, y + 7, 451, 27),

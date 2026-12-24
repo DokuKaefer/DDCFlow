@@ -30,6 +30,9 @@ pub struct Display {
     pub width: i32,
     pub height: i32,
     pub input: Option<u32>,
+    // A successful SetVCPFeature does not confirm the signal on the other input.
+    #[serde(skip)]
+    pub input_requested: bool,
     pub ports: Vec<u8>,
     pub brightness: Option<u8>,
     pub contrast: Option<u8>,

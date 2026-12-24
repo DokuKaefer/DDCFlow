@@ -37,12 +37,19 @@ impl Scene {
             Import => ("importTitle", false),
             Api => ("apiTool", false),
         };
+        let existing_group = match d {
+            Group(i) => cfg.groups.get(i),
+            _ => None,
+        };
+        let locked = existing_group.is_some_and(|g| cfg.has_binding(&g.id));
+        let syncing =
+            existing_group.is_some_and(|g| cfg.sync.as_ref().is_some_and(|(_, id)| g.id == *id));
         if a.delete_pending
             && let Some((ask, name, dependent)) = a.deletion()
         {
             let w = (self.w - 32).min(490);
             let x = (self.w - w) / 2;
-            let h = if dependent { 267 } else { 202 };
+            let h = 202 + if dependent { 65 } else { 0 } + if syncing { 52 } else { 0 };
             let y = ((self.h - h) / 2).max(16);
             self.panel((x, y, w, h));
             self.words(
@@ -56,13 +63,26 @@ impl Scene {
                 .name = t("cancel").into();
             self.words(
                 (x + 25, y + 66, w - 50, 55),
-                format!("{} · {}", t(ask), name),
+                if existing_group.is_some() {
+                    t("deleteGroupHint").replace("{name}", &name)
+                } else {
+                    format!("{} · {}", t(ask), name)
+                },
                 16,
                 600,
                 self.colors.ink,
             );
             if dependent {
                 self.hint((x + 25, y + 119, w - 50, 59), t("planDependency"));
+            }
+            if syncing {
+                self.words(
+                    (x + 25, y + h - 130, w - 50, 48),
+                    t("syncDependency"),
+                    13,
+                    500,
+                    self.colors.warn,
+                );
             }
             self.button(
                 (x + w - 259, y + h - 61, 101, 36),
@@ -159,7 +179,17 @@ impl Scene {
                 let label = t(if group { "groupName" } else { "profileName" });
                 self.text((left, y, fw, 23), label);
                 self.entry((left, y + 27, fw, 39), a, 0, label);
+                self.nodes.last_mut().unwrap().cue = t(if group {
+                    "groupPlaceholder"
+                } else {
+                    "placeholder"
+                })
+                .into();
                 y += 83;
+                if group && a.sync_fields.is_some() {
+                    self.hint((left, y, fw, 38), t("groupStaged"));
+                    y += 43;
+                }
                 if group {
                     let selected = (1..=a.panels.len()).filter(|&i| a.field(i) == "1").count();
                     self.hint((left, y, fw - 143, 24), t("pickMembers"));
@@ -177,6 +207,78 @@ impl Scene {
                 if group {
                     self.diagram(a, (left, y, fw, 273), false);
                     y += 294;
+                    if let Some(g) = existing_group {
+                        let plans = cfg
+                            .plans
+                            .iter()
+                            .filter(|p| p.target == g.id)
+                            .map(|p| p.name.as_str())
+                            .collect::<Vec<_>>();
+                        if !plans.is_empty() {
+                            for line in paint::lines(
+                                &format!("{} · {}", t("myPlans"), plans.join(", ")),
+                                fw,
+                            ) {
+                                self.hint((left, y, fw, 23), line);
+                                y += 23;
+                            }
+                        }
+                        if syncing {
+                            self.hint((left, y, fw, 35), t("syncDependency"));
+                            y += 40;
+                        }
+                        if locked {
+                            self.sub((left, y, fw - 240, 36), t("groupLocked"));
+                            self.button(
+                                (r - 230, y, 230, 36),
+                                t("manageBindings"),
+                                "mouse",
+                                Plain,
+                                Act::Tab(0),
+                            )
+                            .enabled = !a.nav_dirty;
+                            y += 43;
+                            let mut uses = Vec::new();
+                            for (i, key, active) in [
+                                (0, "trayWheel", cfg.tray_wheel),
+                                (1, "globalWheel", cfg.global),
+                            ] {
+                                for b in cfg.bindings[i].iter().filter(|b| b.target == g.id) {
+                                    uses.push((
+                                        format!(
+                                            "{} · {} · {}",
+                                            t(key),
+                                            a.combination(b.mods),
+                                            t(LEVELS[b.field])
+                                        ),
+                                        active,
+                                    ));
+                                }
+                            }
+                            if cfg.target == g.id {
+                                uses.push((
+                                    format!("{} · {}", t("middleClick"), t(LEVELS[cfg.field])),
+                                    cfg.middle && cfg.tray_wheel,
+                                ));
+                            }
+                            for (mut text, active) in uses {
+                                if !active {
+                                    text.push_str(&format!(" · {}", t("bindingInactive")));
+                                }
+                                self.hint((left, y, fw, 26), text);
+                                y += 28;
+                            }
+                            self.hint(
+                                (left, y, fw, 44),
+                                t(if a.nav_dirty {
+                                    "groupSaveFirst"
+                                } else {
+                                    "groupUsed"
+                                }),
+                            );
+                            y += 49;
+                        }
+                    }
                 } else {
                     for i in a.order().into_iter().filter(|&j| !a.panels[j].blocked) {
                         self.text((left, y, 164, 37), a.name(i));
@@ -268,7 +370,8 @@ impl Scene {
             Rule(_) | Session => {
                 if d != Session {
                     self.text((left, y, fw, 25), t("processName"));
-                    self.entry((left, y + 29, fw - 154, 37), a, 0, t("program"));
+                    self.entry((left, y + 29, fw - 154, 37), a, 0, t("processName"));
+                    self.nodes.last_mut().unwrap().cue = t("processExample").into();
                     self.button(
                         (r - 143, y + 29, 143, 37),
                         t("running"),
@@ -292,8 +395,26 @@ impl Scene {
                 } else {
                     [(1, "enterRule"), (2, "exitRule")]
                 } {
-                    pick(self, y, k, a.profile_label(a.field(i)));
-                    y += 47;
+                    if d == Session {
+                        pick(self, y, k, a.profile_label(a.field(i)));
+                        y += 47;
+                    } else {
+                        let label = match (i, a.field(3) == "1") {
+                            (1, true) => "onMax",
+                            (1, false) => "onRun",
+                            (_, true) => "onRestore",
+                            _ => "onExit",
+                        };
+                        self.text((left, y, fw, 24), t(label));
+                        self.button(
+                            (left, y + 27, fw, 37),
+                            a.profile_label(a.field(i)),
+                            "",
+                            Drop,
+                            Act::Choice(k),
+                        );
+                        y += 74;
+                    }
                 }
                 if d != Session {
                     self.button(
@@ -307,6 +428,15 @@ impl Scene {
                     y += 40;
                     self.hint((left, y, fw, 50), t("ruleWarning"));
                     y += 55;
+                } else {
+                    if !a.autostart {
+                        self.hint((left, y, fw, 28), t("loginHint"));
+                        y += 33;
+                    }
+                    if a.real {
+                        self.hint((left, y, fw, 66), t("sessionAccess"));
+                        y += 71;
+                    }
                 }
             }
             Sync => {
@@ -425,7 +555,8 @@ impl Scene {
                 "trash-2",
                 Muted,
                 Act::Remove,
-            );
+            )
+            .enabled = !locked;
         }
         self.button(
             (r - 217, y, 103, 36),
@@ -434,13 +565,15 @@ impl Scene {
             Plain,
             Act::Cancel,
         );
-        if d != Api {
+        if d == Import && !a.xml_ready() {
+            self.nodes.last_mut().unwrap().rect.0 = r - 103;
+        } else if d != Api {
             let (width, label) = if d == Templates {
                 (197, t("accept").into())
             } else if d == Restore {
                 (221, t("backupRestore").to_owned())
             } else if d == Import {
-                let count = (0..15).filter(|i| a.field(2000 + *i) == "1").count();
+                let (count, _) = a.xml_selection();
                 (
                     180,
                     t("importCommit").replace("{count}", &count.to_string()),
@@ -460,6 +593,9 @@ impl Scene {
             );
         }
         self.bottom = y + 59;
+        if d == Import && a.xml_ready() {
+            self.nodes.last_mut().unwrap().enabled = a.xml_selection().1;
+        }
         if let Schedule(i) = d {
             self.nodes.last_mut().unwrap().enabled =
                 workspace::clean(a.field(0).trim(), 64) && a.preview_plan(i).is_ok();

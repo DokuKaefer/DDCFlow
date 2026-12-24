@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.4.exe --profile "Notebook" und DDCFlow-Rust-0.3.4.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.5.exe --profile "Notebook" und DDCFlow-Rust-0.3.5.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -826,8 +826,8 @@ clockHours	Stunden
 clockMinutes	Minuten
 timePick	Uhrzeit auswählen
 timeDone	Fertig
-nextPage	Weitere Orte
-previousPage	Vorherige Orte
+nextPage	Nächste Seite
+previousPage	Vorherige Seite
 dateFormat	JJJJ-MM-TT
 buildDay24	24. Dezember 2026
 buildDay23	23. Dezember 2026
@@ -845,3 +845,20 @@ partialPlan	Einige Monitore oder Werte sind nicht verfügbar. Nur unterstützte 
 newsPartial	Zeitpläne für Monitorwerte überspringen fehlende Funktionen. Die Vorschau weist darauf hin.
 newsSolar	Vorschau und Zeitplan verwenden dieselbe Windows-Ortszeit. Die Konfliktprüfung erkennt Übergänge über Mitternacht.
 newsReadOnly	Mit --read-only bleiben Änderungen an Windows-Monitoren bis zum Beenden gesperrt.
+copyFailed	Der Bericht konnte nicht in die Zwischenablage kopiert werden.
+loginConfirm	Bestätige das Anmeldeprofil innerhalb einer Minute. Die Automatik bleibt gesperrt.
+sessionAccess	Bei der Anmeldung bestätigst du das Profil einmalig. Für das Herunterfahren musst du die Automatik in dieser Sitzung freigeben.
+newsInspection	Diagnose und Eingangswechsel
+newsReport	In der Diagnose siehst du abgebrochene Durchläufe und Windows-Fehlercodes. Prüfe den Bericht vor dem Kopieren in der Vorschau.
+newsInputSummary	Vor dem Bestätigen siehst du für jeden Monitor den vorgesehenen Eingang. Du kannst die Rückfrage für direkte Wechsel dort abschalten.
+newsAgenda	Zeitpläne stehen in zeitlicher Reihenfolge. Bei Sonnenaufgang und Sonnenuntergang siehst du die berechnete Uhrzeit.
+newsSettingsHint	Die Windows-Einstellungen erklären Autostart, Schließen und Rückfragen. Nach dem Erstellen einer Desktopverknüpfung siehst du ihren Dateinamen.
+newsReportFilter	Der kopierbare Bericht lässt auch nach Einzelabfragen sensible Gerätecodes aus.
+newsSkipDate	„Einmal überspringen“ gilt nur für den angezeigten Tag. Nach einer Unterbrechung findest du verpasste Termine im Verlauf.
+newsLogin	Beim Windows-Autostart kannst du das Anmeldeprofil bestätigen, ohne die Automatik freizugeben.
+newsXmlReview	Beim XML-Import siehst du die Zuordnungen, bereits vorhandene Belegungen und ungeeignete Befehle. Gleiche Belegungen sind zunächst abgewählt.
+newsProgramRules	Programmregeln zeigen beide Profilwechsel. Bei einem Zeitkonflikt siehst du den Namen des anderen Zeitplans.
+newsGroupLock	Monitorgruppen zeigen verknüpfte Mausradaktionen und Zeitpläne. Beim Löschen einer Zielgruppe endet der zugehörige Helligkeitsabgleich nach Rückfrage.
+newsApiStatus	Der API-Test meldet eine leere Profilliste und weist nach einer angenommenen Anfrage auf mögliche Rückfragen hin.
+newsSent	Ein gesendeter Eingangswechsel ist als „Gesendet“ markiert, bis der Monitor seinen Eingang beim Auslesen bestätigt.
+newsTabWidth	Auch im schmalen Fenster bleiben die Reiter unter Steuerung lesbar.

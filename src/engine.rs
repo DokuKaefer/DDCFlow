@@ -40,6 +40,9 @@ pub struct Diagnostics {
     pub id: String,
     pub codes: Vec<u8>,
     pub values: Values,
+    pub errors: BTreeMap<u8, u32>,
+    pub loaded: bool,
+    pub stopped: bool,
 }
 pub enum Reply {
     Panels(Vec<ddc::Display>),
@@ -185,7 +188,10 @@ impl Session {
     }
     fn accept(&mut self, item: &Update) {
         if let Some(m) = self.panels.iter_mut().find(|d| d.id == item.id) {
-            m.input = item.input.map(u32::from).or(m.input);
+            if let Some(input) = item.input {
+                m.input = Some(u32::from(input));
+                m.input_requested = self.real;
+            }
             m.brightness = item.levels[0].or(m.brightness);
             m.contrast = item.levels[1].or(m.contrast);
             m.volume = item.levels[2].or(m.volume);
@@ -310,6 +316,7 @@ impl Session {
         if let Some(d) = self.panels.iter_mut().find(|p| p.id == report.id) {
             if let Some(Some((v @ 1..=255, _))) = report.values.get(&0x60) {
                 d.input = Some(*v);
+                d.input_requested = false;
             }
             for (code, slot) in [
                 (0x10, &mut d.brightness),
@@ -337,6 +344,7 @@ impl Session {
         }
         let mut info = Diagnostics {
             id: id.clone(),
+            loaded: code.is_none(),
             ..Default::default()
         };
         if self.real {
@@ -344,7 +352,7 @@ impl Session {
             let first = reader.inspect(code);
             info.codes = first.advertised;
             for (n, result) in first.readings {
-                info.values.insert(n, result.ok());
+                info.record(n, result);
             }
             if all {
                 let mut todo: Vec<_> = info
@@ -370,7 +378,7 @@ impl Session {
                     }
                     let more = reader.inspect(Some(n));
                     for (k, result) in more.readings {
-                        info.values.insert(k, result.ok());
+                        info.record(k, result);
                     }
                 }
             }
@@ -408,7 +416,14 @@ impl Session {
                 (26, 60, 100),
             ] {
                 if code == Some(n) || code.is_none() && (all || [16, 18, 96, 98].contains(&n)) {
-                    info.values.insert(n, Some((v, max)));
+                    let absent = match n {
+                        16 => d.brightness.is_none(),
+                        18 => d.contrast.is_none(),
+                        96 => d.input.is_none(),
+                        98 => d.volume.is_none(),
+                        _ => false,
+                    };
+                    info.values.insert(n, (!absent).then_some((v, max)));
                 }
             }
             if let Some(n) = code {
@@ -531,6 +546,35 @@ impl Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn input_needs_a_successful_readback_before_becoming_active() {
+        let mut s = Session::new();
+        // Exercise the state update alone, without a hardware job.
+        s.real = true;
+        let id = s.panels[0].id.clone();
+        s.accept(&Update {
+            id: id.clone(),
+            input: Some(17),
+            ..Default::default()
+        });
+        assert!(s.panels[0].input_requested);
+        s.accept(&Update {
+            id: id.clone(),
+            levels: [Some(75), None, None],
+            ..Default::default()
+        });
+        let mut info = Diagnostics {
+            id,
+            ..Default::default()
+        };
+        info.record(96, Err(31));
+        s.refresh_values(&info);
+        assert!(s.panels[0].input_requested);
+        info.record(96, Ok((15, 255)));
+        s.refresh_values(&info);
+        assert!(!s.panels[0].input_requested);
+        assert_eq!(s.panels[0].input, Some(15));
+    }
     #[test]
     fn inspect_updates_supported_readings_only() {
         let mut s = Session::new();

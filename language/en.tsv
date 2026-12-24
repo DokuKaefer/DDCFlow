@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.4.exe --profile "Laptop" or DDCFlow-Rust-0.3.4.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.5.exe --profile "Laptop" or DDCFlow-Rust-0.3.5.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -826,8 +826,8 @@ clockHours	Hours
 clockMinutes	Minutes
 timePick	Pick a time
 timeDone	Done
-nextPage	More cities
-previousPage	Previous cities
+nextPage	Next page
+previousPage	Previous page
 dateFormat	YYYY-MM-DD
 buildDay24	December 24, 2026
 buildDay23	December 23, 2026
@@ -845,3 +845,20 @@ partialPlan	Some monitors or values are unavailable. Only supported values will 
 newsPartial	Monitor schedules skip unavailable controls and show a warning in the preview.
 newsSolar	Previews and schedules share Windows local time. Checks include transitions across midnight.
 newsReadOnly	Start with --read-only to keep changes to Windows monitors locked until you quit.
+copyFailed	Unable to copy the report to the clipboard.
+loginConfirm	Confirm the sign-in profile within one minute. Automation stays locked.
+sessionAccess	Confirm the profile once at sign-in. To use the shutdown profile, allow automation for this session.
+newsInspection	Diagnostics and input switching
+newsReport	Diagnostics shows interrupted scans and Windows error codes. Preview the report before copying it.
+newsInputSummary	Check the intended input for each monitor before confirming. You can turn off the prompt for manual switches here.
+newsAgenda	Schedules appear in time order. Sunrise and sunset entries show the calculated time.
+newsSettingsHint	Windows settings explain startup, closing and confirmation prompts. After creating a desktop shortcut, you see its file name.
+newsReportFilter	The report omits sensitive device codes even after individual queries.
+newsSkipDate	Skip once applies only to the date shown. After an interruption, history lists missed events.
+newsLogin	At Windows startup you can confirm your sign-in profile without unlocking automation.
+newsXmlReview	XML import shows mapped monitors, existing assignments and unsupported commands. Matching assignments start unchecked.
+newsProgramRules	Application rules show both profile switches. For time conflicts you see the other schedule’s name.
+newsGroupLock	Monitor groups list linked wheel actions and schedules. Confirming deletion of a target group stops its brightness sync.
+newsApiStatus	The API tester reports empty profile lists and reminds you to check for confirmation after a request is accepted.
+newsSent	An input switch is marked as sent until the monitor reports its input on the next read.
+newsTabWidth	The Controls tabs stay readable in narrow windows.

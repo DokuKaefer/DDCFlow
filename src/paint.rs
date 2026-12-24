@@ -1229,6 +1229,20 @@ fn render_synthetic_views() {
             &format!("{}\n\n{}", a.t("unlockHint"), a.t("warn")),
         );
         snapshot(&question, 490, &format!("{lang}-confirm"));
+        let ops = commands::profile_plan(&a.cfg.profiles[1]);
+        let rows = a.switch_rows(&ops);
+        snapshot(
+            &prompt::switch_scene(
+                &a,
+                &a.profile_name(&a.cfg.profiles[1]),
+                &rows,
+                prompt::SwitchReason::Manual,
+                0,
+                false,
+            ),
+            500,
+            &format!("{lang}-switch"),
+        );
         snapshot(&popup::scene(&a), 430, &format!("{lang}-tray"));
         a.cfg.plans.push(workspace::Schedule {
             name: "Studio".into(),
@@ -1245,8 +1259,43 @@ fn render_synthetic_views() {
         });
         a.cfg.sync = Some(("demo-1".into(), "screens".into()));
         snapshot(&popup::scene(&a), 430, &format!("{lang}-tray-schedule"));
+        let mut agenda = App::new(null_mut(), true);
+        agenda.cfg = a.cfg.clone();
+        agenda.page = Page::Auto;
+        agenda.cfg.plans.push(workspace::Schedule {
+            name: "Office".into(),
+            time: "08:00".into(),
+            levels: [Some(60), None, Some(25)],
+            days: 31,
+            enabled: true,
+            fade: 10,
+            ..Default::default()
+        });
+        agenda.action(Act::Skip(1)).unwrap();
+        let mut group = App::new(null_mut(), true);
+        group.cfg = a.cfg.clone();
+        group.cfg.target = "screens".into();
+        group.page = Page::Controls;
+        group.tab = 1;
+        group.edit(Dialog::Group(0));
+        snapshot(
+            &Scene::compose(&group, 1120, 900),
+            1120,
+            &format!("{lang}-bound-group"),
+        );
+        snapshot(
+            &Scene::compose(&agenda, 1120, 756),
+            1120,
+            &format!("{lang}-agenda"),
+        );
         a.action(Act::Nav(Page::Profiles)).unwrap();
-        a.preview_xml(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="&quot;Nova 27Q&quot; s HDMI" m_editbuffer15="HDMI" m_editbuffer1="&quot;Vela 24&quot; s DP1" m_editbuffer16="DP"/></settings>"#).unwrap();
+        a.action(Act::Xml).unwrap();
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-xml-open"),
+        );
+        a.preview_xml(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="&quot;Nova 27Q&quot; s HDMI" m_editbuffer15="HDMI" m_editbuffer1="&quot;Vela 24&quot; s DP1" m_editbuffer16="DP" m_editbuffer2="b 10" m_editbuffer17="Test"/></settings>"#).unwrap();
         snapshot(
             &Scene::compose(&a, 1120, 756),
             1120,
@@ -1254,6 +1303,13 @@ fn render_synthetic_views() {
         );
         a.reset();
         a.action(Act::Nav(Page::Settings)).unwrap();
+        a.scroll = 1320;
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-windows"),
+        );
+        a.scroll = 0;
         a.preview_backup(&serde_json::to_vec(&a.cfg).unwrap())
             .unwrap();
         snapshot(
@@ -1283,6 +1339,33 @@ fn render_synthetic_views() {
                 }
             }
         }
+        a.action(Act::Nav(Page::Diagnostics)).unwrap();
+        a.action(Act::Inspect(None, true)).unwrap();
+        while a.jobs > 0 {
+            a.receive();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        a.more = true;
+        snapshot(
+            &Scene::compose(&a, 1120, 900),
+            1120,
+            &format!("{lang}-readings"),
+        );
+        a.action(Act::Report).unwrap();
+        a.scroll = Scene::compose(&a, 1120, 756).bottom - 718;
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-report"),
+        );
+        a.scroll = 0;
+        a.info.record(98, Err(31));
+        a.info.stopped = true;
+        snapshot(
+            &Scene::compose(&a, 750, 756),
+            750,
+            &format!("{lang}-interrupted"),
+        );
         let mut api = App::new(null_mut(), true);
         api.cfg.lang = a.cfg.lang.clone();
         api.cfg.theme = a.cfg.theme.clone();

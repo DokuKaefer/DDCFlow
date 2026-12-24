@@ -1125,3 +1125,219 @@ fn fractional_wheel_movement_stays_with_its_device() {
     assert_eq!(a.jobs, 1);
     wait(&mut a);
 }
+
+#[test]
+fn report_excludes_user_strings_and_private_vcp_even_for_single_reads() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    a.action(Act::Inspect(None, true)).unwrap();
+    wait(&mut a);
+    let id = a.current().id.clone();
+    a.cfg
+        .devices
+        .get_mut(&id)
+        .unwrap()
+        .labels
+        .insert(15, "PrivateLabel".into());
+    a.panels[a.selected].unit_code = "TestSerial".into();
+    a.panels[a.selected].model = "UserModel".into();
+    a.info.record(96, Ok((15, 255)));
+    for code in [0xbd, 0xc6, 0xc8, 0xde, 0xe0, 0xff] {
+        a.info.codes.push(code);
+        a.info.record(code, Ok((42422, 65535)));
+    }
+    a.info.record(0x12, Err(31));
+    let report = a.report_text().unwrap();
+    let data: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert_eq!(data["readings"]["0x12"]["Err"], 31);
+    assert_eq!(data["readings"]["0x60"]["Ok"][0], 15);
+    for text in [
+        id.as_str(),
+        "PrivateLabel",
+        "TestSerial",
+        "UserModel",
+        "42422",
+        "0xBD",
+        "0xC6",
+        "0xC8",
+        "0xDE",
+        "0xE0",
+        "0xFF",
+    ] {
+        assert!(!report.contains(text));
+    }
+    a.action(Act::Report).unwrap();
+    check_page(&a);
+    a.action(Act::Inspect(Some(0x12), false)).unwrap();
+    wait(&mut a);
+    assert!(a.info.errors.is_empty());
+    assert!(a.info.loaded);
+    a.action(Act::Select(1)).unwrap();
+    assert!(!a.report_open && a.report_text().is_none());
+}
+#[test]
+fn late_read_does_not_restore_data_after_leaving_diagnostics() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    a.action(Act::Inspect(None, true)).unwrap();
+    a.action(Act::Nav(Page::Home)).unwrap();
+    wait(&mut a);
+    assert!(a.info.values.is_empty());
+}
+
+#[test]
+fn cancelling_a_profile_is_side_effect_free() {
+    let mut a = simulated();
+    a.cfg.confirm = true;
+    let before = a.cfg.clone();
+    assert_eq!(a.action(Act::Run(1)), Err("declined"));
+    assert_eq!(a.jobs, 0);
+    assert_eq!(a.cfg, before);
+}
+#[test]
+fn skipping_and_undoing_an_entry_roundtrip_the_exact_day() {
+    let mut a = simulated();
+    a.page = Page::Auto;
+    a.cfg.plans.push(workspace::Schedule {
+        name: "Test".into(),
+        time: "08:00".into(),
+        days: 127,
+        enabled: true,
+        levels: [Some(50), None, None],
+        ..Default::default()
+    });
+    let before = a.cfg.clone();
+    a.action(Act::Skip(0)).unwrap();
+    let plan = &a.cfg.plans[0];
+    assert!(plan.skip && workspace::valid_date(&plan.skip_date));
+    let roundtrip: Config = serde_json::from_slice(&serde_json::to_vec(&a.cfg).unwrap()).unwrap();
+    assert_eq!(roundtrip.plans[0], *plan);
+    check_page(&a);
+    a.action(Act::Skip(0)).unwrap();
+    assert_eq!(a.cfg.plans, before.plans);
+}
+
+#[test]
+fn xml_review_preserves_slots_duplicates_and_unsupported_commands() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Profiles)).unwrap();
+    a.action(Act::Xml).unwrap();
+    check_page(&a);
+    assert!(!a.xml_ready());
+    a.preview_xml(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="Luma24 s HDMI1" m_editbuffer15="Test" m_editbuffer1="b 10" m_editbuffer4="2 s DP1" m_editbuffer5="s HDMI1"/></settings>"#).unwrap();
+    check_page(&a);
+    assert_eq!(a.field(1000), "demo-4");
+    assert!(a.field(1001).is_empty() && a.field(1002).is_empty());
+    assert!(a.field(3002).ends_with('5'));
+    assert_eq!(a.xml_selection(), (0, false));
+    assert!(a.action(Act::Key(2001)).is_err());
+    a.action(Act::Key(2000)).unwrap();
+    assert_eq!(a.xml_selection(), (1, true));
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.cfg.profiles.len(), 4);
+    assert_eq!(a.cfg.profiles[3].inputs["demo-4"], Some(17));
+    assert!(a.notice.contains('1'));
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn xml_mapping_requires_one_available_target() {
+    let mut a = simulated();
+    a.panels[2].model = a.panels[0].model.clone();
+    a.panels[1].blocked = true;
+    a.preview_xml(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="Nova27Q s HDMI1" m_editbuffer1="Vela24 s DP1"/></settings>"#).unwrap();
+    assert!(a.field(1000).is_empty() && a.field(1001).is_empty());
+    a.put(1001, "demo-2");
+    assert_eq!(a.xml_selection(), (0, false));
+    a.put(1000, "demo-1");
+    assert_eq!(a.xml_selection(), (1, true));
+    a.action(Act::Key(2000)).unwrap();
+    assert_eq!(a.xml_selection(), (0, false));
+    assert_eq!(a.jobs, 0);
+}
+#[test]
+fn conflict_identifies_the_existing_plan_without_saving() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Auto)).unwrap();
+    a.edit(Dialog::Schedule(0));
+    a.put(0, "Studio");
+    let (plan, _, _) = a.preview_plan(0).unwrap();
+    a.cfg.plans.push(plan);
+    a.edit(Dialog::Schedule(1));
+    a.put(0, "Office");
+    assert_eq!(a.preview_plan(1), Err("scheduleOverlap"));
+    let scene = Scene::compose(&a, 1120, 756);
+    assert!(
+        scene
+            .shapes
+            .iter()
+            .any(|s| matches!(s,view::Shape::Text(_,text,..) if text.contains("Studio")))
+    );
+    assert_eq!(a.cfg.plans.len(), 1);
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn bound_group_is_protected_and_confirmed_removal_disables_sync_and_plans() {
+    let mut a = simulated();
+    a.page = Page::Controls;
+    a.tab = 1;
+    a.cfg.groups.push(workspace::Group {
+        id: "screens".into(),
+        name: "Studio".into(),
+        members: vec!["demo-2".into()],
+    });
+    a.cfg.sync = Some(("demo-1".into(), "screens".into()));
+    a.cfg.plans.push(workspace::Schedule {
+        name: "Test".into(),
+        time: "08:00".into(),
+        days: 127,
+        levels: [Some(50), None, None],
+        target: "screens".into(),
+        enabled: true,
+        ..Default::default()
+    });
+    a.cfg.target = "screens".into();
+    a.cfg.middle = false;
+    a.edit(Dialog::Group(0));
+    check_page(&a);
+    assert_eq!(a.action(Act::Remove), Err("groupUsed"));
+    assert!(!a.delete_pending);
+    a.cfg.target = "pointer".into();
+    a.action(Act::Remove).unwrap();
+    check_page(&a);
+    a.action(Act::Cancel).unwrap();
+    assert!(a.cfg.sync.is_some() && a.cfg.plans[0].enabled);
+    a.action(Act::Remove).unwrap();
+    a.action(Act::ConfirmRemove).unwrap();
+    assert!(a.cfg.sync.is_none() && !a.cfg.plans[0].enabled);
+    assert!(a.cfg.groups.is_empty());
+    assert_eq!(a.cfg.plans[0].target, "screens");
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn control_tabs_fit_their_labels_in_each_language() {
+    let mut a = simulated();
+    a.page = Page::Controls;
+    for lang in ["de", "en", "fr", "es"] {
+        a.cfg.lang = lang.into();
+        for width in [750, 820, 960, 1020, 1021, 1120, 1550] {
+            let s = Scene::compose(&a, width, 670);
+            let tabs = s
+                .nodes
+                .iter()
+                .filter(|n| matches!(n.action, Act::Tab(_)))
+                .collect::<Vec<_>>();
+            assert_eq!(tabs.len(), 4);
+            for n in &tabs {
+                assert!(n.rect.2 >= 25 + paint::label_width(&n.value, 13, 600));
+                assert!(n.rect.0 + n.rect.2 <= s.x + s.w);
+            }
+            for pair in tabs.windows(2) {
+                let (x, y, w, h) = pair[0].rect;
+                let next = pair[1].rect;
+                assert!(next.1 >= y + h || next.0 >= x + w);
+            }
+        }
+    }
+}

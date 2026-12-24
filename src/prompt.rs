@@ -1,5 +1,6 @@
 //! Modal question using the same palette, focus ring and controls as the editor.
 use super::*;
+use commands::Update;
 use view::{Colors, Style::*};
 thread_local! {
     static WINDOW:Cell<HWND>=const{Cell::new(null_mut())};
@@ -45,6 +46,134 @@ pub fn scene(a: &App, title: &str, text: &str) -> Scene {
     }
     s
 }
+const DIRECT: usize = usize::MAX;
+const PER_PAGE: usize = 6;
+
+impl App {
+    pub fn switch_rows(&self, ops: &[Update]) -> Vec<(String, String)> {
+        let mut rows = Vec::new();
+        for j in self.order() {
+            for op in ops.iter().filter(|v| v.id == self.panels[j].id) {
+                if let Some(port) = op.input {
+                    rows.push((self.name(j), self.describe(j, port, false)));
+                }
+                for (i, v) in op.levels.iter().enumerate() {
+                    if let Some(value) = v {
+                        rows.push((self.name(j), format!("{} {value} %", self.t(LEVELS[i]))));
+                    }
+                }
+            }
+        }
+        rows
+    }
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SwitchReason {
+    Manual,
+    Schedule,
+    Login,
+}
+pub fn switch_scene(
+    a: &App,
+    name: &str,
+    rows: &[(String, String)],
+    reason: SwitchReason,
+    page: usize,
+    direct: bool,
+) -> Scene {
+    let mut c = Colors::new(a.dark());
+    c.bg = c.panel;
+    let t = |k: &str| a.t(k);
+    let count = rows.len().div_ceil(PER_PAGE).max(1);
+    let first = page * PER_PAGE;
+    let mut y = if name.is_empty() { 65 } else { 98 };
+    let mut s = Scene {
+        w: 500,
+        colors: c,
+        ..Default::default()
+    };
+    s.words((25, 16, 450, 38), t("confirm"), 19, 650, c.ink);
+    if !name.is_empty() {
+        s.words((25, 57, 450, 30), name, 15, 600, c.ink);
+    }
+    let h = rows.len().min(PER_PAGE) as i32 * 34 + 12;
+    s.shapes
+        .push(view::Shape::Panel((25, y, 450, h), c.side, c.edge, 9));
+    for (i, (left, right)) in rows.iter().skip(first).take(PER_PAGE).enumerate() {
+        let top = y + 6 + i as i32 * 34;
+        s.glyph((35, top, 24, 32), "monitor", c.muted);
+        s.words((67, top, 144, 32), left, 14, 500, c.ink);
+        s.glyph((212, top, 26, 32), "arrow-right", c.muted);
+        s.words((249, top, 216, 32), right, 14, 600, c.key);
+    }
+    y += h + 12;
+    let pager = y;
+    if count > 1 {
+        y += 42
+    }
+    let warning = t("warn");
+    let height = (paint::lines(warning, 398).len() as i32 * 20 + 20).max(62);
+    s.shapes.push(view::Shape::Panel(
+        (25, y, 450, height),
+        paint::blend(c.panel, c.warn, 0.07),
+        paint::blend(c.panel, c.warn, 0.27),
+        8,
+    ));
+    s.glyph((35, y + 9, 24, 27), "triangle-alert", c.warn);
+    s.words((66, y + 10, 398, height - 15), warning, 14, 400, c.warn);
+    y += height + 11;
+    let option = y;
+    if reason != SwitchReason::Manual {
+        s.hint(
+            (25, y, 450, 43),
+            t(if reason == SwitchReason::Login {
+                "loginConfirm"
+            } else {
+                "scheduledConfirm"
+            }),
+        );
+        y += 52;
+    } else {
+        y += 46;
+    }
+    s.button((235, y, 108, 36), t("cancel"), "", Plain, Act::Cancel);
+    s.button((352, y, 123, 36), t("switch"), "check", Primary, Act::Save);
+    if reason == SwitchReason::Manual {
+        s.button(
+            (25, option, 450, 32),
+            t("dontask"),
+            "",
+            CheckBox(direct),
+            Act::Toggle("dontask"),
+        );
+    }
+    if count > 1 {
+        s.button(
+            (174, pager, 32, 31),
+            "",
+            "chevron-left",
+            Icon,
+            Act::Toggle("previousPage"),
+        )
+        .name = t("previousPage").into();
+        s.hint((222, pager, 67, 31), format!("{} / {}", page + 1, count));
+        s.button(
+            (288, pager, 32, 31),
+            "",
+            "chevron-right",
+            Icon,
+            Act::Toggle("nextPage"),
+        )
+        .name = t("nextPage").into();
+    }
+    s.h = y + 60;
+    s.shapes
+        .insert(0, view::Shape::Panel((0, 0, s.w, s.h), c.panel, c.edge, 14));
+    for n in &mut s.nodes {
+        n.surface = c.panel
+    }
+    s
+}
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
@@ -77,7 +206,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
                     InvalidateRect(h, null(), 0);
                 }
             }
-            WM_CLOSE => ANSWER.set(Some(1)),
+            WM_CLOSE | WM_TIMER => ANSWER.set(Some(1)),
             WM_COMMAND if (wp >> 16) == BN_CLICKED as usize && lp != 0 => {
                 ANSWER.set(Some(wp & 0xffff))
             }
@@ -88,6 +217,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
     }
     0
 }
+type SwitchDetails<'a> = (&'a str, &'a [(String, String)], SwitchReason);
 impl App {
     pub fn confirm(&self, title: &str, text: &str) -> bool {
         self.ask(title, scene(self, title, text)) == 2
@@ -139,7 +269,22 @@ impl App {
             _ => None,
         }
     }
+    pub fn confirm_inputs(&self, name: &str, ops: &[Update], reason: SwitchReason) -> Check<bool> {
+        let rows = self.switch_rows(ops);
+        if rows.is_empty() {
+            return Err("monitorMissing");
+        }
+        let s = switch_scene(self, name, &rows, reason, 0, false);
+        match self.ask_inner(self.t("confirm"), s, Some((name, &rows, reason))) {
+            2 => Ok(false),
+            DIRECT if reason == SwitchReason::Manual => Ok(true),
+            _ => Err("declined"),
+        }
+    }
     fn ask(&self, title: &str, s: Scene) -> usize {
+        self.ask_inner(title, s, None)
+    }
+    fn ask_inner(&self, title: &str, s: Scene, details: Option<SwitchDetails>) -> usize {
         if self.hwnd.is_null() || !WINDOW.get().is_null() {
             return 1;
         }
@@ -200,8 +345,34 @@ impl App {
             scale::remember(win, dpi);
             WINDOW.set(win);
             ANSWER.set(None);
-            let nodes = s.nodes.clone();
+            let mut nodes = s.nodes.clone();
             VIEW.set(s);
+            let mut page = 0;
+            let mut direct = false;
+            if let Some((_, _, reason)) = details
+                && reason != SwitchReason::Manual
+            {
+                let mut d = SYSTEMTIME::default();
+                windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut d);
+                let remaining =
+                    60000 - (d.wSecond as u32 * 1000 + d.wMilliseconds as u32).min(59999);
+                if SetTimer(
+                    win,
+                    1,
+                    if reason == SwitchReason::Login {
+                        60_000
+                    } else {
+                        remaining
+                    },
+                    None,
+                ) == 0
+                {
+                    DestroyWindow(win);
+                    WINDOW.set(null_mut());
+                    VIEW.set(Scene::default());
+                    return 1;
+                }
+            }
             let corner = px(26, dpi);
             let region = CreateRoundRectRgn(0, 0, w + 1, h + 1, corner, corner);
             if SetWindowRgn(win, region, 0) == 0 {
@@ -240,15 +411,36 @@ impl App {
                         }
                         VK_RETURN => {
                             if msg.lParam & (1 << 30) == 0 {
-                                ANSWER.set(Some(GetDlgCtrlID(GetFocus()) as usize))
+                                SendMessageW(GetFocus(), BM_CLICK, 0, 0);
                             }
-                            continue;
+                            msg.message = WM_NULL;
                         }
                         _ => {}
                     }
                 }
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
+                if let Some(id) = ANSWER.get()
+                    && let Some((name, rows, reason)) = details
+                {
+                    let count = rows.len().div_ceil(PER_PAGE);
+                    match nodes.get(id.wrapping_sub(1)).map(|n| n.action) {
+                        Some(Act::Toggle("dontask")) => direct = !direct,
+                        Some(Act::Toggle("previousPage")) => page = (page + count - 1) % count,
+                        Some(Act::Toggle("nextPage")) => page = (page + 1) % count,
+                        Some(Act::Save) if direct => {
+                            ANSWER.set(Some(DIRECT));
+                            break;
+                        }
+                        _ => break,
+                    }
+                    ANSWER.set(None);
+                    let scene = switch_scene(self, name, rows, reason, page, direct);
+                    nodes = scene.nodes.clone();
+                    let previous = VIEW.replace(scene);
+                    install(win, scale::window(win), &previous, &nodes, FONT.get().0);
+                    InvalidateRect(win, null(), 0);
+                }
             }
             EnableWindow(parent, 1);
             DestroyWindow(win);

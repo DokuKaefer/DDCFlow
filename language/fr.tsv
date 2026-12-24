@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.4.exe --profile "Laptop" ou DDCFlow-Rust-0.3.4.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.5.exe --profile "Laptop" ou DDCFlow-Rust-0.3.5.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -826,8 +826,8 @@ clockHours	Heures
 clockMinutes	Minutes
 timePick	Choisir l’heure
 timeDone	Terminé
-nextPage	Autres villes
-previousPage	Villes précédentes
+nextPage	Page suivante
+previousPage	Page précédente
 dateFormat	AAAA-MM-JJ
 buildDay24	24 décembre 2026
 buildDay23	23 décembre 2026
@@ -845,3 +845,20 @@ partialPlan	Certains écrans ou réglages sont indisponibles. Seuls les réglage
 newsPartial	Les horaires ignorent les réglages indisponibles et les signalent dans l’aperçu.
 newsSolar	L’aperçu et les horaires utilisent l’heure locale Windows. Les conflits sont détectés même si une transition passe minuit.
 newsReadOnly	Utilise --read-only pour bloquer les modifications des écrans Windows jusqu’à la fermeture.
+copyFailed	Impossible de copier le rapport dans le presse-papiers.
+loginConfirm	Confirmez le profil de connexion sous une minute. Les automatismes restent verrouillés.
+sessionAccess	Confirmez le profil à la connexion. Pour appliquer le profil à l’arrêt, autorisez les automatismes pour cette session.
+newsInspection	Diagnostic et changement d’entrée
+newsReport	Le diagnostic affiche les analyses interrompues et les codes d’erreur Windows. Vérifiez le rapport avant de le copier.
+newsInputSummary	Vérifiez l’entrée prévue pour chaque écran avant de confirmer. Vous pouvez désactiver la confirmation des changements manuels.
+newsAgenda	Les horaires sont classés par heure. Les entrées liées au lever et au coucher du soleil affichent l’heure calculée.
+newsSettingsHint	Les réglages Windows expliquent le démarrage, la fermeture et les confirmations. Le nom du raccourci apparaît après sa création sur le bureau.
+newsReportFilter	Le rapport exclut les codes sensibles de l’écran, même après une lecture individuelle.
+newsSkipDate	Ignorer une fois ne vaut que pour la date indiquée. Après une interruption, les événements manqués apparaissent dans l’historique.
+newsLogin	Au démarrage de Windows, vous pouvez confirmer le profil de connexion sans déverrouiller les automatismes.
+newsXmlReview	L’import XML indique les écrans associés, les affectations existantes et les commandes incompatibles. Les doublons sont décochés par défaut.
+newsProgramRules	Les règles indiquent les deux changements de profil. En cas de conflit, le nom de l’autre horaire apparaît.
+newsGroupLock	Les groupes indiquent les actions de molette et les horaires associés. Confirmer la suppression du groupe cible arrête la synchronisation de luminosité.
+newsApiStatus	Le testeur d’API signale une liste de profils vide et rappelle de vérifier les demandes de confirmation après acceptation.
+newsSent	Un changement d’entrée est indiqué comme envoyé jusqu’à la prochaine lecture de l’entrée de l’écran.
+newsTabWidth	Les onglets de commande restent lisibles dans les fenêtres étroites.
