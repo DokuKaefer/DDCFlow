@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.10.exe --profile "Laptop" or DDCFlow-Rust-0.3.10.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.11.exe --profile "Laptop" or DDCFlow-Rust-0.3.11.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -829,6 +829,7 @@ timeDone	Done
 nextPage	Next page
 previousPage	Previous page
 dateFormat	YYYY-MM-DD
+buildDay25	December 25, 2026
 buildDay24	December 24, 2026
 buildDay23	December 23, 2026
 newsPlanner	Manual control and schedules
@@ -944,6 +945,8 @@ newsSaveReason	The profile editor shows the 64-character limit and explains what
 newsStableScroll	Line breaks stay stable when you scroll through the changelog to copy an entry.
 readingBasics	Reading basic values…
 basicsProgress	Basic values · {done} of 4
+newsWindowState	Window position and size
+newsRestoreWindow	DDCFlow remembers the position and size of the main window. If it was maximized when you quit, it opens maximized again. If the previous display is unavailable, the window opens on an available display.
 newsOneRead	One button for diagnostics
 newsSingleButton	Read values checks the basic values and all eligible additional values in one pass. Use Read code in VCP Explorer to query a single value.
 newsFirstValues	Brightness, contrast, input and volume appear while DDCFlow retrieves the list of features. If you cancel, readings already received stay visible.

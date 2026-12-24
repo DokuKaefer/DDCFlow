@@ -2017,9 +2017,15 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 12] = [
+        let versions: [ReleaseNotes; 13] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay25",
+                "newsWindowState",
+                [&["newsRestoreWindow"], &[], &[]],
+            ),
+            (
+                "0.3.10",
                 "buildDay24",
                 "newsOneRead",
                 [&[], &["newsSingleButton", "newsFirstValues"], &[]],

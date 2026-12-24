@@ -35,7 +35,7 @@ Der lokale Anwendungsstand ist `a5e63cf`. Ziel bleibt die Übereinstimmung mit d
 
 ### Offene Funktionen und Entscheidungen
 
-- [ ] **Fensterzustand zuerst.** Position, normale Größe und Maximierung lokal sichern und beim Neustart wiederherstellen. Schließen in den Infobereich, Beenden über das Traymenü und Neustart aus maximierter Ansicht prüfen. Bei anderer Skalierung oder fehlendem Bildschirm das Fenster auf einer verfügbaren Arbeitsfläche sichtbar halten. Ohne gültige Daten zentriert starten.
+- [x] **Fensterzustand.** Die Vorschau 0.3.11 stellt Position, normale Größe und Maximierung beim Neustart wieder her. [Prüfstand für Infobereich, Skalierung und fehlende Bildschirme](INTERNAL.md#verifikation-der-vorschau-0311).
 - [ ] **Stream Deck.** Profilauswahl per Dropdown und Schaltfläche zum Aktualisieren ergänzen. Gespeicherte Zuordnung beim Aktualisieren erhalten und entfernte Profile erkennbar machen. Kurzes Drücken und Halten weiter prüfen.
 - [ ] **Befehlszeile.** Die Monitorauswahl um die Seriennummer ergänzen. Nur eindeutige Treffer zulassen. Fehlende und doppelte Kennungen mit erfundenen Daten testen. Keine Kennungen in Ausgaben oder Protokolle übernehmen.
 - [ ] **Portables ZIP.** Entscheiden, ob das frisch entpackte App-Archiv mit `.portable` starten soll. Erststart, vorhandene Zieldaten und schreibgeschützte Ordner getrennt prüfen. Reguläre Installation und bestehende Nutzerdaten schützen.

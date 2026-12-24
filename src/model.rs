@@ -122,9 +122,13 @@ fn same_displays(previous: &[ddc::Display], current: &[ddc::Display]) -> bool {
         })
 }
 impl App {
+    #[cfg(test)]
     pub fn new(hwnd: HWND, sandbox: bool) -> Self {
+        Self::with_store(hwnd, store::Store::new(sandbox))
+    }
+    pub fn with_store(hwnd: HWND, store: store::Store) -> Self {
         let addr = hwnd as usize;
-        let store = store::Store::new(sandbox);
+        let autostart = !store.sandbox && store::registered();
         let real = store.windows();
         let loaded = store.load(real);
         let locked = loaded.is_err();
@@ -163,7 +167,7 @@ impl App {
             refreshing: false,
             single: false,
             identifying: false,
-            autostart: !sandbox && store::registered(),
+            autostart,
             fields: BTreeMap::new(),
             program_list: None,
             calendar: None,

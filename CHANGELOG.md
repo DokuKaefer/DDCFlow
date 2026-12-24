@@ -4,6 +4,7 @@
 
 ### Added
 
+* DDCFlow merkt sich die Position und Größe des Hauptfensters. War es beim Beenden maximiert, öffnet es sich wieder maximiert. Fehlt der bisherige Bildschirm oder ändert sich die Skalierung, bleibt das Fenster auf einer verfügbaren Arbeitsfläche sichtbar.
 * Die Diagnose zeigt die vier Grundwerte als Kacheln, zählt die abgefragten Zusatzwerte und zeigt weitere Gerätedaten, soweit verfügbar.
 * Sind keine Monitore erreichbar, kannst du gespeicherte Profile bearbeiten, Regeln und Verlauf prüfen sowie Einstellungen und Changelog öffnen. Die Seite **Monitore** bietet eine erneute Suche und den Wechsel in die Simulation an.
 * Die Diagnose zeigt Fehler der betroffenen Monitorfunktion mit dem VCP-Code an. In der Monitorübersicht kannst du die Meldung und ihre aufgeklappten Details per Rechtsklick kopieren.

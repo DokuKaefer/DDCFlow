@@ -523,19 +523,13 @@ impl App {
                 if !tray::ready() {
                     return Err("trayError");
                 }
+                self.store.save_window(self.hwnd);
                 unsafe {
                     ShowWindow(self.hwnd, SW_HIDE);
                 }
             }
             Open => unsafe {
-                ShowWindow(
-                    self.hwnd,
-                    if IsIconic(self.hwnd) != 0 {
-                        SW_RESTORE
-                    } else {
-                        SW_SHOW
-                    },
-                );
+                placement::show(self.hwnd);
                 SetForegroundWindow(self.hwnd);
             },
             Quit => unsafe {

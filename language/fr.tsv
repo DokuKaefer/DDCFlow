@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.10.exe --profile "Laptop" ou DDCFlow-Rust-0.3.10.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.11.exe --profile "Laptop" ou DDCFlow-Rust-0.3.11.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -829,6 +829,7 @@ timeDone	Terminé
 nextPage	Page suivante
 previousPage	Page précédente
 dateFormat	AAAA-MM-JJ
+buildDay25	25 décembre 2026
 buildDay24	24 décembre 2026
 buildDay23	23 décembre 2026
 newsPlanner	Contrôle manuel et horaires
@@ -944,6 +945,8 @@ newsSaveReason	L’éditeur de profil affiche la limite de 64 caractères et ind
 newsStableScroll	Les retours à la ligne restent stables quand vous parcourez le journal pour copier une entrée.
 readingBasics	Lecture des valeurs de base…
 basicsProgress	Valeurs de base · {done} sur 4
+newsWindowState	Position et taille de la fenêtre
+newsRestoreWindow	DDCFlow mémorise la position et la taille de la fenêtre principale. Si elle était agrandie à la fermeture, elle se rouvre agrandie. Si l’écran précédent est déconnecté, la fenêtre s’ouvre sur un écran disponible.
 newsOneRead	Un seul bouton de diagnostic
 newsSingleButton	« Lire les valeurs » relève les valeurs de base et les autres valeurs compatibles en une fois. Dans l’explorateur VCP, « Lire le code » permet de vérifier une seule valeur.
 newsFirstValues	La luminosité, le contraste, l’entrée et le volume s’affichent pendant la lecture de la liste des fonctions. Les résultats restent visibles en cas d’annulation.

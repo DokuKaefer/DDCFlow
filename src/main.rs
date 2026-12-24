@@ -23,6 +23,7 @@ mod osd;
 mod pages;
 mod paint;
 mod pipe;
+mod placement;
 mod planner;
 mod popup;
 mod program_list;
@@ -718,7 +719,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 }
                 return 0;
             }
-            WM_SHOWWINDOW if wp != 0 => {
+            // SetWindowPos reveals the prepared window without WM_SHOWWINDOW.
+            WM_WINDOWPOSCHANGED
+                if lp != 0 && (*(lp as *const WINDOWPOS)).flags & SWP_SHOWWINDOW != 0 =>
+            {
                 PostMessageW(hwnd, SHOWN, 0, 0);
                 return DefWindowProcW(hwnd, msg, wp, lp);
             }
@@ -727,6 +731,9 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 Ok(true)
             }),
             WM_DISPLAYCHANGE | PROBE => {
+                if msg == WM_DISPLAYCHANGE {
+                    placement::reposition(hwnd, None);
+                }
                 APP.with_borrow_mut(|app| {
                     if let Some(a) = app {
                         a.probe_layout = true;
@@ -855,7 +862,12 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 Ok(true)
             }),
             WM_SIZE if wp != SIZE_MINIMIZED as usize => event(|_| Ok(true)),
-            WM_SETTINGCHANGE => event(|_| Ok(true)),
+            WM_SETTINGCHANGE => {
+                if wp == SPI_SETWORKAREA as usize {
+                    placement::reposition(hwnd, None);
+                }
+                event(|_| Ok(true));
+            }
             WM_NCDESTROY => {
                 paint::release_icons();
                 scale::forget(hwnd);
@@ -864,16 +876,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             WM_DPICHANGED if lp != 0 => {
                 scale::remember(hwnd, (wp & 0xffff) as i32);
                 paint::window_icons(hwnd);
-                let r = *(lp as *const RECT);
-                SetWindowPos(
-                    hwnd,
-                    null_mut(),
-                    r.left,
-                    r.top,
-                    r.right - r.left,
-                    r.bottom - r.top,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
+                placement::reposition(hwnd, Some(*(lp as *const RECT)));
                 // Windows need not send WM_SIZE if only the scale changed.
                 event(|_| Ok(true));
             }
@@ -922,17 +925,23 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             }
             WM_CLOSE => event(|a| {
                 if a.cfg.hide && tray::ready() {
-                    ShowWindow(hwnd, SW_HIDE);
+                    a.action(Act::Hide)?;
                 } else {
                     a.action(Act::Quit)?;
                 }
                 Ok(false)
             }),
             FINISH => {
+                APP.with_borrow(|app| {
+                    if let Some(a) = app {
+                        a.store.save_window(hwnd);
+                    }
+                });
                 DestroyWindow(hwnd);
             }
             WM_QUERYENDSESSION => {
                 event(|a| {
+                    a.store.save_window(hwnd);
                     a.shutdown();
                     Ok(false)
                 });
@@ -1016,21 +1025,20 @@ fn main() {
         if RegisterClassW(&class) == 0 {
             return;
         }
-        let dpi = GetDpiForSystem() as i32;
-        let mut area = RECT::default();
-        SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut area as *mut RECT).cast(), 0);
-        let (width, height) = scale::outer(1120, 756, dpi);
-        let width = width.min(area.right - area.left);
-        let height = height.min(area.bottom - area.top);
+        let store = store::Store::new(sandbox || tester);
+        let (rect, maximized) = placement::initial(&store);
+        // Set the style while still hidden. A tray start must not show a
+        // window or lose the normal restore rectangle.
+        let style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | if maximized { WS_MAXIMIZE } else { 0 };
         let hwnd = CreateWindowExW(
             0,
             class.lpszClassName,
             wide(lang::t("de", "title")).as_ptr(),
-            WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-            area.left + (area.right - area.left - width) / 2,
-            area.top + (area.bottom - area.top - height) / 2,
-            width,
-            height,
+            style,
+            rect.left,
+            rect.top,
+            rect.right - rect.left,
+            rect.bottom - rect.top,
             null_mut(),
             null_mut(),
             instance,
@@ -1044,7 +1052,7 @@ fn main() {
         if !tester {
             tray::init(icon, hwnd);
         }
-        let mut a = App::new(hwnd, sandbox || tester);
+        let mut a = App::with_store(hwnd, store);
         if tester {
             if let Some(l) = args.get(1).filter(|v| lang::NAMES.contains(&v.as_str())) {
                 a.cfg.lang = l.clone();
@@ -1074,7 +1082,7 @@ fn main() {
         APP.set(Some(a));
         SetTimer(hwnd, 1, 1000, None);
         if !hidden {
-            ShowWindow(hwnd, SW_SHOW);
+            placement::show(hwnd);
             UpdateWindow(hwnd);
         }
         let mut msg = MSG::default();

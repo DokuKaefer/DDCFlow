@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.10.exe out/DDCFlow-Rust-0.3.10.zip out/DDCFlow-Rust-0.3.10-StreamDeck.zip out/DDCFlow-Rust-0.3.10-Setup-x64.exe out/DDCFlow-Rust-0.3.10-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.11.exe out/DDCFlow-Rust-0.3.11.zip out/DDCFlow-Rust-0.3.11-StreamDeck.zip out/DDCFlow-Rust-0.3.11-Setup-x64.exe out/DDCFlow-Rust-0.3.11-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,13 +54,21 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-Der [Arbeitsplan](PLAN.md#übergabe-nach-0310) bezieht sich auf die lokal gebaute Anwendung 0.3.10 (`a5e63cf`). Ältere Prüfprotokolle beschreiben den jeweiligen damaligen Stand. Die installierte oder laufende Version kann vom letzten Build abweichen.
+Der erste Punkt aus dem [Arbeitsplan](PLAN.md#übergabe-nach-0310) ist in der lokalen Vorschau 0.3.11 umgesetzt. Die weiteren Vorschläge für diesen Entwicklungsabschnitt sind offen. Ältere Prüfprotokolle beschreiben den jeweiligen damaligen Stand. Die installierte oder laufende Version kann vom letzten Build abweichen.
 
-* **Hauptfenster.** `src/main.rs` berechnet beim Start eine zentrierte Größe aus 1120 × 756 logischen Pixeln, DPI und Arbeitsfläche. Für die Wiederherstellung sind auch `src/scale.rs` und `src/store.rs` relevant. Normale Fenstermaße vor dem Maximieren erhalten. Ein minimierter oder im Infobereich verborgener Zustand darf das nächste normale Öffnen nicht verhindern.
+* **Hauptfenster.** `src/placement.rs` liest und schreibt `window.json` im aktiven Konfigurationsordner getrennt von den Einstellungen der Betriebsarten. `GetWindowPlacement` liefert die normale Fenstergröße auch bei Maximierung. Die Umrechnung in Bildschirmkoordinaten berücksichtigt eine links oder oben angeordnete Taskleiste. Die gespeicherten Außenmaße werden mit der DPI des Zielbildschirms skaliert und auf die Arbeitsfläche begrenzt. Ohne gültige Daten bleibt es beim zentrierten Start mit bis zu 1120 × 756 logischen Pixeln.
 * **Profilaufrufe.** `src/shortcut.rs` erzeugt Verknüpfungen mit `--profile-id`. `App::cli` in `src/model.rs` prüft die Freigabe. Die Bestätigung für den Anmeldestart in `src/automation.rs` hat einen eigenen Geltungsbereich.
 * **Monitorauswahl.** `App::targets` und `src/commands.rs` unterstützen Nummer, Name und Modell. Der XML-Import in `src/import.rs` nutzt bereits eine lokale Zuordnung über `unit_code`. Bei der Erweiterung der Befehlszeile die Sichtbarkeit von Argumenten im Shellverlauf beachten.
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
+
+## Verifikation der Vorschau 0.3.11
+
+* Das Hauptfenster speichert beim Ausblenden, Beenden und bei der Abmeldeanfrage. Ein ausschließlich im Infobereich gestarteter und beendeter Prozess lässt die Datei unangetastet. Sandbox und API-Test verwenden keine Fensterdatei. Beim Anzeigen erhält `SetWindowPos` die Maximierung auch dann, wenn der Aufrufer eine normale Fensteransicht vorgibt. `WM_WINDOWPOSCHANGED` meldet das Öffnen für den Aktualisierungshinweis.
+* Auf einem separaten Windows-Desktop mit temporärer Simulationskonfiguration ließ sich der Verlust der Maximierung mit 0.3.10 reproduzieren. Mit 0.3.11 wurden die normale Position und Größe nach Maximierung und Neustart, Minimieren aus beiden Ansichten, die Startvorgabe des Aufrufers, der Versionswechsel, eine beschädigte Fensterdatei und der Start ohne verfügbares Tray geprüft.
+* Die EXE wurde auf Deutsch mit `--sandbox --tray` aufgerufen. Schließen in den Infobereich, erneutes Öffnen in normaler und maximierter Ansicht sowie Beenden über die Schnellsteuerung wurden geprüft. Für den vollständigen Neustart mit gespeicherten Daten lief zusätzlich eine temporäre Testkopie auf Englisch mit eigenen Fensterklassen und einer getrennten Simulationskonfiguration. Ein reiner Tray-Start mit anschließendem Beenden ließ den Änderungszeitpunkt der Fensterdatei unverändert.
+* Die Tests verwenden erfundene Arbeitsflächen mit negativen Koordinaten, versetzter Taskleiste, kleiner Fläche und Skalierungen von 100 bis 400 Prozent. Die EXE wurde mit einer synthetisch geänderten DPI und einem fehlenden Bildschirm in der Fensterdatei sowie mit einer simulierten Änderung der Anzeigeanordnung geprüft. Kein DDC-Zugriff. Das physische Abstecken und der Wechsel zwischen unterschiedlich skalierten Geräten bleiben offen.
+* Formatierung, Clippy, 18 Kerntests, 109 Anwendungstests und acht Datenschutztests bestanden. Der lokale Paketprüfer kontrollierte EXE, beide ZIP-Dateien, Setup und Deinstaller. Die vier Prüfsummen, die Modultests und die Offline-Validierung des entpackten Stream-Deck-Moduls waren erfolgreich. Keine Installation durchgeführt.
 
 ## Verifikation der Vorschau 0.3.10
 

@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.10.exe --profile "Notebook" und DDCFlow-Rust-0.3.10.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.11.exe --profile "Notebook" und DDCFlow-Rust-0.3.11.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -829,6 +829,7 @@ timeDone	Fertig
 nextPage	Nächste Seite
 previousPage	Vorherige Seite
 dateFormat	JJJJ-MM-TT
+buildDay25	25. Dezember 2026
 buildDay24	24. Dezember 2026
 buildDay23	23. Dezember 2026
 newsPlanner	Direktsteuerung und Zeitpläne
@@ -944,6 +945,8 @@ newsSaveReason	Der Profileditor zeigt die Grenze von 64 Zeichen und erklärt, wa
 newsStableScroll	Die Einträge im Changelog behalten beim Scrollen ihre Zeilenumbrüche.
 readingBasics	Grundwerte werden gelesen …
 basicsProgress	Grundwerte · {done} von 4
+newsWindowState	Fensterposition und Größe
+newsRestoreWindow	DDCFlow merkt sich die Position und Größe des Hauptfensters. War es beim Beenden maximiert, öffnet es sich wieder maximiert. Fehlt der bisherige Bildschirm, bleibt das Fenster auf einem verfügbaren Bildschirm sichtbar.
 newsOneRead	Eine Schaltfläche für die Diagnose
 newsSingleButton	Mit „Werte auslesen“ fragst du die Grundwerte und alle geeigneten Zusatzwerte in einem Durchgang ab. Im VCP-Explorer kannst du mit „Code lesen“ weiterhin einen Wert einzeln prüfen.
 newsFirstValues	Helligkeit, Kontrast, Eingang und Lautstärke erscheinen schon, während DDCFlow die Funktionsliste abruft. Bei einem Abbruch bleiben die bisherigen Antworten sichtbar.

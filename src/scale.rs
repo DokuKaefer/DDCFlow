@@ -49,12 +49,15 @@ pub fn monitor(handle: HMONITOR, fallback: HWND) -> i32 {
     }
 }
 pub fn work(handle: HMONITOR) -> Option<RECT> {
+    info(handle).map(|mi| mi.rcWork)
+}
+pub fn info(handle: HMONITOR) -> Option<MONITORINFO> {
     let mut mi = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
         ..Default::default()
     };
     // SAFETY: mi includes its size and is fully writable.
-    (unsafe { GetMonitorInfoW(handle, &mut mi) } != 0).then_some(mi.rcWork)
+    (unsafe { GetMonitorInfoW(handle, &mut mi) } != 0).then_some(mi)
 }
 pub fn px(v: i32, dpi: i32) -> i32 {
     let n = i64::from(v) * i64::from(dpi);
