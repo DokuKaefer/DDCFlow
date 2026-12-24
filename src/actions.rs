@@ -3,18 +3,32 @@ use commands::Update;
 use engine::Job;
 
 impl App {
-    pub fn persist(&mut self, cfg: Config) -> Check<()> {
+    pub fn persist(&mut self, mut cfg: Config) -> Check<()> {
         if self.locked_save {
             return Err("storageWriteError");
         }
-        self.store.save(&cfg, self.real)?;
         let refresh = self.cfg.shortcuts != cfg.shortcuts || self.cfg.profiles != cfg.profiles;
         let date = today().0;
         let pause_changed = self.cfg.paused(&date) != cfg.paused(&date);
+        let stop = self.cfg.plans != cfg.plans || pause_changed;
+        if stop {
+            for run in self.fading.iter().filter_map(|f| f.run) {
+                cfg.finish_run(run.id, workspace::Outcome::Skipped, "interrupted", today());
+            }
+        }
+        self.store.save(&cfg, self.real)?;
+        if self.cfg.sync != cfg.sync
+            || self.cfg.sync_seconds != cfg.sync_seconds
+            || self.cfg.groups != cfg.groups
+            || pause_changed
+        {
+            self.sync_started = false;
+            self.sync_error = None;
+        }
         if self.cfg.rules != cfg.rules || pause_changed {
             self.active_rules.clear();
         }
-        if self.cfg.plans != cfg.plans || pause_changed {
+        if stop {
             self.fading.clear();
         }
         self.cfg = cfg;
@@ -102,6 +116,14 @@ impl App {
             {
                 cfg.sync = None;
             }
+            if matches!(self.dialog, Some(Dialog::Group(_)))
+                && cfg
+                    .saved_sync
+                    .as_ref()
+                    .is_some_and(|(_, group)| *group == id)
+            {
+                cfg.saved_sync = None;
+            }
             // Preserve a disabled plan's missing destination until the user assigns a new one.
             let mut plans = std::mem::take(&mut cfg.plans);
             if cfg.uses(&id) {
@@ -124,15 +146,18 @@ impl App {
             ..Default::default()
         };
         item.levels[k] = Some(v);
-        self.fading.clear();
+        if !self.can_write() {
+            return Err("realNotice");
+        }
         let mut items = vec![item];
         if k == 0 {
             self.sync_levels(&mut items);
         }
-        self.change(items, false)
+        self.direct_change(items, false)
     }
     pub fn sync_levels(&self, items: &mut Vec<Update>) {
-        if let Some((source, group)) = &self.cfg.sync
+        if self.can_automate()
+            && let Some((source, group)) = &self.cfg.sync
             && !self.cfg.paused(&today().0)
             && let Some(n) = items
                 .iter()
@@ -209,7 +234,6 @@ impl App {
             "pause" => {
                 let date = today().0;
                 c.pause = if c.pause == date { String::new() } else { date };
-                self.fading.clear();
             }
             "overSliders" => c.wheel = !c.wheel,
             "trayWheel" => c.tray_wheel = !c.tray_wheel,
@@ -346,6 +370,7 @@ impl App {
                     self.cfg.groups.len() + self.staged_groups.len(),
                 ));
             }
+            Cancel if self.delete_pending && self.delete_from_list => self.reset(),
             Cancel if self.delete_pending => {
                 self.delete_pending = false;
                 self.scroll = 0;
@@ -454,7 +479,7 @@ impl App {
                     if self.languages.partial {
                         "languagePartial"
                     } else {
-                        "ready"
+                        "loaded"
                     },
                     false,
                 );
@@ -504,11 +529,11 @@ impl App {
                 self.send(Job::Scan(next))?;
                 self.layout_dirty = false;
                 self.monitor_mode = Some((next, c));
-                self.fading.clear();
+                self.interrupt_fades(&[], None, "interrupted");
                 self.api.stop();
             }
             ManualMode => {
-                if self.read_only_start {
+                if self.read_only_start || self.locked_save {
                     return Err("unavailable");
                 }
                 if !self.real
@@ -523,7 +548,7 @@ impl App {
                     self.manual = false;
                     self.last_minute = None;
                     self.unlocked = false;
-                    self.fading.clear();
+                    self.interrupt_fades(&[], None, "interrupted");
                     self.active_rules.clear();
                     self.keys();
                     self.update_api();
@@ -532,7 +557,7 @@ impl App {
                 }
             }
             Unlock => {
-                if !self.real || self.store.sandbox || self.read_only_start {
+                if !self.real || self.store.sandbox || self.read_only_start || self.locked_save {
                     return Err("unavailable");
                 }
                 if self.jobs != 0 {
@@ -551,7 +576,7 @@ impl App {
                     self.unlocked = !self.unlocked;
                     self.manual = true;
                     self.active_rules.clear();
-                    self.fading.clear();
+                    self.interrupt_fades(&[], None, "interrupted");
                     self.keys();
                     self.update_api();
                 }
@@ -609,6 +634,23 @@ impl App {
                 self.persist(c)?;
             }
             OsdSetting(duration) => self.osd_setting(duration)?,
+            EnableRule(i) => {
+                let mut c = self.cfg.clone();
+                let rule = c.rules.get_mut(i).ok_or("ruleInvalid")?;
+                if !rule.enabled && !self.rule_ready(rule) {
+                    return Err("missingTarget");
+                }
+                rule.enabled = !rule.enabled;
+                self.persist(c)?;
+            }
+            DeleteRule(i) => {
+                if self.dialog.is_some() || i >= self.cfg.rules.len() {
+                    return Err("ruleInvalid");
+                }
+                self.edit(Dialog::Rule(i));
+                self.delete_from_list = true;
+                self.action(Remove)?;
+            }
             Enable(i) | Skip(i) => {
                 let mut c = self.cfg.clone();
                 let (today_key, minute) = today();

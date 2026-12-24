@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.6.exe out/DDCFlow-Rust-0.3.6.zip out/DDCFlow-Rust-0.3.6-StreamDeck.zip out/DDCFlow-Rust-0.3.6-Setup-x64.exe out/DDCFlow-Rust-0.3.6-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.7.exe out/DDCFlow-Rust-0.3.7.zip out/DDCFlow-Rust-0.3.7-StreamDeck.zip out/DDCFlow-Rust-0.3.7-Setup-x64.exe out/DDCFlow-Rust-0.3.7-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -51,6 +51,15 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 * Der Paketprüfer baut den lokalen Assistenten erneut und verlangt bytegleiche Ausgabe. Er prüft Blockgrenzen, Prüfsumme, eingebettete Hilfsprogramme, Dialogressourcen, das rekonstruierte Deinstallationsprogramm und alle Einzeldateien. Nur der NSIS-Starter und seine Module sind 32-Bit. Das Anwendungsprogramm ist x64. Komprimierte oder abweichende Pakete werden zurückgewiesen.
 * Der Testassistent erhält einen eigenen zufälligen Registrierungsschlüssel und temporäre Ordner im Projekt. Startmenü, Desktop und Run-Einträge sind im Test umgeleitet. Die Abschlussseite startet keine installierte App. Im Test werden ausschließlich eigene Testdateien entfernt.
 * Der Rahmen folgt WM_ACTIVATE über die Windows-Fensterverwaltung. Die Titelleiste hat eine eigene Farbe. Die Layoutprüfung läuft in der Gerätewarteschlange und vergleicht aktive Windows-Pfade. Ein unverändertes Layout löst keine zusätzliche DDC-Abfrage aus.
+
+## Verifikation der Vorschau 0.3.7
+
+* Die Sichtprüfung umfasste die Monitorübersicht, Profile und Editor, Eingänge, Steuerung, Automatisierung, Diagnose, Einstellungen, Changelog und Tray. Für den Vergleich mit der 0.3.6 und der lokalen Designvorlage wurden synthetische Ansichten verwendet. Gerätemodelle, Auswahl, Testtermine und Betriebsarten weichen zwischen den Beispielen ab. Zusätzliche Aufnahmen auf Deutsch und Englisch zeigen die Betriebsarten, Programmregeln und den Verlauf in breiten und kompakten Fenstern. Die Bilder bleiben im ignorierten Ausgabeordner.
+* Der Test für die Zugriffsarten verwendet erfundene Displays und getrennte Nachrichtenkanäle. Er prüft das Sperren des Helligkeitsabgleichs beim Stellen des Reglers und vor dem Senden eines Abgleichs, die Sitzungssperre beim Lesestart und das Pausieren. Für den Verlauf werden laufende Aufträge ihren Antworten in Reihenfolge zugeordnet. Tests prüfen auch eine fehlgeschlagene Übertragung, unabhängige Übergänge, die Kompatibilität der bisherigen Texteinträge und das Limit von 100 Einträgen. Der Eingang wird nach erfolgreichem Senden nicht als Signalnachweis gewertet.
+* Der optimierte Build, Formatprüfung, Clippy mit Warnungen als Fehler, 18 Kerntests, 90 Anwendungstests und acht Tests des Datenschutzprüfers bestanden. Der Kern wurde separat geprüft. Es kamen keine Abhängigkeiten hinzu. Der isolierte Fenstertest für simulierte Skalierungswechsel zwischen 100 und 400 Prozent sowie die Prüfung der vier Sprachen bei unterschiedlichen Fenstergrößen bestanden.
+* Die lokale EXE lief mit `--sandbox --tray` für die Prüfung von Kalender und Programmsuche auf Deutsch und Englisch. Die deutschsprachige Prüfung umfasste einen Einzeltermin, das Anlegen, Umschalten, Öffnen und Löschen einer Programmregel samt Abbruch, den Wechsel zum Verlauf sowie das Öffnen und Schließen des Kopiermenüs mit Escape. Der Test änderte die Zwischenablage nicht. Die Trefferflächen wurden mit maskierten und sichtbaren Seriennummern, beim Scrollen und bei geöffnetem Dialog geprüft.
+* Die beiden ZIP-Dateien, die ausführbaren Dateien und die vier SHA-256-Prüfsummen wurden abgeglichen. Der Modultest und die Validierung des entpackten Stream-Deck-Moduls bestanden. Die fünf isolierten Setup-Tests prüften vier Sprachen, Aktualisierung, Reparatur, Verschieben, Deinstallation und Paketinhalte.
+* Eine laufende Vorschau blieb unangetastet. In dieser Runde gab es keinen echten Gerätezustandsabruf, keine Schreibtests an Monitoren und keine reguläre Installation. Reale Anmelde- und Abschaltvorgänge, der Wechsel zwischen unterschiedlich skalierten physischen Bildschirmen und vollständige optische Gleichheit aller Zustände bleiben ungeprüft.
 
 ## Verifikation der Vorschau 0.3.6
 

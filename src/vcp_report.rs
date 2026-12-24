@@ -152,6 +152,10 @@ impl Scene {
                 c.edge,
                 8,
             ));
+            self.shapes.push(view::Shape::CopyArea(
+                (x + 16, y + 53, w - 32, lines * 19 + 12),
+                text.clone(),
+            ));
             for (i, line) in text.lines().enumerate() {
                 self.words(
                     (x + 29, y + 59 + i as i32 * 19, w - 58, 19),

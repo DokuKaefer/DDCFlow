@@ -1513,3 +1513,228 @@ fn program_picker_filters_without_changing_the_rule_until_chosen() {
         assert_eq!(a.jobs, 0);
     }
 }
+
+#[test]
+fn access_modes_gate_synchronization_and_external_profiles() {
+    use engine::Job;
+    let mut a = simulated();
+    assert_eq!(a.mode_label(), "simulation");
+    let (to_worker, jobs) = std::sync::mpsc::channel();
+    let (_from_worker, replies) = std::sync::mpsc::channel();
+    a.worker.send = to_worker;
+    a.worker.receive = replies;
+    a.store.sandbox = false;
+    a.cfg.api = false;
+    a.cfg.shortcuts = false;
+    a.real = true;
+    a.cfg.groups.push(workspace::Group {
+        id: "screens".into(),
+        name: "Studio".into(),
+        members: vec!["demo-2".into()],
+    });
+    a.cfg.sync = Some((a.current().id.clone(), "screens".into()));
+    let sync = || Job::Sync {
+        source: "demo-1".into(),
+        targets: vec!["demo-2".into()],
+        group: "Studio".into(),
+        restart: true,
+    };
+    a.read_only_start = true;
+    a.allow_manual();
+    assert_eq!(a.mode_label(), "readonly");
+    assert!(a.action(Act::ManualMode).is_err());
+    assert!(a.action(Act::Unlock).is_err());
+    assert_eq!(a.send(sync()), Err("realNotice"));
+    assert_eq!(a.set_level(0, 51), Err("realNotice"));
+    assert!(jobs.try_recv().is_err());
+    a.read_only_start = false;
+    a.allow_manual();
+    assert_eq!(a.mode_label(), "manualMode");
+    a.action(Act::ManualMode).unwrap();
+    assert!(!a.can_write() && !a.can_automate());
+    a.action(Act::ManualMode).unwrap();
+    assert_eq!(a.send(sync()), Err("realNotice"));
+    a.set_level(0, 51).unwrap();
+    assert!(
+        matches!(jobs.try_recv(),Ok(Job::Apply(items)) if items.len()==1 && items[0].id=="demo-1")
+    );
+    a.unlocked = true;
+    assert_eq!(a.mode_label(), "activeMode");
+    a.set_level(0, 49).unwrap();
+    assert!(
+        matches!(jobs.try_recv(),Ok(Job::Apply(items)) if items.len()==2 && items[1].id=="demo-2")
+    );
+    a.cfg.pause = today().0;
+    assert_eq!(a.send(sync()), Err("realNotice"));
+    a.set_level(0, 55).unwrap();
+    assert!(matches!(jobs.try_recv(),Ok(Job::Apply(items)) if items.len()==1));
+    a.jobs = 0;
+    a.action(Act::Unlock).unwrap();
+    assert!(a.can_write() && !a.can_automate());
+    a.action(Act::ModeSettings).unwrap();
+    for lang in ["de", "en", "fr", "es"] {
+        a.cfg.lang = lang.into();
+        for (manual, unlocked, fixed) in [
+            (true, false, false),
+            (true, true, false),
+            (false, false, false),
+            (false, false, true),
+        ] {
+            a.manual = manual;
+            a.unlocked = unlocked;
+            a.read_only_start = fixed;
+            check_page(&a);
+            let scene = Scene::compose(&a, 750, 540);
+            assert!(
+                scene
+                    .nodes
+                    .iter()
+                    .any(|n| n.action == Act::ModeSettings && n.value == a.t(a.mode_label()))
+            );
+            for act in [Act::ManualMode, Act::Unlock] {
+                assert!(
+                    scene
+                        .nodes
+                        .iter()
+                        .any(|n| n.action == act && n.enabled != fixed)
+                );
+            }
+        }
+    }
+    assert!(jobs.try_recv().is_err());
+}
+
+#[test]
+fn rules_toggle_remove_and_disabled_sync_preserve_the_draft() {
+    let mut a = simulated();
+    a.page = Page::Auto;
+    a.tab = 1;
+    a.cfg.rules.push(workspace::Rule {
+        program: "studio.exe".into(),
+        enter: a.cfg.profiles[0].id.clone(),
+        ..Default::default()
+    });
+    a.action(Act::EnableRule(0)).unwrap();
+    assert!(a.cfg.rules[0].enabled);
+    a.action(Act::EnableRule(0)).unwrap();
+    assert!(!a.cfg.rules[0].enabled);
+    a.action(Act::DeleteRule(0)).unwrap();
+    assert!(a.delete_pending);
+    a.action(Act::Cancel).unwrap();
+    assert!(a.dialog.is_none() && a.cfg.rules.len() == 1);
+    a.action(Act::DeleteRule(0)).unwrap();
+    a.action(Act::ConfirmRemove).unwrap();
+    assert!(a.cfg.rules.is_empty());
+    a.cfg.groups.push(workspace::Group {
+        id: "screens".into(),
+        name: "Screens".into(),
+        members: vec!["demo-2".into()],
+    });
+    a.cfg.sync = Some(("demo-3".into(), "screens".into()));
+    a.edit(Dialog::Sync);
+    a.put(2, 0);
+    a.action(Act::Save).unwrap();
+    assert!(a.cfg.sync.is_none());
+    a.edit(Dialog::Sync);
+    assert_eq!(
+        (a.field(0), a.field(1), a.field(2)),
+        ("demo-3", "screens", "0")
+    );
+    a.put(2, 1);
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.cfg.sync, Some(("demo-3".into(), "screens".into())));
+    assert!(a.cfg.saved_sync.is_none());
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn activity_waits_for_matching_worker_responses_and_keeps_earlier_lines() {
+    use engine::{Job, Reply};
+    use workspace::Outcome;
+    let mut a = simulated();
+    a.page = Page::Auto;
+    a.tab = 2;
+    a.cfg.history.push("Studio · 08:15".into());
+    let (out, _jobs) = std::sync::mpsc::channel();
+    let (results, incoming) = std::sync::mpsc::channel();
+    a.worker.send = out;
+    a.worker.receive = incoming;
+    a.send(Job::Scan(false)).unwrap();
+    for partial in [true, false] {
+        let id = a.cfg.record(activity::entry(
+            today(),
+            "onRun",
+            "studio.exe",
+            "Demo".into(),
+            [None; 3],
+        ));
+        a.set_level(0, 50).unwrap();
+        a.track(activity::Tracking {
+            id,
+            partial,
+            continuing: false,
+        });
+    }
+    results.send(Reply::Notice("")).unwrap();
+    a.receive();
+    assert!(a.cfg.events.iter().all(|e| e.outcome == Outcome::Waiting));
+    results.send(Reply::Notice("sent")).unwrap();
+    results.send(Reply::Notice("writeFailed")).unwrap();
+    a.receive();
+    assert_eq!(a.cfg.events[0].outcome, Outcome::Failed);
+    assert_eq!(a.cfg.events[1].outcome, Outcome::Partial);
+    assert_eq!(a.cfg.events[0].reason, "writeFailed");
+    assert_eq!(a.cfg.history.len(), 1);
+    a.record_sync("Studio", Ok(None));
+    a.record_sync("Studio", Err("monitorMissing"));
+    a.record_sync("Studio", Err("monitorMissing"));
+    assert_eq!(a.cfg.events.len(), 3);
+    a.record_sync("Studio", Ok(Some(false)));
+    assert_eq!(a.cfg.events[0].outcome, Outcome::Success);
+    for lang in ["de", "en", "fr", "es"] {
+        a.cfg.lang = lang.into();
+        check_page(&a);
+    }
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn copy_menu_respects_masks_scrolling_and_dialogs() {
+    fn find(scene: &Scene, pattern: &str) -> Option<(i32, i32)> {
+        scene.shapes.iter().find_map(|s| match s {
+            view::Shape::CopyArea((x, y, w, h), text) if text.contains(pattern) => {
+                Some((x + w / 2, y + h / 2))
+            }
+            _ => None,
+        })
+    }
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    let scene = Scene::compose(&a, 1120, 756);
+    assert_eq!(find(&scene, "DEMO-"), None);
+    assert_eq!(find(&scene, "••••"), None);
+    a.action(Act::Reveal).unwrap();
+    let scene = Scene::compose(&a, 1120, 756);
+    let (x, y) = find(&scene, "DEMO-").unwrap();
+    assert_eq!(scene.copy_at(x, y).as_deref(), Some("DEMO-01"));
+    a.action(Act::Reveal).unwrap();
+    assert!(Scene::compose(&a, 1120, 756).copy_at(x, y).is_none());
+    a.action(Act::Nav(Page::Inputs)).unwrap();
+    assert!(find(&Scene::compose(&a, 1120, 756), "DEMO-").is_none());
+    a.action(Act::SourceSerial(0)).unwrap();
+    let scene = Scene::compose(&a, 1120, 756);
+    let (x, y) = find(&scene, "DEMO-").unwrap();
+    assert!(scene.copy_at(x, y).unwrap().starts_with("DEMO-"));
+    a.action(Act::Nav(Page::News)).unwrap();
+    let owned = a.t("newsRunStatus").to_string();
+    let text = owned.as_str();
+    let first = Scene::compose(&a, 1120, 620);
+    let (x, y) = find(&first, text).unwrap();
+    assert_eq!(first.copy_at(x, y).as_deref(), Some(text));
+    a.scroll = 81;
+    let scrolled = Scene::compose(&a, 1120, 620);
+    assert_eq!(scrolled.copy_at(x, y - 81).as_deref(), Some(text));
+    a.dialog = Some(Dialog::Templates);
+    assert!(Scene::compose(&a, 1120, 620).copy_at(x, y - 81).is_none());
+    assert_eq!(a.jobs, 0);
+}

@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.6.exe --profile "Laptop" or DDCFlow-Rust-0.3.6.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.7.exe --profile "Laptop" or DDCFlow-Rust-0.3.7.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -691,7 +691,7 @@ simulation	Simulation
 readonly	Read only
 real	Windows monitors
 unlock	Enable automation
-unlockHint	Also allow schedules, rules, global input and external commands for this session.
+unlockHint	Allows direct control, schedules, rules, brightness matching, global input and external control for this session.
 activeMode	Automation on
 mode	Operating mode
 inTray	Hide to tray
@@ -815,7 +815,7 @@ newsSetupScale	Setup uses the Windows scale at startup.
 newsValues	Read the four basic values individually from the table. Results stay available when you switch monitors within Diagnostics.
 manualMode	Manual control
 manualEnable	Enable manual control
-manualHint	Use sliders, inputs and profiles in the app and notification area.
+manualHint	Sliders, inputs and profiles in the app and tray control real monitors. Read-only also locks automation.
 nextDay	Tomorrow
 cityPick	Select a city
 cityQuery	Search cities
@@ -903,3 +903,18 @@ newsSearchExe	Search running programs by part of an EXE name. Filter for program
 newsOnceDate	For one-time schedules, choose a date from the calendar or type it in.
 newsPausedRules	Vacation and daily pauses also suspend sign-in and shutdown profiles and automatic brightness matching.
 newsProgramStart	Saving a rule for a program that is already running no longer switches profiles. It waits for the next event.
+simulationHelp	You control virtual displays with separate profiles and settings. Your Windows monitors stay unchanged.
+windowsModeHelp	DDCFlow reads connected monitors. Direct control is active after a normal restart.
+readOnlyHelp	Read values, run diagnostics and edit profiles. DDCFlow sends no changes to monitors.
+readOnlyLaunch	Started with --read-only. Changes to Windows monitors are locked until you quit.
+automationAccess	Automation and external control
+automationOnHelp	Access lasts until you quit the app. Locking automation leaves direct control active.
+runWaiting	In progress
+textCopied	Text copied
+newsControlHistory	Direct control, rules and history
+newsAccessDetails	Click the mode in the sidebar. Settings shows what can change your monitors and when permission expires.
+newsRuleRow	Turn program rules on or off in the list. You can also edit them there or confirm their deletion.
+newsRunStatus	Automation → History shows the time, action and result. An action stays in progress until it finishes.
+newsCopyValue	Right-click to copy a visible diagnostic value or changelog item. Press Ctrl+A to select all text in an input field.
+newsLinkLock	With automation locked, the brightness slider changes only the selected monitor. Turning off sync preserves your source and group.
+newsFadeOverlap	When you adjust a value manually, independent transitions keep running.

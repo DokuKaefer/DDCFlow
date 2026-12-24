@@ -17,6 +17,7 @@ const INSET: i32 = 6;
 #[derive(Clone, Copy)]
 pub enum Decoration {
     Plain,
+    CopyAt(POINT),
     Palette(&'static [u32]),
     Headings,
 }
@@ -108,6 +109,7 @@ impl Choices<'_> {
                 continue;
             }
             let start = match self.decoration {
+                Decoration::CopyAt(_) => 43,
                 Decoration::Palette(palette) => {
                     s.shapes
                         .push(Shape::ColorDot(26, y + ROW / 2, 9, palette[i]));
@@ -138,6 +140,9 @@ impl Choices<'_> {
                     s.shapes
                         .push(Shape::ColorDot(26, y + ROW / 2, 9, palette[i]));
                 }
+            }
+            if matches!(self.decoration, Decoration::CopyAt(_)) {
+                s.glyph((12, y, 22, ROW), "copy", c.key);
             }
             s.words(
                 (start, y, w - start - 33, ROW),
@@ -201,7 +206,12 @@ pub fn decorated(
         return None;
     }
     unsafe {
-        let parent = popup::menu_owner(main);
+        let context = matches!(decoration, Decoration::CopyAt(_));
+        let parent = if context {
+            main
+        } else {
+            popup::menu_owner(main)
+        };
         let mut field = GetFocus();
         let id = GetDlgCtrlID(field) as usize;
         let current = if popup::is(parent) {
@@ -215,7 +225,15 @@ pub fn decorated(
             marked
         };
         let mut anchor = RECT::default();
-        if GetParent(field) != parent || GetWindowRect(field, &mut anchor) == 0 {
+        if let Decoration::CopyAt(p) = decoration {
+            field = null_mut();
+            anchor = RECT {
+                left: p.x,
+                top: p.y,
+                right: p.x + px(158, scale::window(parent)),
+                bottom: p.y,
+            };
+        } else if GetParent(field) != parent || GetWindowRect(field, &mut anchor) == 0 {
             field = null_mut();
             let mut p = POINT::default();
             GetCursorPos(&mut p);
@@ -245,7 +263,7 @@ pub fn decorated(
             .iter()
             .map(|t| {
                 paint::label_width(t, 13, 400)
-                    + if matches!(decoration, Decoration::Palette(_)) {
+                    + if context || matches!(decoration, Decoration::Palette(_)) {
                         85
                     } else {
                         58
@@ -258,7 +276,7 @@ pub fn decorated(
             items: labels,
             blocked,
             marked,
-            focus: None,
+            focus: context.then_some(0),
             first: 0,
             rows,
             width: width

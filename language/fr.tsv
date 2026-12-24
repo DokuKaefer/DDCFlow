@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.6.exe --profile "Laptop" ou DDCFlow-Rust-0.3.6.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.7.exe --profile "Laptop" ou DDCFlow-Rust-0.3.7.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -691,7 +691,7 @@ simulation	Simulation
 readonly	Lecture seule
 real	Moniteurs Windows
 unlock	Autoriser les automatismes
-unlockHint	Autorisez aussi les horaires, règles, actions globales et commandes externes pour cette session.
+unlockHint	Autorise le contrôle direct, les horaires, règles, la synchronisation de luminosité, les raccourcis globaux et les commandes externes pour cette session.
 activeMode	Automatisation
 mode	Mode de fonctionnement
 inTray	Réduire
@@ -815,7 +815,7 @@ newsSetupScale	Le programme d’installation utilise l’échelle de Windows au 
 newsValues	Lisez les quatre valeurs de base depuis le tableau. Les résultats restent disponibles quand vous changez d’écran dans le diagnostic.
 manualMode	Contrôle manuel
 manualEnable	Activer le contrôle manuel
-manualHint	Réglez les valeurs, entrées et profils dans l’application et la zone de notification.
+manualHint	Les curseurs, entrées et profils de l’application et de la barre des tâches agissent sur les écrans réels. La lecture seule bloque aussi l’automatisation.
 nextDay	Demain
 cityPick	Choisir une ville
 cityQuery	Rechercher une ville
@@ -903,3 +903,18 @@ newsSearchExe	Recherchez un programme par une partie de son nom EXE. Filtrez les
 newsOnceDate	Pour un horaire unique, choisissez la date dans le calendrier ou saisissez-la.
 newsPausedRules	Les vacances et la pause du jour suspendent également les profils de session et la synchronisation automatique de luminosité.
 newsProgramStart	Enregistrer une règle pour un programme déjà ouvert ne change plus le profil. La règle attend le prochain événement.
+simulationHelp	Les écrans virtuels ont leurs propres profils et réglages. Vos écrans Windows restent inchangés.
+windowsModeHelp	DDCFlow lit les écrans connectés. Le contrôle direct est actif après un redémarrage normal.
+readOnlyHelp	Consultez les valeurs, lancez le diagnostic et modifiez les profils. Aucun changement n’est envoyé aux écrans.
+readOnlyLaunch	Démarrage avec --read-only. Les modifications des écrans Windows sont bloquées jusqu’à la fermeture.
+automationAccess	Automatisation et contrôle externe
+automationOnHelp	L’autorisation expire à la fermeture de l’application. Bloquer l’automatisation laisse le contrôle direct actif.
+runWaiting	En cours
+textCopied	Texte copié
+newsControlHistory	Commande directe, règles et historique
+newsAccessDetails	Cliquez sur le mode dans la barre latérale. Les paramètres indiquent ce qui peut modifier vos écrans et la durée de l’autorisation.
+newsRuleRow	Activez ou désactivez les règles des programmes dans la liste. Vous pouvez aussi les modifier ou confirmer leur suppression.
+newsRunStatus	Automatisation → Historique affiche l’heure, l’action et le résultat. Une action reste en cours jusqu’à sa fin.
+newsCopyValue	Faites un clic droit pour copier une valeur de diagnostic visible ou une note de version. Ctrl+A sélectionne tout le texte du champ.
+newsLinkLock	Si l’automatisation est verrouillée, le curseur de luminosité modifie uniquement l’écran sélectionné. La désactivation de la synchronisation conserve la source et le groupe.
+newsFadeOverlap	Lorsque vous réglez une valeur à la main, les transitions indépendantes se poursuivent.

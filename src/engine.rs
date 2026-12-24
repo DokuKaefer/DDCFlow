@@ -20,7 +20,12 @@ pub enum Job {
     Startup(Vec<String>),
     Apply(Vec<Update>),
     Adjust(Vec<String>, usize, i16, Option<[u8; 2]>),
-    Sync(String, Vec<String>),
+    Sync {
+        source: String,
+        targets: Vec<String>,
+        group: String,
+        restart: bool,
+    },
     Inspect(String, Option<u8>, bool),
     Test(String, Scenario),
 }
@@ -49,6 +54,7 @@ pub enum Reply {
     LayoutChanged,
     ScanFailed,
     Adjusted(bool),
+    Synced(String, workspace::Check<Option<bool>>),
     Feedback(String, Option<ddc::DdcFailure>),
     Report(Diagnostics),
     Progress(Diagnostics, usize),
@@ -90,6 +96,7 @@ struct Session {
     layout: String,
     failures: BTreeMap<String, Scenario>,
     feedback: Vec<(String, Option<ddc::DdcFailure>)>,
+    last_sync: Option<(String, Vec<String>, u8, usize)>,
 }
 impl Session {
     fn new() -> Self {
@@ -100,6 +107,7 @@ impl Session {
             layout: String::new(),
             failures: BTreeMap::new(),
             feedback: vec![],
+            last_sync: None,
         }
     }
     fn scan(&mut self, real: bool, known: &[String]) -> Result<(), &'static str> {
@@ -266,7 +274,11 @@ impl Session {
             self.change(ops)
         }
     }
-    fn synchronize(&mut self, source: String, targets: Vec<String>) -> Result<(), &'static str> {
+    fn synchronize(
+        &mut self,
+        source: String,
+        targets: Vec<String>,
+    ) -> workspace::Check<Option<bool>> {
         self.key(&source)?;
         if self.real {
             if self.layout != ddc::layout_key() {
@@ -291,6 +303,23 @@ impl Session {
             .find(|m| m.id == source)
             .and_then(|m| m.brightness)
             .ok_or("readError")?;
+        let expected = targets.iter().filter(|id| **id != source).count();
+        let count = self
+            .panels
+            .iter()
+            .filter(|m| {
+                m.id != source && !m.blocked && m.brightness.is_some() && targets.contains(&m.id)
+            })
+            .count();
+        if count == 0 {
+            self.last_sync = None;
+            return Err("monitorMissing");
+        }
+        let state = (source.clone(), targets.clone(), value, count);
+        // A manual adjustment on a follower lasts until the source changes again.
+        if self.last_sync.as_ref() == Some(&state) {
+            return Ok(None);
+        }
         let changes: Vec<_> = self
             .panels
             .iter()
@@ -306,11 +335,12 @@ impl Session {
                 ..Default::default()
             })
             .collect();
-        if changes.is_empty() {
-            Ok(())
-        } else {
-            self.change(changes)
+        let changed = !changes.is_empty();
+        if changed {
+            self.change(changes)?;
         }
+        self.last_sync = Some(state);
+        Ok(changed.then_some(count < expected))
     }
     fn refresh_values(&mut self, report: &Diagnostics) {
         if let Some(d) = self.panels.iter_mut().find(|p| p.id == report.id) {
@@ -500,7 +530,22 @@ impl Worker {
                     Job::Startup(ids) => session.scan(true, &ids).map(|_| ""),
                     Job::Apply(ops) => session.change(ops).map(|_| "sent"),
                     Job::Adjust(ids, i, d, t) => session.adjust(ids, i, d, t).map(|_| ""),
-                    Job::Sync(source, targets) => session.synchronize(source, targets).map(|_| ""),
+                    Job::Sync {
+                        source,
+                        targets,
+                        group,
+                        restart,
+                    } => {
+                        if restart {
+                            session.last_sync = None;
+                        }
+                        let result = session.synchronize(source, targets);
+                        if result.is_err() {
+                            session.last_sync = None;
+                        }
+                        let _ = results.send(Reply::Synced(group, result));
+                        result.map(|_| "")
+                    }
                     Job::Inspect(id, n, all) => session
                         .inspect(id, n, all, |data, total| {
                             if results.send(Reply::Progress(data.clone(), total)).is_err() {
@@ -623,6 +668,13 @@ mod tests {
         assert_eq!(s.panels[1].brightness, Some(56));
         assert_eq!(s.panels[1].contrast, other);
         assert_eq!(s.panels[2].brightness, Some(58));
+        s.panels[1].brightness = Some(34);
+        let pair = || vec!["demo-1".into(), "demo-2".into()];
+        assert_eq!(s.synchronize("demo-1".into(), pair()), Ok(None));
+        assert_eq!(s.panels[1].brightness, Some(34));
+        s.panels[0].brightness = Some(82);
+        s.synchronize("demo-1".into(), pair()).unwrap();
+        assert_eq!(s.panels[1].brightness, Some(82));
         assert_eq!(s.synchronize("gone".into(), vec![]), Err("monitorMissing"));
     }
     #[test]

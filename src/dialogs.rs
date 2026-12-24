@@ -459,10 +459,12 @@ impl Scene {
                 for (i, (k, value)) in [
                     (
                         "syncSource",
-                        if let Some(value) = a
+                        if a.field(0).is_empty() {
+                            t("ruleOff").to_string()
+                        } else if let Some(value) = a
                             .panels
                             .iter()
-                            .find(|m| m.id == a.field(0))
+                            .find(|m| m.id == a.field(0) && !m.blocked)
                             .and_then(|m| m.brightness)
                         {
                             format!("{} · {value} %", a.target_name(a.field(0)))
@@ -473,7 +475,7 @@ impl Scene {
                     (
                         "syncGroup",
                         if a.field(1).is_empty() {
-                            t("noGroups").into()
+                            t("ruleOff").into()
                         } else {
                             a.target_name(a.field(1))
                         },
@@ -498,34 +500,67 @@ impl Scene {
                     "plus",
                     Plain,
                     Act::NewSyncGroup,
-                );
+                )
+                .enabled = a
+                    .panels
+                    .iter()
+                    .any(|m| !m.blocked && m.brightness.is_some());
                 y += 50;
                 self.diagram(a, (left, y, fw, 266), true);
                 y += 274;
-                let names: Vec<_> = a
-                    .panels
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, m)| {
-                        m.id != a.field(0)
-                            && !a.field(1).is_empty()
-                            && a.members(a.field(1)).contains(&m.id)
-                    })
-                    .map(|(i, _)| a.name(i))
-                    .collect();
-                self.text(
-                    (left, y, fw, 29),
-                    format!(
-                        "{} · {}    →    {} · {}",
+                let mut names = Vec::new();
+                if !a.field(1).is_empty() {
+                    for id in a
+                        .members(a.field(1))
+                        .iter()
+                        .filter(|id| id.as_str() != a.field(0))
+                    {
+                        let mut name = a.target_name(id);
+                        if !a
+                            .panels
+                            .iter()
+                            .any(|m| m.id == *id && m.brightness.is_some() && !m.blocked)
+                        {
+                            name = format!("{name} ({})", t("unavailable"));
+                        }
+                        names.push(name);
+                    }
+                }
+                let source = if a.field(0).is_empty() {
+                    t("ruleOff").to_owned()
+                } else {
+                    a.target_name(a.field(0))
+                };
+                let target = if names.is_empty() {
+                    t("ruleOff").to_owned()
+                } else {
+                    names.join(", ")
+                };
+                for text in paint::lines(
+                    &format!(
+                        "{} · {source}    →    {} · {target}",
                         t("syncSource"),
-                        a.target_name(a.field(0)),
-                        t("syncTarget"),
-                        names.join(", ")
+                        t("syncTarget")
                     ),
-                );
-                y += 30;
+                    fw - 20,
+                ) {
+                    self.text((left, y, fw, 23), text);
+                    y += 23;
+                }
                 self.hint((left, y, fw, 45), t("syncPreview"));
-                y += 55;
+                y += 50;
+                if !a.staged_groups.is_empty() {
+                    let staged = a
+                        .staged_groups
+                        .iter()
+                        .map(|g| g.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    for line in paint::lines(&format!("{} {staged}", t("groupStaged")), fw - 12) {
+                        self.hint((left, y, fw, 21), line);
+                        y += 21;
+                    }
+                }
             }
             Vacation => y = self.vacation_editor(a, left, y, fw),
             Location => {

@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.6.exe --profile "Notebook" und DDCFlow-Rust-0.3.6.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.7.exe --profile "Notebook" und DDCFlow-Rust-0.3.7.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -691,7 +691,7 @@ simulation	Simulation
 readonly	Nur lesen
 real	Windows-Monitore
 unlock	Automatik freigeben
-unlockHint	Zusätzlich Zeitpläne, Regeln, globale Eingaben und externe Steuerbefehle für diese Sitzung erlauben.
+unlockHint	Erlaubt für diese Sitzung auch Direktsteuerung, Zeitpläne, Regeln, Helligkeitsabgleich, globale Eingaben und externe Steuerbefehle.
 activeMode	Automatik aktiv
 mode	Betriebsart
 inTray	In den Tray
@@ -815,7 +815,7 @@ newsSetupScale	Das Setup übernimmt die Windows-Skalierung beim Start.
 newsValues	Lies die vier Grundwerte einzeln aus der Tabelle. Beim Monitorwechsel bleiben die Ergebnisse in der geöffneten Diagnose erhalten.
 manualMode	Direktsteuerung
 manualEnable	Direktsteuerung aktivieren
-manualHint	Regler, Eingänge und Profile direkt in der App und im Infobereich bedienen.
+manualHint	Regler, Eingänge und Profile in App und Tray steuern echte Monitore. „Nur lesen“ sperrt auch die Automatik.
 nextDay	Morgen
 cityPick	Ort auswählen
 cityQuery	Ort suchen
@@ -903,3 +903,18 @@ newsSearchExe	Suche in den laufenden Programmen nach einem Teil des EXE-Namens. 
 newsOnceDate	Bei einmaligen Zeitplänen kannst du das Datum im Kalender auswählen oder eintippen.
 newsPausedRules	Im Urlaub und während einer Tagespause pausieren auch die Profile beim An- und Abmelden sowie der automatische Helligkeitsabgleich.
 newsProgramStart	Das Speichern einer Regel für ein bereits geöffnetes Programm löst keinen Profilwechsel mehr aus. Die Regel wartet auf das nächste Ereignis.
+simulationHelp	Du bedienst virtuelle Monitore mit eigenen Profilen und Einstellungen. Deine Windows-Monitore bleiben unverändert.
+windowsModeHelp	DDCFlow liest die angeschlossenen Monitore aus. Nach einem normalen Neustart ist die Direktsteuerung aktiv.
+readOnlyHelp	Du kannst Werte auslesen, die Diagnose nutzen und Profile bearbeiten. DDCFlow sendet keine Änderungen an Monitore.
+readOnlyLaunch	Mit --read-only gestartet. Änderungen an Windows-Monitoren sind bis zum Beenden gesperrt.
+automationAccess	Automatik und externe Steuerung
+automationOnHelp	Die Freigabe gilt bis zum Beenden der App. Wenn du die Automatik sperrst, bleibt die Direktsteuerung aktiv.
+runWaiting	In Arbeit
+textCopied	Text kopiert
+newsControlHistory	Direktsteuerung, Regeln und Verlauf
+newsAccessDetails	Klicke in der Seitenleiste auf die Betriebsart. In den Einstellungen siehst du, was deine Monitore ändern darf und wie lange die Freigabe gilt.
+newsRuleRow	Schalte Programmregeln direkt in der Liste ein oder aus. Du kannst sie dort auch bearbeiten oder nach Rückfrage löschen.
+newsRunStatus	Unter „Automatisierung → Verlauf“ siehst du Zeitpunkt, Aktion und Ergebnis. Während ein Auftrag läuft, bleibt sein Ergebnis offen.
+newsCopyValue	Kopiere sichtbare Diagnosewerte oder einzelne Changelog-Einträge mit Rechtsklick. Mit Strg+A markierst du den gesamten Text eines Eingabefelds.
+newsLinkLock	Bei gesperrter Automatik ändert der Helligkeitsregler nur noch den ausgewählten Monitor. Die Auswahl der Quelle und Gruppe bleibt beim Ausschalten des Abgleichs erhalten.
+newsFadeOverlap	Änderst du einen Wert von Hand, laufen unabhängige Übergänge weiter.

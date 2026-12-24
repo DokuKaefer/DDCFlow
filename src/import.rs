@@ -267,6 +267,9 @@ impl App {
         if let Some((source, group)) = c.sync.take() {
             c.sync = Some((mapped(source), group));
         }
+        if let Some((source, group)) = c.saved_sync.take() {
+            c.saved_sync = Some((mapped(source), group));
+        }
         c.target = mapped(c.target);
         for b in c.bindings.iter_mut().flatten() {
             b.target = mapped(std::mem::take(&mut b.target));
@@ -330,6 +333,7 @@ impl Scene {
             if !a.xml_ready() {
                 self.hint((x, y, w, 42), t("importStart"));
                 self.hint((x, y + 43, w, 50), t("importLocation"));
+                self.copy_last();
                 self.button(
                     (x, y + 100, 244, 36),
                     t("importPick"),
@@ -397,6 +401,7 @@ impl Scene {
                 .unwrap_or_else(|| t(if xml { "importChoose" } else { "keep" }).into());
             let accessible = t("importMatch").replace("{source}", &source);
             self.text((x, y, w / 2 - 34, 36), source);
+            self.copy_last();
             self.glyph(
                 (x + w / 2 - 30, y, 22, 36),
                 "arrow-right",
@@ -506,10 +511,15 @@ impl Scene {
                 y += 30;
             }
             if a.field(4000 + i) == "1" {
+                let top = y;
                 for line in paint::lines(&row.command, w - 40) {
                     self.hint((x + 38, y, w - 40, 22), line);
                     y += 22;
                 }
+                self.shapes.push(crate::view::Shape::CopyArea(
+                    (x + 38, top, w - 40, y - top),
+                    row.command.clone(),
+                ));
                 y += 6;
             }
         }

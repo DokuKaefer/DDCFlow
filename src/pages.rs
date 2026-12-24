@@ -259,6 +259,9 @@ impl Scene {
             400,
             self.colors.muted,
         );
+        if let Some(Shape::Text(rect, ..)) = self.shapes.last() {
+            self.shapes.push(Shape::CopyArea(*rect, d.model.clone()));
+        }
         if saved {
             self.glyph((right - 96, y + 16, 20, 27), "check", self.colors.key);
             self.words(
@@ -282,6 +285,10 @@ impl Scene {
             (left, y + 42, width - 30, 22),
             format!("{} {} · {} {value}", t("display"), d.number, t("serial")),
         );
+        if shown && !d.blocked && value != "—" {
+            self.shapes
+                .push(Shape::CopyArea((left, y + 42, width - 30, 22), value));
+        }
         if d.blocked {
             self.hint((left, y + 76, width, 48), t("blocked"));
             return h;
@@ -317,6 +324,7 @@ impl Scene {
                 400,
                 self.colors.muted,
             );
+            self.copy_last();
             let remove = a.removable(j, n);
             self.entry(
                 (
@@ -795,58 +803,110 @@ impl Scene {
                 y += 50;
             }
             1 => {
-                self.panel((x, y, w, 98));
-                self.sub((x + 21, y + 15, w - 200, 29), t("programRules"));
-                self.hint(
-                    (x + 21, y + 46, w - 181, 41),
-                    t(if cfg.profiles.is_empty() {
-                        "needProfile"
-                    } else {
-                        "programHint"
-                    }),
-                );
+                let hint = t(if cfg.profiles.is_empty() {
+                    "needProfile"
+                } else {
+                    "programHint"
+                });
+                let start = y;
+                let pos = self.shapes.len();
+                let c = self.colors;
+                let nw = (paint::label_width(t("newRule"), 13, 600) + 44).max(125);
+                self.glyph((x + 19, y + 15, 22, 32), "app-window", c.key);
+                self.sub((x + 50, y + 15, w - nw - 90, 32), t("programRules"));
                 self.button(
-                    (r - 150, y + 19, 129, 34),
+                    (r - 20 - nw, y + 15, nw, 33),
                     t("newRule"),
                     "plus",
                     Plain,
                     Act::Edit(Dialog::Rule(cfg.rules.len())),
                 )
                 .enabled = !cfg.profiles.is_empty();
-                y += 112;
-                for (i, u) in cfg.rules.iter().enumerate() {
-                    let usable = w - 193;
-                    let title = if u.maximized { "onMax" } else { "onRun" };
-                    let after = if u.maximized { "onRestore" } else { "onExit" };
-                    let line =
-                        |key: &str, id: &str| format!("{} → {}", t(key), a.profile_label(id));
-                    let labels = [line(title, &u.enter), line(after, &u.leave)];
-                    let mut lines = Vec::new();
-                    for text in &labels {
-                        lines.extend(paint::lines(text, usable));
-                    }
-                    let height = 56 + lines.len() as i32 * 21;
-                    self.panel((x, y, w, height));
-                    self.sub(
-                        (x + 22, y + 10, usable, 28),
-                        format!(
-                            "{}  ·  {}",
-                            u.program,
-                            t(if u.enabled { "on" } else { "off" })
-                        ),
+                y += 55;
+                for line in paint::lines(hint, w - 45) {
+                    self.hint((x + 21, y, w - 42, 21), line);
+                    y += 21;
+                }
+                y += 12;
+                for (i, rule) in cfg.rules.iter().enumerate() {
+                    let trigger = if rule.maximized { "onMax" } else { "onRun" };
+                    let exit = if rule.maximized {
+                        "onRestore"
+                    } else {
+                        "onExit"
+                    };
+                    let ready = a.rule_ready(rule);
+                    let col = (w - 187) / 2;
+                    let dest = x + 88 + col;
+                    let line = if ready {
+                        format!("{} · {}", t(exit), a.profile_label(&rule.leave))
+                    } else {
+                        t("missingTarget").to_string()
+                    };
+                    let caption = paint::lines(&line, col - 16);
+                    let row_height = (48 + caption.len() as i32 * 19).max(72);
+                    let mid = y + row_height / 2 - 17;
+                    self.line(x + 21, y, w - 42);
+                    let toggle = self.button(
+                        (x + 19, mid, 53, 35),
+                        &rule.program,
+                        "",
+                        Toggle(rule.enabled && ready),
+                        Act::EnableRule(i),
                     );
-                    for (j, text) in lines.into_iter().enumerate() {
-                        self.hint((x + 22, y + 39 + j as i32 * 21, usable, 21), text);
+                    toggle.enabled = ready || rule.enabled;
+                    self.words(
+                        (x + 84, y + 11, col - 10, 25),
+                        &rule.program,
+                        14,
+                        600,
+                        c.ink,
+                    );
+                    self.hint((x + 84, y + 36, col - 10, 21), t(trigger));
+                    self.glyph((dest, y + 11, 18, 25), "arrow-right", c.key);
+                    self.words(
+                        (dest + 25, y + 11, col - 30, 25),
+                        a.profile_label(&rule.enter),
+                        14,
+                        600,
+                        c.ink,
+                    );
+                    for (n, title) in caption.into_iter().enumerate() {
+                        self.words(
+                            (dest, y + 36 + 19 * n as i32, col - 6, 20),
+                            title,
+                            13,
+                            400,
+                            if ready { c.muted } else { c.warn },
+                        );
                     }
                     self.button(
-                        (r - 150, y + 13, 129, 36),
-                        t("edit"),
+                        (r - 99, mid, 35, 35),
+                        "",
                         "pencil",
-                        Plain,
+                        Icon,
                         Act::Edit(Dialog::Rule(i)),
-                    );
-                    y += height + 12;
+                    )
+                    .name = format!("{} · {}", t("edit"), rule.program);
+                    self.button(
+                        (r - 56, mid, 35, 35),
+                        "",
+                        "trash-2",
+                        Icon,
+                        Act::DeleteRule(i),
+                    )
+                    .name = format!("{} · {}", t("delete"), rule.program);
+                    y += row_height;
                 }
+                y += 9;
+                self.shapes.insert(
+                    pos,
+                    Shape::Panel((x, start, w, y - start), c.panel, c.edge, 14),
+                );
+                for n in self.nodes.iter_mut().filter(|n| n.rect.1 >= start) {
+                    n.surface = c.panel;
+                }
+                y += 15;
                 for (i, (key, hint, dialog)) in [
                     ("syncRule", "syncHint", Dialog::Sync),
                     ("sessionRules", "sessionHint", Dialog::Session),
@@ -854,19 +914,25 @@ impl Scene {
                 .into_iter()
                 .enumerate()
                 {
-                    self.panel((x, y, w, 158));
+                    let start = y;
+                    let pos = self.shapes.len();
+                    let edit = (paint::label_width(t("edit"), 13, 600) + 45).max(112);
+                    let manage = (paint::label_width(t("manageGroups"), 13, 600) + 46).max(170);
+                    let buttons = edit + if i == 0 { manage + 9 } else { 0 };
+                    let wrap = w < buttons + paint::label_width(t(key), 15, 600) + 110;
+                    let by = if wrap { y + 52 } else { y + 15 };
                     self.glyph(
                         (x + 19, y + 14, 21, 32),
-                        if i == 0 { "refresh-cw" } else { "power" },
-                        self.colors.key,
+                        if i == 0 { "sun" } else { "power" },
+                        c.key,
                     );
                     self.sub(
-                        (x + 49, y + 14, w - if i == 0 { 465 } else { 205 }, 32),
+                        (x + 49, y + 14, w - 77 - if wrap { 0 } else { buttons }, 32),
                         t(key),
                     );
                     if i == 0 {
                         self.button(
-                            (r - 407, y + 16, 247, 34),
+                            (r - 30 - edit - manage, by, manage, 34),
                             t("manageGroups"),
                             "layers",
                             Plain,
@@ -874,14 +940,25 @@ impl Scene {
                         );
                     }
                     self.button(
-                        (r - 150, y + 16, 129, 34),
+                        (r - 21 - edit, by, edit, 34),
                         t("edit"),
                         "pencil",
                         Plain,
                         Act::Edit(dialog),
                     );
-                    self.hint((x + 21, y + 55, w - 42, 48), t(hint));
-                    self.line(x + 21, y + 109, w - 42);
+                    y = by + 44;
+                    for k in [hint, "syncGroupHint"]
+                        .into_iter()
+                        .take(if i == 0 { 2 } else { 1 })
+                    {
+                        for line in paint::lines(t(k), w - 45) {
+                            self.hint((x + 21, y, w - 42, 20), line);
+                            y += 20;
+                        }
+                        y += 4;
+                    }
+                    self.line(x + 21, y + 7, w - 42);
+                    y += 19;
                     let summary = if i == 0 {
                         cfg.sync
                             .as_ref()
@@ -911,22 +988,22 @@ impl Scene {
                             a.profile_label(&cfg.shutdown)
                         )
                     };
-                    self.text((x + 21, y + 113, w - 42, 34), summary);
-                    y += 173;
+                    for line in paint::lines(&summary, w - 50) {
+                        self.text((x + 21, y, w - 42, 25), line);
+                        y += 25;
+                    }
+                    y += 15;
+                    self.shapes.insert(
+                        pos,
+                        Shape::Panel((x, start, w, y - start), c.panel, c.edge, 14),
+                    );
+                    for n in self.nodes.iter_mut().filter(|n| n.rect.1 >= start) {
+                        n.surface = c.panel;
+                    }
+                    y += 15;
                 }
             }
-            _ => {
-                self.hint((x, y, w, 36), t("historyLimit"));
-                y += 48;
-                if cfg.history.is_empty() {
-                    self.hint((x, y, w, 43), t("noHistory"))
-                }
-                for item in &cfg.history {
-                    self.text((x, y, w, 35), item);
-                    self.line(x, y + 36, w);
-                    y += 37;
-                }
-            }
+            _ => y = self.activity_history(a, y),
         }
         self.bottom = y + 15;
     }
@@ -994,6 +1071,7 @@ impl Scene {
         self.panel((x, 131, w, height));
         self.glyph((x + 20, 147, 21, 30), "monitor", c.key);
         self.sub((x + 49, 147, w - 350, 28), &d.model);
+        self.copy_last();
         self.hint(
             (x + 49, 173, w - 332, 26),
             t("monitorOrigin")
@@ -1099,6 +1177,9 @@ impl Scene {
                 (bx, base + 23, col - if i == 3 { 40 } else { 5 }, 25),
                 value,
             );
+            if i != 3 || a.reveal {
+                self.copy_last();
+            }
             if i == 3 {
                 self.button(
                     (bx + col - 36, base + 19, 32, 31),
@@ -1272,6 +1353,7 @@ impl Scene {
                     600,
                     if i == 0 { c.key } else { c.ink },
                 );
+                self.copy_last();
             }
         }
         if extra {
@@ -1299,6 +1381,7 @@ impl Scene {
                 let top = y + 9 + (i as i32 / cols) * 52;
                 self.hint((bx, top, col - 4, 23), t(label));
                 self.text((bx, top + 26, col - 4, 25), a.reading(n));
+                self.copy_last();
             }
             y += height + 14;
         }
@@ -1378,7 +1461,9 @@ impl Scene {
         for n in codes {
             self.line(x + 21, y, w - 42);
             self.words((x + 21, y, 78, 38), format!("0x{n:02X}"), 13, 600, c.key);
+            self.copy_last();
             self.text((x + 88, y, advertised - 94, 38), a.feature(n));
+            self.copy_last();
             self.hint(
                 (x + advertised, y, output - advertised - 4, 38),
                 if active && info.codes.contains(&n) {
@@ -1399,6 +1484,7 @@ impl Scene {
                     400,
                     if failed { c.warn } else { c.ink },
                 );
+                self.copy_last();
                 let read = self.button(
                     (r - 54, y + 2, 33, 33),
                     "",
@@ -1434,7 +1520,25 @@ impl Scene {
             Drop,
             Act::Choice("language"),
         );
-        self.hint((x + 21, 191, w - 42, 26), t("help"));
+        if !a.languages.available(&cfg.lang) {
+            self.words(
+                (x + 21, 190, w - 42, 39),
+                format!("{} · {}", t("languageUnavailable"), cfg.lang),
+                13,
+                500,
+                self.colors.warn,
+            );
+        } else if a.languages.partial {
+            self.words(
+                (x + 21, 190, w - 42, 39),
+                t("languagePartial"),
+                13,
+                500,
+                self.colors.warn,
+            );
+        } else {
+            self.hint((x + 21, 191, w - 42, 26), t("help"));
+        }
         self.text((x + 21, 233, 180, 38), t("theme"));
         let mut edge = r - 21;
         for (i, k) in ["system", "light", "dark"].iter().enumerate().rev() {
@@ -1514,6 +1618,7 @@ impl Scene {
                 a.store.file(a.real).display().to_string()
             },
         );
+        self.copy_last();
         self.button(
             (r - 278, 535, 247, 38),
             t("openConfig"),
@@ -1558,6 +1663,7 @@ impl Scene {
             Act::LaunchApi,
         );
         self.hint((x + 222, 988, w - 243, 36), t("pipeAddress"));
+        self.copy_last();
         self.hint((x + 21, 1034, w - 42, 66), t("deckHint"));
         self.panel((x, 1131, w, 197));
         self.heading(a, 1131, "languageHelp");
@@ -1601,66 +1707,143 @@ impl Scene {
             Act::Hide,
         );
         self.button((r - 161, 1691, 140, 36), t("appQuit"), "", Plain, Act::Quit);
-        self.panel((x, 1762, w, if a.real { 260 } else { 191 }));
-        self.heading(a, 1762, "mode");
-        self.text(
-            (x + 21, 1830, w - 296, 36),
-            t(if !a.real {
-                "sandboxHint"
-            } else if a.unlocked {
-                "activeMode"
-            } else if a.can_write() {
-                "manualMode"
-            } else {
-                "readonly"
-            }),
+        self.access_panel(a, 1762);
+    }
+
+    fn access_panel(&mut self, a: &App, top: i32) {
+        let t = |k: &str| a.t(k);
+        let c = self.colors;
+        let (x, w) = (self.x, self.w);
+        let r = x + w - 21;
+        let fixed = a.read_only_start || a.locked_save;
+        let status = t(a.mode_label());
+        let badge = (paint::label_width(status, 13, 600) + 44).min(w / 2);
+        let icon = if !a.real {
+            "laptop"
+        } else if !a.can_write() {
+            "eye"
+        } else if a.unlocked {
+            "calendar-clock"
+        } else {
+            "monitor-cog"
+        };
+        let pos = self.shapes.len();
+        self.heading(a, top, "mode");
+        self.shapes.push(Shape::Panel(
+            (r - badge, top + 14, badge, 28),
+            c.soft,
+            c.soft,
+            14,
+        ));
+        self.glyph((r - badge + 10, top + 14, 18, 28), icon, c.key);
+        self.words(
+            (r - badge + 33, top + 14, badge - 37, 28),
+            status,
+            13,
+            600,
+            c.key,
         );
-        self.button(
-            (r - 281, 1830, 260, 36),
-            t(if a.real { "simulation" } else { "firstStep" }),
-            "",
-            Plain,
-            Act::Mode,
-        );
-        if a.real {
-            self.button(
-                (r - 281, 1884, 260, 36),
-                t(if a.can_write() {
+        let mut y = top + 67;
+        let rows = &[
+            (
+                if a.real { "real" } else { "simulation" },
+                if a.real {
+                    "windowsModeHelp"
+                } else {
+                    "simulationHelp"
+                },
+                if a.real { "simulation" } else { "firstStep" },
+                Act::Mode,
+            ),
+            (
+                if a.can_write() {
+                    "manualMode"
+                } else {
+                    "readonly"
+                },
+                if a.read_only_start {
+                    "readOnlyLaunch"
+                } else if a.locked_save {
+                    "settingsError"
+                } else if a.can_write() {
+                    "manualHint"
+                } else {
+                    "readOnlyHelp"
+                },
+                if a.can_write() {
                     "readonly"
                 } else {
                     "manualEnable"
-                }),
-                "",
-                Plain,
+                },
                 Act::ManualMode,
-            )
-            .enabled = !a.read_only_start;
-            self.hint((x + 21, 1875, w - 322, 55), t("manualHint"));
-            self.button(
-                (r - 281, 1954, 260, 36),
-                t(if a.unlocked {
+            ),
+            (
+                "automationAccess",
+                if a.unlocked {
+                    "automationOnHelp"
+                } else {
+                    "unlockHint"
+                },
+                if a.unlocked {
                     "automationOff"
                 } else {
                     "unlock"
-                }),
+                },
+                Act::Unlock,
+            ),
+        ];
+        for (i, &(title, detail, action, act)) in
+            rows.iter().enumerate().take(if a.real { 3 } else { 1 })
+        {
+            let bw = (paint::label_width(t(action), 13, 600) + 35).clamp(210, 260);
+            let tw = w - 62 - bw;
+            let lines = paint::lines(t(detail), tw - 12);
+            let h = 40 + (lines.len() as i32 * 19).max(38);
+            if i > 0 {
+                self.line(x + 21, y - 4, w - 42);
+            }
+            self.words((x + 21, y + 2, tw, 23), t(title), 14, 600, c.ink);
+            for (j, text) in lines.into_iter().enumerate() {
+                self.hint((x + 21, y + 26 + j as i32 * 19, tw, 19), text);
+            }
+            self.button(
+                (r - bw, y + (h - 44) / 2, bw, 36),
+                t(action),
                 "",
                 Plain,
-                Act::Unlock,
+                act,
             )
-            .enabled = !a.read_only_start;
-            self.hint((x + 21, 1940, w - 322, 68), t("unlockHint"));
-        } else {
-            self.button((r - 281, 1883, 260, 36), t("scenario"), "", Drop, Act::Test);
+            .enabled = a.jobs == 0 && (i == 0 || !fixed) && (!a.store.sandbox || a.real);
+            y += h;
+        }
+        if !a.real {
+            self.line(x + 21, y - 4, w - 42);
             self.button(
-                (x + 21, 1883, 216, 36),
+                (r - 226, y + 10, 226, 36),
+                t("scenario"),
+                "",
+                Drop,
+                Act::Test,
+            );
+            self.button(
+                (x + 21, y + 10, 216, 36),
                 t(if a.single { "allScreens" } else { "single" }),
                 "",
                 Plain,
                 Act::ViewOne,
             );
+            y += 56;
         }
-        self.bottom = if a.real { 2022 } else { 1953 };
+        self.bottom = y + 12;
+        for node in self.nodes.iter_mut().filter(|n| n.rect.1 >= top) {
+            node.surface = c.panel;
+        }
+        self.shapes.insert(
+            pos,
+            Shape::Panel((x, top, w, self.bottom - top), c.panel, c.edge, 14),
+        );
     }
+
     pub fn news(&mut self, a: &App) {
         let t = |k: &str| a.t(k);
         let (x, w, c) = (self.x, self.w, self.colors);
@@ -1704,9 +1887,19 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 8] = [
+        let versions: [ReleaseNotes; 9] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay24",
+                "newsControlHistory",
+                [
+                    &["newsRunStatus", "newsCopyValue"],
+                    &["newsAccessDetails", "newsRuleRow"],
+                    &["newsLinkLock", "newsFadeOverlap"],
+                ],
+            ),
+            (
+                "0.3.6",
                 "buildDay24",
                 "newsCalendarSearch",
                 [
@@ -1864,6 +2057,7 @@ impl Scene {
                         self.shapes
                             .push(Shape::ColorDot(left + 33, row + 11, 2, c.muted));
                         let space = width - 77;
+                        let bullet_start = row;
                         for line in paint::lines(t(k), space - 12) {
                             for (dx, span) in paint::match_spans(&line, &filter, 14, 400) {
                                 self.shapes.push(Shape::Panel(
@@ -1876,6 +2070,10 @@ impl Scene {
                             self.text((left + 50, row, space, 21), line);
                             row += 21;
                         }
+                        self.shapes.push(Shape::CopyArea(
+                            (left + 50, bullet_start, space, row - bullet_start),
+                            t(k).to_string(),
+                        ));
                         row += 5;
                     }
                 }

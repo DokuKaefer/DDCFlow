@@ -69,7 +69,8 @@ pub fn scene(a: &App) -> Scene {
     )
     .name = t(if pin { "trayUnpin" } else { "trayPin" }).into();
     s.button((383, 12, 31, 31), "", "x", Icon, Act::Hide).name = t("close").into();
-    let editing = EDITING.get();
+    let device = a.cfg.devices.get(&a.current().id);
+    let editing = EDITING.get() && device.is_some();
     let locked = a.nav_dirty || a.dialog.is_some();
     let pending = CONFIRM.with_borrow(Clone::clone);
     let next = if pending.is_some() || editing {
@@ -165,8 +166,7 @@ pub fn scene(a: &App) -> Scene {
     } else {
         s.w = 398;
         s.devices(a, top);
-        if editing {
-            let d = &a.cfg.devices[&a.current().id];
+        if let Some(d) = device.filter(|_| editing) {
             for (i, k) in LEVELS.iter().enumerate() {
                 let y = top + 52 + i as i32 * 52;
                 s.button(
@@ -193,13 +193,7 @@ pub fn scene(a: &App) -> Scene {
                     Act::Symbol(i, 1),
                 );
             }
-            s.button(
-                (16, top + 212, 398, 34),
-                t("settings"),
-                "settings",
-                Plain,
-                Act::Nav(Page::Controls),
-            );
+            s.hint((16, top + 215, 398, 70), t("symbolHint"));
         } else {
             let step = if scheduled { 32 } else { 38 };
             for (i, key) in LEVELS.iter().enumerate() {
@@ -288,19 +282,37 @@ pub fn scene(a: &App) -> Scene {
     if !CONFIRM.with_borrow(Option::is_some) {
         s.button(
             (16, 378, 193, 35),
-            t(if editing { "back" } else { "symbols" }),
+            t(if editing { "backToControls" } else { "symbols" }),
             if editing { "arrow-left" } else { "settings-2" },
             Link,
             Act::Toggle("symbols"),
-        );
+        )
+        .enabled = device.is_some();
     }
     if a.error && !a.notice.is_empty() {
         s.words((198, 378, 131, 35), &a.notice, 12, 400, c.warn);
     }
-    s.button((344, 380, 31, 31), "", "refresh-cw", Icon, Act::Refresh)
-        .name = t("refresh").into();
-    s.button((382, 380, 31, 31), "", "power", Icon, Act::Quit)
-        .name = t("appQuit").into();
+    if editing {
+        s.button(
+            (344, 380, 31, 31),
+            "",
+            "arrow-up-right",
+            Icon,
+            Act::Nav(Page::Controls),
+        )
+        .name = t("settings").into();
+    } else {
+        let refresh = s.button((344, 380, 31, 31), "", "refresh-cw", Icon, Act::Refresh);
+        refresh.name = t("refresh").into();
+        refresh.enabled = !locked && !a.busy && CONFIRM.with_borrow(Option::is_none);
+    }
+    let quit = s.button((382, 380, 31, 31), "", "power", Icon, Act::Quit);
+    quit.name = t("appQuit").into();
+    quit.enabled = !a.busy && !locked;
+    if locked && !a.busy {
+        s.nodes.retain(|n| n.rect.1 < 372 || n.rect.0 >= 344);
+        s.words((16, 373, 322, 44), t("trayLocked"), 12, 500, c.warn);
+    }
     s
 }
 fn with_device<R>(a: &mut App, action: impl FnOnce(&mut App) -> R) -> R {
@@ -446,7 +458,7 @@ pub fn refresh(a: &mut App) {
     }
 }
 fn execute(a: &mut App, act: Act) -> Check<bool> {
-    if a.nav_dirty || a.dialog.is_some() {
+    if (a.nav_dirty || a.dialog.is_some()) && !matches!(act, Act::Hide | Act::Open | Act::Cancel) {
         hide();
         a.action(Act::Open)?;
         return Err("trayLocked");
@@ -509,9 +521,13 @@ fn execute(a: &mut App, act: Act) -> Check<bool> {
         }
         Act::Nav(page) => {
             hide();
+            let device = DEVICE.with_borrow(|(id, _)| a.panels.iter().position(|m| &m.id == id));
             a.action(act)?;
             if page == Page::Controls {
                 a.action(Act::Tab(2))?;
+                if let Some(i) = device {
+                    a.action(Act::Select(i))?;
+                }
             }
             a.action(Act::Open)?;
         }

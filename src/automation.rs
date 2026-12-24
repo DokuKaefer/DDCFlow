@@ -1,6 +1,8 @@
 use super::*;
+use activity::Tracking;
 use commands::Update;
 use std::time::Instant;
+use workspace::Outcome;
 
 // Do not replay actions after a gap. Record the affected occurrences instead.
 fn occurrences(
@@ -55,6 +57,15 @@ pub struct PlanTargets {
     pub partial: bool,
 }
 impl App {
+    pub fn rule_ready(&self, rule: &workspace::Rule) -> bool {
+        let known = |id: &str| {
+            self.cfg
+                .profiles
+                .iter()
+                .any(|p| p.id == id && p.inputs.values().any(Option::is_some))
+        };
+        known(&rule.enter) && (rule.leave.is_empty() || known(&rule.leave))
+    }
     pub fn schedule_ready(&self, p: &workspace::Schedule) -> bool {
         if !p.profile.is_empty() {
             return self
@@ -335,6 +346,7 @@ impl App {
             self.change(changes, false)?;
         } else if p.fade != 0 {
             self.fading.push(Fade {
+                run: None,
                 begin: Instant::now(),
                 seconds: p.fade as u64 * 60,
                 initial: changes,
@@ -350,38 +362,74 @@ impl App {
         if self.jobs != 0 {
             return Ok(());
         }
-        let mut ops = std::collections::BTreeMap::new();
-        self.fading.retain(|f| {
-            let t = (f.begin.elapsed().as_secs() as f64 / f.seconds as f64).min(1.0);
-            for m in &f.initial {
-                let v = ops.entry(m.id.clone()).or_insert_with(|| Update {
+        let mut changed = false;
+        for mut fade in std::mem::take(&mut self.fading) {
+            let t = (fade.begin.elapsed().as_secs_f64() / fade.seconds as f64).min(1.0);
+            let mut ops = vec![];
+            let mut missing = false;
+            for m in &fade.initial {
+                let Some(panel) = self.panels.iter().find(|p| p.id == m.id && !p.blocked) else {
+                    missing = true;
+                    break;
+                };
+                let current = engine::levels(panel);
+                let mut op = Update {
                     id: m.id.clone(),
                     ..Default::default()
-                });
-                for (i, goal) in f.final_values.iter().enumerate() {
+                };
+                for (i, goal) in fade.final_values.iter().enumerate() {
                     if let (Some(to), Some(from)) = (goal, m.levels[i]) {
-                        v.levels[i] = Some((from as f64 * (1. - t) + *to as f64 * t).round() as u8);
+                        let value = (from as f64 * (1. - t) + *to as f64 * t).round() as u8;
+                        if current[i].is_none() {
+                            missing = true;
+                            break;
+                        }
+                        if current[i] != Some(value) {
+                            op.levels[i] = Some(value);
+                        }
                     }
                 }
+                if op.levels.iter().any(Option::is_some) {
+                    ops.push(op);
+                }
             }
-            t < 1.
-        });
-        let mut items = ops
-            .into_values()
-            .filter(|v| {
-                self.panels.iter().find(|m| m.id == v.id).is_some_and(|d| {
-                    engine::levels(d)
-                        .iter()
-                        .zip(v.levels)
-                        .any(|(a, b)| b.is_some() && *a != b)
-                })
-            })
-            .collect::<Vec<_>>();
-        if items.is_empty() {
-            return Ok(());
+            if missing || fade.begin.elapsed().as_secs() > fade.seconds + 60 {
+                if let Some(run) = fade.run {
+                    let (result, key) = if missing {
+                        (Outcome::Failed, "monitorMissing")
+                    } else {
+                        (Outcome::Skipped, "scheduleBusy")
+                    };
+                    changed |= self.cfg.finish_run(run.id, result, key, today());
+                }
+                continue;
+            }
+            if !ops.is_empty() {
+                self.sync_levels(&mut ops);
+                if let Err(k) = self.change(ops, false) {
+                    if let Some(run) = fade.run {
+                        changed |= self.cfg.finish_run(run.id, Outcome::Failed, k, today());
+                    }
+                    self.notify(k, true);
+                    continue;
+                }
+                if let Some(run) = &mut fade.run {
+                    run.continuing = t < 1.;
+                    self.track(*run);
+                }
+            } else if t >= 1.
+                && let Some(run) = fade.run
+            {
+                changed |= self.cfg.finish_run(run.id, run.success(), "", today());
+            }
+            if t < 1. {
+                self.fading.push(fade);
+            }
         }
-        self.sync_levels(&mut items);
-        self.change(items, false)
+        if changed {
+            self.store.save(&self.cfg, self.real)?;
+        }
+        Ok(())
     }
     fn rules(&mut self) -> Check<bool> {
         if self.store.sandbox || !self.cfg.rules.iter().any(|r| r.enabled) {
@@ -405,7 +453,13 @@ impl App {
             {
                 let profile = if active { &r.enter } else { &r.leave };
                 if !profile.is_empty() {
-                    pending.push((!active, r.program.clone(), profile.clone()));
+                    let trigger = match (active, r.maximized) {
+                        (true, true) => "onMax",
+                        (true, false) => "onRun",
+                        (false, true) => "onRestore",
+                        (false, false) => "onExit",
+                    };
+                    pending.push((!active, r.program.clone(), profile.clone(), trigger));
                 }
             }
         }
@@ -418,19 +472,30 @@ impl App {
             || self.dialog.is_some()
             || self.nav_dirty
             || popup::editing();
-        for (index, (_, label, id)) in pending.into_iter().enumerate() {
+        for (index, (_, label, id, trigger)) in pending.into_iter().enumerate() {
+            let mut event =
+                activity::entry(today(), trigger, &label, self.profile_label(&id), [None; 3]);
             let result = if busy {
-                self.t("scheduleBusy").to_owned()
+                Err("scheduleBusy")
             } else if index > 0 {
-                self.t("skipped").to_owned()
+                Err("scheduleOverlap")
             } else if let Some(p) = self.cfg.profiles.iter().find(|p| p.id == id) {
-                let name = self.profile_name(p);
-                self.change(commands::profile_plan(p), false)?;
-                name
+                self.change(commands::profile_plan(p), false)
             } else {
-                self.t("missingTarget").to_owned()
+                Err("missingTarget")
             };
-            self.cfg.log(format!("{} · {label} · {result}", today().0));
+            if let Err(k) = result {
+                event.outcome = Outcome::Skipped;
+                event.reason = k.into();
+            }
+            let id = self.cfg.record(event);
+            if result.is_ok() {
+                self.track(Tracking {
+                    id,
+                    partial: false,
+                    continuing: false,
+                });
+            }
         }
         self.store.save(&self.cfg, self.real)?;
         Ok(true)
@@ -505,12 +570,18 @@ impl App {
         changed |= advanced && (self.page == Page::Auto || popup::visible());
         if self.locked_save || !self.can_automate() || self.store.sandbox {
             self.active_rules.clear();
+            self.sync_started = false;
             return Ok(changed);
         }
         let paused = self.cfg.paused(&date);
-        if paused {
+        if paused || interrupted {
+            self.sync_started = false;
             self.active_rules.clear();
-            self.fading.clear();
+            self.interrupt_fades(
+                &[],
+                None,
+                if interrupted { "missed" } else { "interrupted" },
+            );
         }
         if let Some((before, at)) = previous {
             for (day, slot, i, reason) in
@@ -524,36 +595,77 @@ impl App {
                 }
                 let p = p.clone();
                 self.store.save(&self.cfg, self.real)?;
-                let key = if let Some(key) = reason {
-                    key
+                let profile = !p.profile.is_empty();
+                let mut event = activity::entry(
+                    (day, slot),
+                    if profile { "planProfile" } else { "" },
+                    &p.name,
+                    if profile {
+                        self.profile_label(&p.profile)
+                    } else if p.target.is_empty() {
+                        String::new()
+                    } else {
+                        self.target_name(&p.target)
+                    },
+                    p.levels,
+                );
+                let result = if let Some(key) = reason {
+                    Err(key)
                 } else if today() != (date.clone(), minute) {
-                    "missed"
-                } else if self.dialog.is_some() || self.nav_dirty || popup::editing() {
-                    "scheduleBusy"
+                    Err("missed")
+                } else if self.dialog.is_some() || self.nav_dirty || popup::editing() || self.busy {
+                    Err("scheduleBusy")
                 } else {
-                    self.run_plan(&p).unwrap_or_else(|key| key)
+                    self.run_plan(&p)
                 };
-                self.cfg.log(format!(
-                    "{day} {:02}:{:02} · {} · {}",
-                    slot / 60,
-                    slot % 60,
-                    p.name,
-                    self.t(key)
-                ));
+                if let Err(k) = result {
+                    event.outcome = Outcome::Skipped;
+                    if k != "skipped" {
+                        event.reason = k.to_owned();
+                    }
+                }
+                let id = self.cfg.record(event);
+                if let Ok(key) = result {
+                    let receipt = Tracking {
+                        id,
+                        partial: key == "partial",
+                        continuing: false,
+                    };
+                    if !profile && p.fade != 0 {
+                        if let Some(f) = self.fading.last_mut() {
+                            f.run = Some(receipt);
+                        }
+                    } else {
+                        self.track(receipt);
+                    }
+                }
                 self.store.save(&self.cfg, self.real)?;
                 changed = true;
             }
         }
         if !paused {
             if self.jobs == 0
+                && self.dialog.is_none()
+                && !self.nav_dirty
+                && !popup::editing()
                 && self.fading.is_empty()
-                && self.tick.is_multiple_of(self.cfg.sync_seconds.max(5))
+                && (!self.sync_started || self.tick.is_multiple_of(self.cfg.sync_seconds.max(5)))
                 && let Some((source, group)) = &self.cfg.sync
                 && self.cfg.groups.iter().any(|g| g.id == *group)
             {
-                self.send(engine::Job::Sync(source.clone(), self.members(group)))?;
+                self.send(engine::Job::Sync {
+                    source: source.clone(),
+                    targets: self.members(group),
+                    group: self.target_name(group),
+                    restart: !self.sync_started,
+                })?;
+                self.sync_started = true;
             }
-            if !self.fading.is_empty() {
+            if !self.fading.is_empty()
+                && self.dialog.is_none()
+                && !self.nav_dirty
+                && !popup::editing()
+            {
                 self.advance()?;
             }
             if self.tick.is_multiple_of(3) {
@@ -729,4 +841,53 @@ fn program_rules_observe_before_acting_and_do_not_replay_during_edits() {
     assert!(a.apply_program_events(&maximized).unwrap());
     assert_eq!(a.jobs, 1);
     assert!(!a.apply_program_events(&maximized).unwrap());
+}
+
+#[test]
+fn fades_stop_only_on_a_matching_manual_change_and_wait_for_completion() {
+    let mut a = App::new(null_mut(), true);
+    for (field, goal) in [(0, 48), (1, 39)] {
+        let mut p = workspace::Schedule {
+            target: "demo-1".into(),
+            name: "Studio".into(),
+            fade: 1,
+            ..Default::default()
+        };
+        p.levels[field] = Some(goal);
+        a.run_plan(&p).unwrap();
+        let id = a.cfg.record(activity::entry(
+            today(),
+            "",
+            &p.name,
+            "Studio".into(),
+            p.levels,
+        ));
+        a.fading.last_mut().unwrap().run = Some(Tracking {
+            id,
+            partial: false,
+            continuing: false,
+        });
+    }
+    a.set_level(0, 62).unwrap();
+    assert_eq!(a.fading.len(), 1);
+    assert_eq!(a.cfg.events[1].outcome, Outcome::Skipped);
+    let drain = |a: &mut App| {
+        for _ in 0..250 {
+            a.receive();
+            if a.jobs == 0 {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(4));
+        }
+        panic!("no simulated response");
+    };
+    drain(&mut a);
+    a.fading[0].begin = Instant::now() - std::time::Duration::from_secs(61);
+    a.advance().unwrap();
+    assert!(a.fading.is_empty());
+    assert_eq!(a.cfg.events[0].outcome, Outcome::Waiting);
+    drain(&mut a);
+    assert_eq!(a.cfg.events[0].outcome, Outcome::Success);
+    assert_eq!(a.current().brightness, Some(62));
+    assert_eq!(a.current().contrast, Some(39));
 }

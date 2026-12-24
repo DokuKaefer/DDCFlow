@@ -4,19 +4,30 @@ Mit DDCFlow wählst du Monitore in ihrer Windows-Anordnung aus, wechselst Eingä
 
 ## Start
 
-**Setup für Windows x64** · Öffne **DDCFlow-Rust-0.3.6-Setup-x64.exe**. Der Assistent richtet DDCFlow Rust für dein Windows-Konto mit einem eigenen Eintrag im Startmenü ein. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Im Startmenü heißt das Programm **DDCFlow Rust**, im Installationsordner **DDCFlow-Rust.exe**.
+**Setup für Windows x64** · Öffne **DDCFlow-Rust-0.3.7-Setup-x64.exe**. Der Assistent richtet DDCFlow Rust für dein Windows-Konto mit einem eigenen Eintrag im Startmenü ein. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Im Startmenü heißt das Programm **DDCFlow Rust**, im Installationsordner **DDCFlow-Rust.exe**.
 
 Beende eine laufende Rust-Vorschau vor dem Update über den Infobereich. Mit demselben Setup kannst du die Installation reparieren oder in einen leeren Ordner verschieben. Bei portabler Speicherung aktualisierst du im bisherigen Ordner. Eigene Profilverknüpfungen nach einem Umzug neu erstellen. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
 
-**Direkt starten** · Starte **DDCFlow-Rust-0.3.6.exe**. Bei einer ZIP-Datei entpackst du zuerst den gesamten Inhalt in einen eigenen Ordner. Wenn schon eine Rust-Vorschau geöffnet ist, beende sie über das Symbol im Infobereich, bevor du diese Datei startest. Eine laufende Vorschau kann sonst den zweiten Start übernehmen.
+**Direkt starten** · Starte **DDCFlow-Rust-0.3.7.exe**. Bei einer ZIP-Datei entpackst du zuerst den gesamten Inhalt in einen eigenen Ordner. Wenn schon eine Rust-Vorschau geöffnet ist, beende sie über das Symbol im Infobereich, bevor du diese Datei startest. Eine laufende Vorschau kann sonst den zweiten Start übernehmen.
 
 DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt hast. Im Windows-Modus beginnt der normale Start mit der **Direktsteuerung**. Ein Klick auf den Modus in der Seitenleiste führt zu **Einstellungen → Betriebsart**. Dort schaltest du auf **Nur lesen** oder gibst die Automatik für die Sitzung frei.
 
 Ohne gespeicherte Auswahl startet die Simulation. Du erkennst sie an „Demo“ unter Changelog. Die Eingänge und Regler ändern dort nur Testwerte. Auch die Diagnose liefert in diesem Modus sofort Beispieldaten.
 
+### Welche Betriebsart passt?
+
+| Betriebsart | Was passiert? |
+| --- | --- |
+| **Simulation** | Du probierst Profile, Eingänge und Regler an virtuellen Geräten aus. Testdaten und Einstellungen für Windows-Monitore bleiben getrennt. |
+| **Nur lesen** | DDCFlow liest die echten Monitore aus. Du kannst Einstellungen und Profile bearbeiten. Schalten und Regeln sind für die Monitore gesperrt. |
+| **Direktsteuerung** | Du steuerst Geräte in der App oder im Tray. Ein Profil kann mehrere Eingänge umschalten. Der einzelne Helligkeitsregler wirkt auf den gewählten Bildschirm. |
+| **Automatik freigeben** | Zusätzlich dürfen eingerichtete Zeitpläne, Programmregeln, der Helligkeitsabgleich, globale Eingaben und externe Steuerbefehle wirken. Prüfe vorher alle aktiven Regeln und Ziele. |
+
+Mit **Automatik sperren** kehrst du zur Direktsteuerung zurück. Für eine vollständige Schreibsperre wählst du **Nur lesen**. Wenn du das Fenster in den Infobereich schließt, läuft die Sitzung weiter. Nach dem Beenden startet DDCFlow mit Windows-Monitoren normalerweise wieder in der Direktsteuerung. Für einen festen Lesemodus beim Start verwende `--read-only`. Das gesondert bestätigte Anmeldeprofil ist unten unter **Bedienung** beschrieben.
+
 ### Vorhandene Einstellungen übernehmen
 
-Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-Rust-0.3.6.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
+Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-Rust-0.3.7.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
 
 * Vor dem Ersetzen sichert DDCFlow die vorhandenen Rust-Konfigurationen im eigenen Unterordner `backups`. Du erreichst ihn unter **Einstellungen → Sicherungen öffnen**. Die Simulation bleibt separat nutzbar. Wiederhole die Übernahme nur, wenn du die Windows-Einstellungen erneut ersetzen möchtest. Bei einer Installation lautet der Befehl im Installationsordner `.\DDCFlow-Rust.exe --import-settings`.
 * Die Übernahme umfasst Monitor- und Eingangsnamen, Profile, Favoriten, gespeicherte Tastenkombinationen, Gruppen, Mausrad, Bildschirmanzeige, Zeitpläne und Regeln. Prüfe vor dem Freigeben der Steuerung alle Ziele und aktiven Regeln. Die lokale API, die Registrierung globaler Profilkürzel und der Windows-Autostart werden durch die Übernahme nicht eingeschaltet.
@@ -29,7 +40,7 @@ Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordne
 3. Wenn sich die Windows-Anordnung ändert, aktualisiert DDCFlow die Übersicht. Speichere oder verwirf ausstehende Änderungen zuerst und prüfe anschließend die Zuordnung. Nach einer erkannten Änderung ist die Steuerung wieder gesperrt.
 4. Mit der **Direktsteuerung** kannst du Eingänge und Profile umschalten und Werte per Klick, Ziehen oder Mausrad ändern. Ein Eingang ohne Signal kann den Bildschirm dunkel lassen. Zum erneuten Freigeben nach einem Wechsel der Anordnung wähle **Direktsteuerung aktivieren**.
 5. Prüfe Zuordnungen, Regeln und Zeitpläne, bevor du **Automatik freigeben** wählst. Die Freigabe gilt für die Sitzung und ermöglicht auch globale Aktionen, Desktoplinks, externe Befehle und Profilwechsel über die aktivierte lokale API. Mit **Automatik sperren** bleibt die Direktsteuerung verfügbar. **Nur lesen** sperrt beide Arten von Änderungen.
-6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-Rust-0.3.6.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
+6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-Rust-0.3.7.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
 
 ### Fenster und Skalierung
 
@@ -50,6 +61,16 @@ Verschiebe das Fenster zwischen Bildschirmen mit unterschiedlicher Windows-Skali
 * **Changelog** enthält die durchsuchbare Änderungsliste. Unter **Einstellungen** kannst du das Farbschema und die Sprache ändern. „Sprachordner öffnen“ und „Neu laden“ erzeugen im Unterordner `language` des Konfigurationsordners eine Vorlage. Kopiere `en.json` unter einem neuen Sprachkürzel, etwa `it.json`. Behalte Schlüssel und Platzhalter bei und lade die Sprachen neu.
 
 * Unter **Steuerung → Monitorgruppen** kannst du prüfen, welche Zeitpläne, Mausradaktionen und Mittelklickbelegungen eine Gruppe verwenden. Ändere oder entferne Belegungen vor dem Löschen, auch wenn sie gerade ausgeschaltet sind. Nach dem bestätigten Löschen sind betroffene Zeitpläne deaktiviert und der Helligkeitsabgleich mit dieser Gruppe endet.
+
+### Regeln und Verlauf
+
+* Unter **Automatisierung → Regeln** pausierst du eine Programmregel mit dem Schalter. Der Stift öffnet die Bearbeitung. Der Papierkorb fragt vor dem Löschen nach.
+* Beim Ausschalten des Helligkeitsabgleichs bleiben die gewählte Quelle und Gruppe erhalten. Mit freigegebener Automatik übernimmt die Zielgruppe beim Start des Abgleichs den Wert der Quelle. Eine abweichende Helligkeit am Ziel bleibt bis zur nächsten Änderung der Quelle oder einem Neustart des Abgleichs erhalten.
+* Unter **Verlauf** findest du die letzten 100 Vorgänge. Ein laufender Auftrag bleibt bis zur Rückmeldung offen. Bei einem Eingangswechsel bedeutet **Ausgeführt**, dass der Befehl erfolgreich gesendet wurde. Ob am neuen Eingang ein Bildsignal anliegt, kann DDCFlow dabei nicht prüfen. Ältere Einträge bleiben als Text erhalten.
+
+### Texte kopieren
+
+Klicke mit der rechten Maustaste auf einen Diagnosewert, einen Anschlusscode, einen Eintrag im Changelog oder eine Meldung und wähle **Kopieren**. Eine Seriennummer musst du vorher über das Auge einblenden. Prüfe persönliche Daten wie Seriennummern und Speicherpfade vor dem Weitergeben. In Eingabefeldern markierst du mit Strg+A den gesamten Text.
 
 ### Laufende Programme auswählen
 

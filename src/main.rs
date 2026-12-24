@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod actions;
+mod activity;
 mod api_client;
 mod api_protocol;
 mod automation;
@@ -685,6 +686,39 @@ fn frame_color(hwnd: HWND, active: bool) -> bool {
 unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
+            WM_CONTEXTMENU if lp != -1 && wp as HWND == hwnd => {
+                let at = POINT {
+                    x: lp as i16 as i32,
+                    y: (lp >> 16) as i16 as i32,
+                };
+                let mut pt = at;
+                if ScreenToClient(hwnd, &mut pt) == 0 {
+                    return 0;
+                }
+                let dpi = scale::window(hwnd);
+                let text = CURRENT.with_borrow(|s| {
+                    s.copy_at(scale::logical(pt.x, dpi), scale::logical(pt.y, dpi))
+                });
+                if let Some(value) = text {
+                    event(|a| {
+                        if dropdown::decorated(
+                            hwnd,
+                            &[a.t("copy").into()],
+                            &[],
+                            None,
+                            dropdown::Decoration::CopyAt(at),
+                        )
+                        .is_none()
+                        {
+                            return Ok(false);
+                        }
+                        commands_ui::copy(hwnd, &value).map_err(|_| "copyError")?;
+                        a.notify("textCopied", false);
+                        Ok(true)
+                    });
+                }
+                return 0;
+            }
             WM_SHOWWINDOW if wp != 0 => {
                 PostMessageW(hwnd, SHOWN, 0, 0);
                 return DefWindowProcW(hwnd, msg, wp, lp);
@@ -1124,6 +1158,14 @@ fn main() {
             if msg.message == WM_KEYDOWN && (msg.hwnd == hwnd || IsChild(hwnd, msg.hwnd) != 0) {
                 let editing =
                     node(GetDlgCtrlID(msg.hwnd) as usize).is_some_and(|n| n.style == Style::Edit);
+                if editing
+                    && msg.wParam == b'A' as usize
+                    && GetKeyState(VK_CONTROL as i32) < 0
+                    && GetKeyState(VK_MENU as i32) >= 0
+                {
+                    SendMessageW(msg.hwnd, EM_SETSEL, 0, -1);
+                    continue;
+                }
                 let news = APP.with_borrow(|v| {
                     v.as_ref()
                         .is_some_and(|a| a.page == Page::News && a.dialog.is_none())

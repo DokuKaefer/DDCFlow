@@ -51,6 +51,9 @@ pub struct App {
     pub tab: usize,
     pub dialog: Option<Dialog>,
     pub delete_pending: bool,
+    pub delete_from_list: bool,
+    pub sync_started: bool,
+    pub sync_error: Option<&'static str>,
     pub panels: Vec<ddc::Display>,
     pub selected: usize,
     pub pending: Option<u8>,
@@ -86,6 +89,7 @@ pub struct App {
     pub pending_config: Option<Config>,
     pub worker: Worker,
     pub jobs: usize,
+    pub job_runs: std::collections::VecDeque<Vec<activity::Tracking>>,
     pub osd: std::collections::VecDeque<(usize, Vec<String>)>,
     pub notice_at: Instant,
     pub key_ids: Vec<i32>,
@@ -128,6 +132,9 @@ impl App {
             tab: 0,
             dialog: None,
             delete_pending: false,
+            delete_from_list: false,
+            sync_started: false,
+            sync_error: None,
             panels: if real {
                 Self::waiting()
             } else {
@@ -168,6 +175,7 @@ impl App {
                 PostMessageW(addr as HWND, REPLY, 0, 0);
             }),
             jobs: 0,
+            job_runs: Default::default(),
             osd: Default::default(),
             notice_at: Instant::now(),
             key_ids: vec![],
@@ -590,6 +598,7 @@ impl App {
         self.nav_dirty = false;
         self.dialog = None;
         self.delete_pending = false;
+        self.delete_from_list = false;
         self.staged_groups.clear();
         self.sync_fields = None;
         self.preview = Default::default();
@@ -626,12 +635,24 @@ impl App {
         self.manual =
             self.real && !self.store.sandbox && !self.read_only_start && !self.locked_save;
     }
+    pub fn mode_label(&self) -> &'static str {
+        if !self.real {
+            "simulation"
+        } else if !self.can_write() {
+            "readonly"
+        } else if self.unlocked {
+            "activeMode"
+        } else {
+            "manualMode"
+        }
+    }
     pub fn can_automate(&self) -> bool {
         self.can_write() && (!self.real || self.unlocked)
     }
     pub fn can_write(&self) -> bool {
         (!self.real
             || !self.read_only_start
+                && !self.locked_save
                 && (self.unlocked || self.manual)
                 && !self.offline()
                 && !self.layout_dirty
@@ -649,7 +670,10 @@ impl App {
         {
             return Err("busyError");
         }
-        if matches!(job, Job::Apply(_) | Job::Adjust(..) | Job::Sync(..)) && !self.can_write() {
+        if (matches!(job, Job::Apply(_) | Job::Adjust(..)) && !self.can_write())
+            || (matches!(job, Job::Sync { .. })
+                && (!self.can_automate() || self.cfg.paused(&today().0)))
+        {
             return Err("realNotice");
         }
         if self.jobs > 20 {
@@ -680,7 +704,25 @@ impl App {
             Job::Scan(_) | Job::Startup(_) | Job::Inspect(..) | Job::Test(..)
         );
         self.worker.send.send(job).map_err(|_| "platformError")?;
+        self.job_runs.push_back(Vec::new());
         self.jobs += 1;
+        Ok(())
+    }
+    pub fn direct_change(&mut self, ops: Vec<Update>, ask: bool) -> Check<()> {
+        let fields = ops
+            .iter()
+            .flat_map(|op| {
+                op.levels
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, level)| level.is_some())
+                    .map(|(k, _)| (op.id.clone(), k))
+            })
+            .collect::<Vec<_>>();
+        self.change(ops, ask)?;
+        for (id, k) in fields {
+            self.interrupt_fades(&[id], Some(k), "interrupted");
+        }
         Ok(())
     }
     pub fn change(&mut self, ops: Vec<Update>, ask: bool) -> Check<()> {
@@ -766,7 +808,7 @@ impl App {
                 self.send(Job::Inspect(self.current().id.clone(), None, true))
             }
             [] => Ok(()),
-            _ => self.change(
+            _ => self.direct_change(
                 commands::plan(args, &self.targets(), self.selected)?,
                 self.cfg.confirm,
             ),
@@ -780,7 +822,7 @@ impl App {
                         self.layout_dirty = true;
                         self.unlocked = false;
                         self.manual = false;
-                        self.fading.clear();
+                        self.interrupt_fades(&[], None, "interrupted");
                         self.keys();
                         self.update_api();
                     }
@@ -792,7 +834,7 @@ impl App {
                     self.start_args.clear();
                     self.unlocked = false;
                     self.manual = false;
-                    self.fading.clear();
+                    self.interrupt_fades(&[], None, "interrupted");
                     if self.real {
                         self.panels = Self::waiting();
                         self.selected = 0;
@@ -822,6 +864,8 @@ impl App {
                         self.single = false;
                         self.fading.clear();
                         self.active_rules.clear();
+                        self.sync_started = false;
+                        self.sync_error = None;
                         self.allow_manual();
                         if self.page != Page::Diagnostics {
                             self.page = Page::Home;
@@ -881,6 +925,7 @@ impl App {
                         self.problems.insert(0, (id, failure, expanded));
                     }
                 }
+                Reply::Synced(group, result) => self.record_sync(&group, result),
                 Reply::Adjusted(ok) => {
                     if let Some((i, ids)) = self.osd.pop_front()
                         && ok
@@ -898,6 +943,7 @@ impl App {
                     }
                 }
                 Reply::Notice(k) => {
+                    self.complete_runs(k);
                     if k == "batchStopped" && self.accept_readings && self.progress.is_some() {
                         self.info.stopped = true;
                     }
@@ -957,6 +1003,7 @@ impl App {
     }
 }
 pub struct Fade {
+    pub run: Option<activity::Tracking>,
     pub begin: Instant,
     pub seconds: u64,
     pub initial: Vec<Update>,

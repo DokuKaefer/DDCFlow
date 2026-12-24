@@ -103,6 +103,8 @@ pub enum Act {
     BackupFolder,
     Osd,
     Enable(usize),
+    EnableRule(usize),
+    DeleteRule(usize),
     Skip(usize),
     Key(usize),
     CommitInputs(usize),
@@ -162,6 +164,7 @@ pub struct Node {
 pub enum Shape {
     Panel(Rect, u32, u32, i32),
     Text(Rect, String, i32, i32, u32, u32),
+    CopyArea(Rect, String),
     Glyph(Rect, &'static str, i32, u32),
     Grid(Rect),
     Mark(Rect),
@@ -255,6 +258,24 @@ impl Scene {
     pub fn words(&mut self, b: Rect, val: impl Into<String>, size: i32, weight: i32, col: u32) {
         self.shapes
             .push(Shape::Text(b, val.into(), size, weight, col, DT_LEFT));
+    }
+    pub fn copy_last(&mut self) {
+        if let Some(Shape::Text(rect, text, ..)) = self.shapes.last()
+            && !matches!(text.as_str(), "" | "—" | "••••••••")
+        {
+            self.shapes.push(Shape::CopyArea(*rect, text.clone()));
+        }
+    }
+    pub fn copy_at(&self, x: i32, y: i32) -> Option<String> {
+        let inside =
+            |(left, top, w, h): Rect| (left..left + w).contains(&x) && (top..top + h).contains(&y);
+        if self.nodes.iter().any(|n| inside(n.rect)) {
+            return None;
+        }
+        self.shapes.iter().rev().find_map(|s| match s {
+            Shape::CopyArea(rect, text) if inside(*rect) && !text.is_empty() => Some(text.clone()),
+            _ => None,
+        })
     }
     pub fn text(&mut self, b: Rect, val: impl Into<String>) {
         self.words(b, val, 14, 400, self.colors.ink);
@@ -454,13 +475,7 @@ impl Scene {
         } else if a.real {
             v.button(
                 (14, height - 86, side - 29, 28),
-                t(if a.unlocked {
-                    "activeMode"
-                } else if a.can_write() {
-                    "manualMode"
-                } else {
-                    "readonly"
-                }),
+                t(a.mode_label()),
                 "",
                 Style::Flat,
                 Act::ModeSettings,
@@ -595,6 +610,7 @@ impl Scene {
                 500,
                 if a.error { c.warn } else { c.key },
             );
+            v.copy_last();
         }
         if a.dialog.is_none() && a.page == Page::Home {
             let mut top = 79;
@@ -887,6 +903,7 @@ impl Scene {
             ),
             format!("{} · {} × {}", d.model, d.width, d.height),
         );
+        self.copy_last();
         if !compact {
             let ok =
                 !d.blocked && (d.input.is_some() || engine::levels(d).iter().any(Option::is_some));
@@ -981,6 +998,7 @@ impl Shape {
         match self {
             Shape::Panel(r, ..)
             | Shape::Text(r, ..)
+            | Shape::CopyArea(r, ..)
             | Shape::Glyph(r, ..)
             | Shape::Grid(r)
             | Shape::Level(r, ..)

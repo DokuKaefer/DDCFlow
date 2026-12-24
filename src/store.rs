@@ -86,6 +86,7 @@ impl Store {
         let mut cfg = monitor_core::migration::convert(value)?;
         if let Ok(earlier) = self.load(true) {
             cfg.history = earlier.history;
+            cfg.events = earlier.events;
         }
         cfg.last_version = env!("CARGO_PKG_VERSION").into();
         self.adopt(&cfg)?;
@@ -134,8 +135,10 @@ impl Store {
                 Config::demo()
             });
         }
-        let cfg: Config = serde_json::from_slice(&limited(&p, 8)?).map_err(|_| "storageFailed")?;
+        let mut cfg: Config =
+            serde_json::from_slice(&limited(&p, 8)?).map_err(|_| "storageFailed")?;
         cfg.check()?;
+        cfg.interrupt_runs();
         Ok(cfg)
     }
     pub fn save(&self, cfg: &Config, real: bool) -> Check<()> {

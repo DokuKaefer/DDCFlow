@@ -238,6 +238,7 @@ impl Canvas {
         for shape in &s.shapes {
             match shape {
                 Shape::Panel(r, bg, stroke, radius) => self.rect(*r, *radius, *bg, *stroke),
+                Shape::CopyArea(..) => {}
                 Shape::Text(r, label, size, weight, color, align) => {
                     self.text(*r, label, *size, *color, *weight, *align)
                 }
@@ -825,6 +826,9 @@ impl Canvas {
                     }
                     Primary => (c.key, c.key, c.on),
                     Star(true) => (c.panel, c.panel, 0xe6af4a),
+                    Icon if n.icon == "trash-2" => {
+                        (base, base, if c.dark { 0xff9191 } else { 0x9b2828 })
+                    }
                     Icon | Star(false) => (c.panel, c.panel, c.muted),
                     Tab(true) => (c.soft, c.key, c.key),
                     Drop if base == c.panel && (n.action != Act::Choose || self.h == 36) => {
@@ -1345,6 +1349,111 @@ fn render_synthetic_views() {
             &Scene::compose(&tools, 1120, 756),
             1120,
             &format!("{lang}-program-search"),
+        );
+        let mut review = App::new(null_mut(), true);
+        review.cfg = a.cfg.clone();
+        review.page = Page::Settings;
+        review.scroll = 1735;
+        review.real = true;
+        review.manual = true;
+        for (access, manual, unlocked, fixed) in [
+            ("direct", true, false, false),
+            ("auto", true, true, false),
+            ("read-only", false, false, false),
+            ("read-launch", false, false, true),
+        ] {
+            review.manual = manual;
+            review.unlocked = unlocked;
+            review.read_only_start = fixed;
+            snapshot(
+                &Scene::compose(&review, 1120, 756),
+                1120,
+                &format!("{lang}-access-{access}"),
+            );
+            snapshot(
+                &Scene::compose(&review, 750, 540),
+                750,
+                &format!("{lang}-compact-{access}"),
+            );
+        }
+        review.real = false;
+        review.read_only_start = false;
+        review.page = Page::Auto;
+        review.tab = 1;
+        review.scroll = 0;
+        for (i, program) in ["studio.exe", "demo.exe"].iter().enumerate() {
+            review.cfg.rules.push(workspace::Rule {
+                program: program.to_string(),
+                enabled: i == 0,
+                maximized: i == 1,
+                enter: review.cfg.profiles[i].id.clone(),
+                leave: if i == 0 {
+                    review.cfg.profiles[1].id.clone()
+                } else {
+                    String::new()
+                },
+            });
+        }
+        snapshot(
+            &Scene::compose(&review, 1120, 860),
+            1120,
+            &format!("{lang}-rules"),
+        );
+        snapshot(
+            &Scene::compose(&review, 750, 960),
+            750,
+            &format!("{lang}-rules-compact"),
+        );
+        review.tab = 2;
+        for (i, (name, key, reason, outcome)) in [
+            (
+                "Studio",
+                "planProfile",
+                "writeFailed",
+                workspace::Outcome::Failed,
+            ),
+            (
+                "Office",
+                "onMax",
+                "scheduleBusy",
+                workspace::Outcome::Skipped,
+            ),
+            ("Gallery", "", "monitorMissing", workspace::Outcome::Partial),
+            ("studio.exe", "onRun", "", workspace::Outcome::Success),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let at = (today().0, 480 + i as u16 * 45);
+            let mut item = activity::entry(
+                at.clone(),
+                key,
+                name,
+                if key.is_empty() {
+                    String::new()
+                } else {
+                    review.profile_name(&review.cfg.profiles[1])
+                },
+                if key.is_empty() {
+                    [Some(75), Some(25), None]
+                } else {
+                    [None; 3]
+                },
+            );
+            item.recorded = at;
+            item.outcome = outcome;
+            item.reason = reason.into();
+            review.cfg.record(item);
+        }
+        snapshot(
+            &Scene::compose(&review, 1120, 756),
+            1120,
+            &format!("{lang}-history"),
+        );
+        snapshot(
+            &Scene::compose(&review, 750, 850),
+            750,
+            &format!("{lang}-history-compact"),
         );
         let mut agenda = App::new(null_mut(), true);
         agenda.cfg = a.cfg.clone();

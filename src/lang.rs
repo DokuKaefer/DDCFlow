@@ -70,6 +70,9 @@ impl Languages {
             .chain(self.packs.keys().map(|id| (id.to_uppercase(), id.clone())))
             .collect()
     }
+    pub fn available(&self, lang: &str) -> bool {
+        NAMES.contains(&lang) || self.packs.contains_key(lang)
+    }
     pub fn label(&self, lang: &str) -> String {
         self.choices()
             .into_iter()

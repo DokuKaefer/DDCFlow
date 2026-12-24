@@ -4,6 +4,9 @@
 
 ### Added
 
+* Unter **Automatisierung → Verlauf** siehst du die letzten 100 Vorgänge mit Zeitpunkt, Aktion und Ergebnis. Auch während eines Übergangs erkennst du, welche Aufträge noch laufen.
+* Mit einem Rechtsklick kopierst du einzelne Diagnosewerte, sichtbare Seriennummern, Anschlusscodes oder Changelog-Einträge. In Eingabefeldern markiert Strg+A den gesamten Text.
+
 * Unter **Automatisierung → Regeln** findest du über **Durchsuchen** laufende Programme. Suche nach Teilen des EXE-Namens und filtere nach Programmen mit Fenster oder Hintergrundprozessen.
 * Im **Urlaubsmodus** wählst du den ersten und letzten freien Tag im Kalender oder markierst einen ganzen Monat. Die Vorschau zeigt den Tag, an dem die Zeitpläne wieder starten.
 * In der Automatisierung siehst du einen geplanten oder laufenden Urlaub direkt und kannst den Zeitraum bearbeiten.
@@ -48,6 +51,11 @@
 
 ### Changed
 
+* Klicke in der Seitenleiste auf die Betriebsart. Unter **Einstellungen** siehst du, was die Monitore ändern darf, welche Freigaben nur für diese Sitzung gelten und wann die Direktsteuerung wieder aktiv ist.
+* Unter **Automatisierung → Regeln** kannst du Programmregeln direkt ein- und ausschalten, bearbeiten oder nach Rückfrage löschen.
+* Der Helligkeitsabgleich merkt sich Quelle und Gruppe beim Ausschalten. Wenn ein Gerät fehlt, kannst du die Zuordnung vor dem Aktivieren überprüfen.
+* Im Traymenü zeigt ein Hinweis, wenn die Steuerung gesperrt ist. Über den Zurück-Pfeil gelangst du von den Taskleistensymbolen zu den Reglern.
+
 * Einmalige Zeitpläne haben einen Kalender. In der deutschen Oberfläche kannst du das Datum auch als TT.MM.JJJJ eingeben.
 
 * Bei Programmregeln siehst du beide Profilaktionen und ihre Auslöser. Die Zeitplanvorschau nennt bei Überschneidungen den anderen Zeitplan.
@@ -82,6 +90,10 @@
 * Auswahllisten, Menüsymbole und die Monitorübersicht folgen dem gewählten Farbschema. Die Listen unterstützen Tastatur und Mausrad.
 
 ### Fixed
+
+* Bei gesperrter Automatik ändert der Helligkeitsregler nur den ausgewählten Monitor, auch wenn du einen Helligkeitsabgleich eingerichtet hast.
+* Bei aktiviertem Abgleich bleibt eine manuelle Änderung am Zielmonitor erhalten, bis sich die Helligkeit an der Quelle wieder ändert oder du den Abgleich neu startest.
+* Änderst du einen Wert von Hand, laufen unabhängige Übergänge weiter. Der Verlauf meldet einen Auftrag erst nach der Rückmeldung als ausgeführt.
 
 * Eine neue Programmregel für eine bereits laufende EXE wartet auf die nächste Zustandsänderung. Bei mehreren gleichzeitigen Wechseln hat der Programmstart Vorrang vor dem Beenden.
 * Im Urlaub und während einer Tagespause ruhen auch die Profile zur Anmeldung und zum Herunterfahren sowie der automatische Helligkeitsabgleich. Nach längeren Pausen zeigt die Vorschau den nächsten passenden Termin.

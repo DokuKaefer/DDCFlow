@@ -48,6 +48,7 @@ impl App {
         self.calendar = None;
         self.program_list = None;
         self.delete_pending = false;
+        self.delete_from_list = false;
         self.fields.clear();
         self.scroll = 0;
         match d {
@@ -108,14 +109,21 @@ impl App {
             Vacation => self.begin_vacation(),
             Sync => {
                 self.put(3, self.cfg.sync_seconds);
-                self.put(0, self.current().id.clone());
-                if let Some(group) = self.cfg.groups.first() {
-                    self.put(1, group.id.clone());
-                }
-                if let Some((source, group)) = self.cfg.sync.clone() {
+                if let Some((source, group)) = self
+                    .cfg
+                    .sync
+                    .clone()
+                    .or_else(|| self.cfg.saved_sync.clone())
+                {
                     self.put(0, source);
                     self.put(1, group);
-                    self.put(2, 1);
+                    self.put(2, bit(self.cfg.sync.is_some()));
+                } else if let Some(source) = self
+                    .panels
+                    .iter()
+                    .find(|m| m.id == self.current().id && !m.blocked && m.brightness.is_some())
+                {
+                    self.put(0, source.id.clone());
                 }
             }
             _ => {}
@@ -273,7 +281,7 @@ impl App {
                     && (!self
                         .panels
                         .iter()
-                        .any(|m| m.id == f(0) && m.brightness.is_some())
+                        .any(|m| m.id == f(0) && !m.blocked && m.brightness.is_some())
                         || !cfg
                             .groups
                             .iter()
@@ -283,12 +291,15 @@ impl App {
                 }
                 cfg.sync_seconds = f(3).parse().map_err(|_| "syncRequired")?;
                 cfg.sync = (f(2) == "1").then(|| (f(0), f(1)));
+                cfg.saved_sync = (cfg.sync.is_none() && !f(0).is_empty() && !f(1).is_empty())
+                    .then(|| (f(0), f(1)));
             }
             Import => self.import_profiles(cfg)?,
             Restore => {
                 let mut new = self.remapped()?;
                 self.store.backup(cfg)?;
                 new.history.clone_from(&cfg.history);
+                new.events.clone_from(&cfg.events);
                 *cfg = new;
             }
             Api => {}
@@ -344,10 +355,21 @@ impl App {
             "wheelTarget" | "syncSource" | "syncGroup" => {
                 if k == "wheelTarget" {
                     list.push((self.t("allScreens").into(), String::new()))
+                } else {
+                    list.push((self.t("ruleOff").into(), String::new()));
                 }
                 if k != "syncGroup" {
                     for j in self.order() {
-                        list.push((self.name(j), self.panels[j].id.clone()));
+                        let m = &self.panels[j];
+                        let name = if k == "syncSource" {
+                            let Some(n) = m.brightness.filter(|_| !m.blocked) else {
+                                continue;
+                            };
+                            format!("{} · {n} %", self.name(j))
+                        } else {
+                            self.name(j)
+                        };
+                        list.push((name, m.id.clone()));
                     }
                 }
                 if k != "syncSource" {

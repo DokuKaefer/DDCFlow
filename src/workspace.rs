@@ -101,6 +101,8 @@ pub struct Rule {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Run>,
     pub version: u8,
     pub lang: String,
     pub theme: String,
@@ -131,6 +133,8 @@ pub struct Config {
     pub vacation: [String; 2],
     pub history: Vec<String>,
     pub sync: Option<(String, String)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_sync: Option<(String, String)>,
     pub location: Option<(f64, f64)>,
     pub shortcuts: bool,
     pub login: String,
@@ -139,6 +143,40 @@ pub struct Config {
     pub show_changes: bool,
     pub last_version: String,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Outcome {
+    Waiting,
+    Success,
+    Partial,
+    Skipped,
+    Failed,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Run {
+    pub id: u64,
+    pub due: (String, u16),
+    pub recorded: (String, u16),
+    pub trigger: String,
+    pub name: String,
+    pub target: String,
+    pub values: [Option<u8>; 3],
+    pub outcome: Outcome,
+    pub reason: String,
+}
+impl Run {
+    fn valid(&self) -> bool {
+        [&self.due, &self.recorded]
+            .iter()
+            .all(|(d, m)| valid_date(d) && *m < 1440)
+            && clean(&self.name, 160)
+            && (self.target.is_empty() || clean(&self.target, 160))
+            && self.values.iter().flatten().all(|&v| v <= 100)
+            && [&self.trigger, &self.reason]
+                .iter()
+                .all(|v| v.len() <= 48 && v.bytes().all(|c| c.is_ascii_alphanumeric()))
+    }
+}
+
 impl Default for Config {
     fn default() -> Self {
         Self {
@@ -174,7 +212,9 @@ impl Default for Config {
             pause: String::new(),
             vacation: Default::default(),
             history: vec![],
+            events: vec![],
             sync: None,
+            saved_sync: None,
             location: None,
             shortcuts: false,
             login: String::new(),
@@ -324,7 +364,12 @@ impl Config {
             || self.plans.len() > 128
             || self.rules.len() > 64
             || self.devices.len() > 128
-            || self.history.len() > 100
+            || self
+                .saved_sync
+                .iter()
+                .any(|(source, group)| !clean(source, 256) || !clean(group, 256))
+            || self.history.len() + self.events.len() > 100
+            || self.events.iter().any(|e| !e.valid())
             || self.history.iter().any(|v| !clean(v, 320))
             || self.field >= 3
             || self.position > 8
@@ -441,7 +486,9 @@ impl Config {
         Ok(cfg)
     }
     pub fn disable_automation(&mut self) {
-        self.sync = None;
+        if self.sync.is_some() {
+            self.saved_sync = self.sync.take();
+        }
         self.login.clear();
         self.shutdown.clear();
         for r in &mut self.rules {
@@ -451,9 +498,43 @@ impl Config {
             p.enabled = false;
         }
     }
-    pub fn log(&mut self, line: String) {
-        self.history.insert(0, line.chars().take(320).collect());
-        self.history.truncate(100);
+    pub fn record(&mut self, mut entry: Run) -> u64 {
+        let id = self.events.first().map_or(1, |e| e.id.wrapping_add(1));
+        entry.id = id;
+        self.events.insert(0, entry);
+        self.events.truncate(100);
+        self.history.truncate(100 - self.events.len());
+        id
+    }
+    pub fn finish_run(
+        &mut self,
+        id: u64,
+        outcome: Outcome,
+        reason: &str,
+        at: (String, u16),
+    ) -> bool {
+        if let Some(e) = self
+            .events
+            .iter_mut()
+            .find(|e| e.id == id && e.outcome == Outcome::Waiting)
+        {
+            e.outcome = outcome;
+            e.reason = reason.into();
+            e.recorded = at;
+            true
+        } else {
+            false
+        }
+    }
+    pub fn interrupt_runs(&mut self) {
+        for entry in self
+            .events
+            .iter_mut()
+            .filter(|e| e.outcome == Outcome::Waiting)
+        {
+            entry.outcome = Outcome::Skipped;
+            entry.reason = "interrupted".to_owned();
+        }
     }
     pub fn has_binding(&self, id: &str) -> bool {
         self.bindings.iter().flatten().any(|b| b.target == id) || self.target == id
@@ -544,4 +625,36 @@ mod tests {
         assert_eq!(parse_shortcut("Ctrl+F24"), Some((2, 135)));
         assert_eq!(parse_shortcut("F1"), None);
     }
+}
+
+#[test]
+fn activity_roundtrip_and_limit_include_existing_history() {
+    let mut cfg = Config::default();
+    cfg.history.push("Studio · 17:00".into());
+    let stamp = ("2032-04-15".to_string(), 450);
+    let run = Run {
+        id: 0,
+        due: stamp.clone(),
+        recorded: stamp.clone(),
+        trigger: "onRun".into(),
+        name: "Studio".into(),
+        target: "Demo".into(),
+        values: [None; 3],
+        outcome: Outcome::Waiting,
+        reason: String::new(),
+    };
+    let id = cfg.record(run.clone());
+    let mut copy: Config = serde_json::from_slice(&serde_json::to_vec(&cfg).unwrap()).unwrap();
+    assert_eq!(copy, cfg);
+    assert!(copy.finish_run(id, Outcome::Success, "", stamp.clone()));
+    assert!(!copy.finish_run(id, Outcome::Failed, "writeFailed", stamp));
+    cfg.interrupt_runs();
+    assert_eq!(cfg.events[0].outcome, Outcome::Skipped);
+    assert_eq!(cfg.events[0].reason, "interrupted");
+    for _ in 0..106 {
+        cfg.record(run.clone());
+    }
+    assert!(cfg.history.is_empty());
+    assert_eq!(cfg.events.len(), 100);
+    assert!(cfg.check().is_ok());
 }

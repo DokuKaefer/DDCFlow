@@ -126,7 +126,6 @@ impl App {
             count as i16
         };
         let change = (steps * i16::from(options.step.unwrap_or(self.cfg.step(k)))).clamp(-100, 100);
-        self.fading.clear();
         let pair = options.pair.unwrap_or(self.cfg.toggle);
         self.send(Job::Adjust(
             ids.clone(),
@@ -134,6 +133,7 @@ impl App {
             change,
             (delta == 0).then_some(pair),
         ))?;
+        self.interrupt_fades(&ids, Some(k), "interrupted");
         self.osd.push_back((k, ids));
         Ok(())
     }

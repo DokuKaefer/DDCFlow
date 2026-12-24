@@ -164,6 +164,7 @@ impl Scene {
             c.key,
         );
         self.hint((r - 265, 86, 246, 28), t("pipeAddress"));
+        self.copy_last();
         self.hint((x + 20, 117, w - 40, 31), t("apiReadHint"));
         for (i, key) in ["apiCheck", "apiProfiles", "apiMonitors"]
             .iter()
@@ -260,6 +261,10 @@ impl Scene {
             8,
         ));
         y += 10;
+        self.shapes.push(Shape::CopyArea(
+            (x + 20, y, w - 40, rows * 21),
+            a.field(0).to_string(),
+        ));
         for line in a.field(0).lines().take(1024) {
             self.text((x + 31, y, w - 62, 21), line);
             y += 21;

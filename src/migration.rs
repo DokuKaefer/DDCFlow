@@ -131,6 +131,12 @@ fn automation(c: &mut Config, k: &mut Keys, v: &Value) -> Check<()> {
             k.panel(sync["source"].as_str().ok_or(INVALID)?)?,
             read(&sync["group"])?,
         ));
+    } else if let (Some(source), Some(group)) = (sync["source"].as_str(), sync["group"].as_str())
+        && !source.is_empty()
+        && c.groups.iter().any(|g| g.id == group)
+        && let Ok(id) = k.panel(source)
+    {
+        c.saved_sync = Some((id, group.to_owned()));
     }
     let s = &v["scheduler"];
     if s["location"].is_object() {

@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.6.exe --profile "Laptop" o DDCFlow-Rust-0.3.6.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.7.exe --profile "Laptop" o DDCFlow-Rust-0.3.7.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -691,7 +691,7 @@ simulation	Simulación
 readonly	Solo lectura
 real	Monitores de Windows
 unlock	Activar automatización
-unlockHint	Permitir también horarios, reglas, entradas globales y comandos externos en esta sesión.
+unlockHint	Permite control directo, horarios, reglas, sincronización de brillo, atajos globales y comandos externos durante esta sesión.
 activeMode	Automatización
 mode	Modo de uso
 inTray	Minimizar
@@ -815,7 +815,7 @@ newsSetupScale	El instalador usa la escala de Windows al iniciarse.
 newsValues	Consulta los cuatro valores básicos desde la tabla. Los resultados se conservan al cambiar de monitor dentro del diagnóstico.
 manualMode	Control manual
 manualEnable	Activar control manual
-manualHint	Usa controles, entradas y perfiles en la aplicación y el área de notificación.
+manualHint	Los controles, entradas y perfiles de la aplicación y la bandeja cambian monitores reales. Solo lectura también bloquea la automatización.
 nextDay	Mañana
 cityPick	Elegir ciudad
 cityQuery	Buscar ciudad
@@ -903,3 +903,18 @@ newsSearchExe	Busca programas en ejecución por parte del nombre del EXE. Filtra
 newsOnceDate	Para horarios de una sola vez, elige la fecha en el calendario o escríbela.
 newsPausedRules	Las vacaciones y la pausa diaria también detienen los perfiles de sesión y la sincronización automática del brillo.
 newsProgramStart	Guardar una regla para un programa que ya está abierto ya no cambia el perfil. La regla espera al siguiente evento.
+simulationHelp	Controlas monitores virtuales con perfiles y ajustes propios. Tus monitores de Windows no cambian.
+windowsModeHelp	DDCFlow lee los monitores conectados. El control directo se activa tras un reinicio normal.
+readOnlyHelp	Consulta valores, ejecuta diagnósticos y edita perfiles. DDCFlow no envía cambios a los monitores.
+readOnlyLaunch	Inicio con --read-only. Los cambios en monitores de Windows se bloquean hasta salir.
+automationAccess	Automatización y control externo
+automationOnHelp	El permiso dura hasta salir de la aplicación. Al bloquear la automatización, el control directo sigue activo.
+runWaiting	En curso
+textCopied	Texto copiado
+newsControlHistory	Control directo, reglas e historial
+newsAccessDetails	Pulsa el modo en la barra lateral. Los ajustes indican qué puede modificar tus monitores y cuánto dura el permiso.
+newsRuleRow	Activa o desactiva las reglas de programas en la lista. También puedes editarlas o confirmar su eliminación.
+newsRunStatus	Automatización → Historial muestra la hora, la acción y el resultado. Una acción permanece en curso hasta que termina.
+newsCopyValue	Haz clic derecho para copiar valores de diagnóstico visibles o notas de cambios. Ctrl+A selecciona todo el texto de un campo.
+newsLinkLock	Con la automatización bloqueada, el control de brillo solo modifica el monitor seleccionado. Desactivar la sincronización conserva el origen y el grupo.
+newsFadeOverlap	Cuando ajustas un valor manualmente, las transiciones independientes continúan.
