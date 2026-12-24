@@ -173,7 +173,12 @@ class Setup(unittest.TestCase):
                 time.sleep(.12)
 
             try:
-                advance(page("WelcomeTitle"))
+                welcome = page("WelcomeTitle")
+                ui.GetWindowDpiAwarenessContext.restype = w.HANDLE
+                ui.GetAwarenessFromDpiAwarenessContext.argtypes = [w.HANDLE]
+                context = ui.GetWindowDpiAwarenessContext(w.HWND(welcome))
+                self.assertGreaterEqual(ui.GetAwarenessFromDpiAwarenessContext(context), 1)
+                advance(welcome)
                 advance(page("DirectorySubtitle"))
                 options = page("DesktopOption")
                 for key in ("DesktopOption", "StartupOption"):

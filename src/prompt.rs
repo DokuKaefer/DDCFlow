@@ -48,6 +48,35 @@ pub fn scene(a: &App, title: &str, text: &str) -> Scene {
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
+            WM_NCDESTROY => {
+                scale::forget(h);
+                return DefWindowProcW(h, msg, wp, lp);
+            }
+            WM_DPICHANGED if lp != 0 && is(h) => {
+                let r = *(lp as *const RECT);
+                if let Some(area) = scale::work(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST)) {
+                    let (width, height, nodes) = VIEW.with_borrow(|s| (s.w, s.h, s.nodes.clone()));
+                    let dpi = scale::fit(width, height, (wp & 0xffff) as i32, area, 0);
+                    let (w, height) = (px(width, dpi), px(height, dpi));
+                    scale::remember(h, dpi);
+                    let radius = px(26, dpi);
+                    let region = CreateRoundRectRgn(0, 0, w + 1, height + 1, radius, radius);
+                    if SetWindowRgn(h, region, 0) == 0 {
+                        DeleteObject(region);
+                    }
+                    SetWindowPos(
+                        h,
+                        null_mut(),
+                        r.left.min(area.right - w).max(area.left),
+                        r.top.min(area.bottom - height).max(area.top),
+                        w,
+                        height,
+                        SWP_NOACTIVATE | SWP_NOZORDER,
+                    );
+                    install(h, dpi, &Scene::default(), &nodes, null_mut());
+                    InvalidateRect(h, null(), 0);
+                }
+            }
             WM_CLOSE => ANSWER.set(Some(1)),
             WM_COMMAND if (wp >> 16) == BN_CLICKED as usize && lp != 0 => {
                 ANSWER.set(Some(wp & 0xffff))
@@ -142,7 +171,7 @@ impl App {
             if IsIconic(parent) != 0 || IsWindowVisible(parent) == 0 {
                 r = area
             }
-            let dpi = GetDpiForWindow(parent).max(96) as i32;
+            let dpi = scale::fit(s.w, s.h, scale::window(parent), area, 0);
             let (w, h) = (px(s.w, dpi), px(s.h, dpi));
             let x = ((r.left + r.right - w) / 2)
                 .min(area.right - w)
@@ -168,6 +197,7 @@ impl App {
                 return 1;
             }
             let prev = GetFocus();
+            scale::remember(win, dpi);
             WINDOW.set(win);
             ANSWER.set(None);
             let nodes = s.nodes.clone();

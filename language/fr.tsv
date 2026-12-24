@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.2.exe --profile "Laptop" ou DDCFlow-Rust-0.3.2.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.3.exe --profile "Laptop" ou DDCFlow-Rust-0.3.3.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -805,3 +805,11 @@ newsInputs	Dans Entrées, modifie plusieurs écrans côte à côte et enregistre
 newsStore	En changeant de dossier, charge les réglages existants ou transfère les réglages actuels avec sauvegarde.
 newsProfiles	Les flèches indiquent chaque entrée. Retire les écrans déconnectés un à un du profil.
 newsPlugin	Stream Deck réaffiche le nom du profil quand la touche réapparaît.
+newsScale	Mise à l’échelle et fenêtres compactes
+newsDpi	Le texte, les icônes, les menus et les boîtes de dialogue s’adaptent à l’échelle de l’écran cible.
+newsNarrow	Dans une fenêtre étroite, les curseurs passent sous les entrées et les actions des profils peuvent se répartir sur deux lignes.
+newsSlider	Cliquez sur le curseur ou faites glisser sa poignée. Relâchez pour appliquer la valeur affichée.
+newsSymbol	L’aperçu affiche les mêmes chiffres et couleurs contrastées que la zone de notification.
+newsVcp	Le diagnostic indique le nom de la fonction et désactive la lecture des codes bloqués.
+newsSetupScale	Le programme d’installation utilise l’échelle de Windows au démarrage.
+newsValues	Lisez les quatre valeurs de base depuis le tableau. Les résultats restent disponibles quand vous changez d’écran dans le diagnostic.

@@ -1,6 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-only
 Unicode true
 RequestExecutionLevel user
+ManifestDPIAware true
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "LogicLib.nsh"

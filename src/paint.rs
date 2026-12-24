@@ -41,7 +41,7 @@ fn dimensions(hwnd: HWND) -> (i32, i32, i32) {
     unsafe {
         let mut r = RECT::default();
         GetClientRect(hwnd, &mut r);
-        (r.right, r.bottom, GetDpiForWindow(hwnd).max(96) as i32)
+        (r.right, r.bottom, scale::window(hwnd))
     }
 }
 pub fn bgr(c: u32) -> u32 {
@@ -190,6 +190,31 @@ impl Canvas {
                         }
                     }
                 }
+                Shape::Level(b, k, percent) => {
+                    let number = s.nodes.iter().find_map(|n| match n.style {
+                        Style::Slider(v) if n.action == Act::Slider(*k) => v,
+                        _ => None,
+                    });
+                    let label = number.map_or_else(
+                        || "—".into(),
+                        |v| {
+                            if *percent {
+                                format!("{v} %")
+                            } else {
+                                v.to_string()
+                            }
+                        },
+                    );
+                    self.text(
+                        *b,
+                        &label,
+                        13,
+                        c.ink,
+                        if *percent { 500 } else { 600 },
+                        DT_RIGHT,
+                    );
+                }
+                Shape::Number(b, n, ink) => tray::preview(self.dc, *b, self.dpi, *n, *ink),
                 Shape::Mark(b) => {
                     let layer = self.layer();
                     layer.rounded(*b, b.2 * 29 / 128, Some(0x12847c), None, Some(0x045054));
@@ -420,7 +445,7 @@ impl Canvas {
             Edit => return,
             Static => self.text(full, &n.value, 13, c.ink, 400, DT_LEFT),
             Slider(v) => {
-                let x = 7.5 + (w - 15) as f32 * v.unwrap_or_default() as f32 / 100.;
+                let x = 8.5 + (w - 17) as f32 * v.unwrap_or_default() as f32 / 100.;
                 let mid = h / 2;
                 let color = if v.is_some() { c.key } else { c.muted };
                 let l = self.layer();
@@ -532,11 +557,17 @@ impl Canvas {
                 if hover || active {
                     self.fill(full, 8, if active { c.soft } else { c.panel });
                 }
-                self.glyph((11, 0, 24, h), n.icon, 17, fg);
+                let (start, size) = if w < 150 { (34, 13) } else { (44, 14) };
+                self.glyph(
+                    (start - 33 + (if w < 150 { 4 } else { 0 }), 0, 24, h),
+                    n.icon,
+                    17,
+                    fg,
+                );
                 self.text(
-                    (44, 0, w - 47, h),
+                    (start, 0, w - start - 2, h),
                     &n.value,
-                    14,
+                    size,
                     fg,
                     if active { 640 } else { 560 },
                     DT_LEFT,
@@ -645,18 +676,8 @@ fn render_into(hwnd: HWND, id: usize, target: HDC) {
             let dc = CreateCompatibleDC(target);
             let bitmap = CreateCompatibleBitmap(target, w, h);
             let old = SelectObject(dc, bitmap);
-            SetMapMode(dc, MM_ANISOTROPIC);
-            SetWindowExtEx(dc, 96, 96, null_mut());
-            SetViewportExtEx(dc, dpi, dpi, null_mut());
-            SetBkMode(dc, TRANSPARENT as i32);
-            SelectObject(dc, GetStockObject(DC_BRUSH));
-            SelectObject(dc, GetStockObject(DC_PEN));
-            let canvas = Canvas {
-                dc,
-                w: (w * 96 + dpi - 1) / dpi,
-                h: (h * 96 + dpi - 1) / dpi,
-                dpi,
-            };
+            // Cover the last pixel even when the scaled DIP edges round in
+            // opposite directions. A child shares the panel's corner color.
             let surface = if dropdown::is(hwnd) {
                 &dropdown::VIEW
             } else if prompt::is(if id == 0 { hwnd } else { GetParent(hwnd) }) {
@@ -665,6 +686,35 @@ fn render_into(hwnd: HWND, id: usize, target: HDC) {
                 &popup::VIEW
             } else {
                 &CURRENT
+            };
+            let base = surface.with_borrow(|s| {
+                if id == 0 {
+                    s.colors.bg
+                } else {
+                    s.nodes.get(id - 1).map_or(s.colors.bg, |n| n.surface)
+                }
+            });
+            SetDCBrushColor(dc, bgr(base));
+            FillRect(
+                dc,
+                &RECT {
+                    right: w,
+                    bottom: h,
+                    ..Default::default()
+                },
+                GetStockObject(DC_BRUSH),
+            );
+            SetMapMode(dc, MM_ANISOTROPIC);
+            SetWindowExtEx(dc, 96, 96, null_mut());
+            SetViewportExtEx(dc, dpi, dpi, null_mut());
+            SetBkMode(dc, TRANSPARENT as i32);
+            SelectObject(dc, GetStockObject(DC_BRUSH));
+            SelectObject(dc, GetStockObject(DC_PEN));
+            let canvas = Canvas {
+                dc,
+                w: scale::logical(w, dpi),
+                h: scale::logical(h, dpi),
+                dpi,
             };
             surface.with_borrow(|scene| {
                 if id == 0 {
@@ -682,8 +732,60 @@ fn render_into(hwnd: HWND, id: usize, target: HDC) {
     }
 }
 
+thread_local! {
+    static WINDOW_ICONS: Cell<[HICON;2]>=const{Cell::new([null_mut();2])};
+}
+pub fn release_icons() {
+    for icon in WINDOW_ICONS.replace([null_mut(); 2]) {
+        if !icon.is_null() {
+            unsafe {
+                DestroyIcon(icon);
+            }
+        }
+    }
+}
+pub fn window_icons(hwnd: HWND) {
+    let mut icons = WINDOW_ICONS.get();
+    let dpi = scale::requested(hwnd) as u32;
+    // LoadImage without LR_SHARED returns owned icons. The class icon is
+    // independent and remains valid for the notification area.
+    unsafe {
+        let instance = GetModuleHandleW(null());
+        for (i, (kind, metric)) in [(ICON_SMALL, SM_CXSMICON), (ICON_BIG, SM_CXICON)]
+            .into_iter()
+            .enumerate()
+        {
+            let size = GetSystemMetricsForDpi(metric, dpi);
+            let image = LoadImageW(
+                instance,
+                std::ptr::without_provenance(1),
+                IMAGE_ICON,
+                size,
+                size,
+                0,
+            );
+            if !image.is_null() {
+                SendMessageW(hwnd, WM_SETICON, kind as usize, image as isize);
+                if !icons[i].is_null() {
+                    DestroyIcon(icons[i]);
+                }
+                icons[i] = image;
+            }
+        }
+    }
+    WINDOW_ICONS.set(icons);
+}
 pub fn icon(instance: HINSTANCE) -> HICON {
-    let resource = unsafe { LoadIconW(instance, std::ptr::without_provenance(1)) };
+    let resource = unsafe {
+        LoadImageW(
+            instance,
+            std::ptr::without_provenance(1),
+            IMAGE_ICON,
+            32,
+            32,
+            0,
+        )
+    };
     if !resource.is_null() {
         return resource;
     }

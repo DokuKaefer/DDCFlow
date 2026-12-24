@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.2.exe --profile "Notebook" und DDCFlow-Rust-0.3.2.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.3.exe --profile "Notebook" und DDCFlow-Rust-0.3.3.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -805,3 +805,11 @@ newsInputs	Unter „Eingänge“ kannst du mehrere Monitore nebeneinander bearbe
 newsStore	Beim Wechsel des Speicherorts kannst du vorhandene Einstellungen laden oder deine aktuellen mit Sicherung übernehmen.
 newsProfiles	Pfeile zeigen den Eingang je Monitor. Getrennte Monitore kannst du einzeln aus dem Profil entfernen.
 newsPlugin	Stream Deck zeigt beim erneuten Einblenden der Taste den Namen des gespeicherten Profils.
+newsScale	Skalierung und kompakte Fenster
+newsDpi	Beim Wechsel des Bildschirms passen sich Schrift, Symbole, Menüs und Dialoge der Skalierung an.
+newsNarrow	In schmalen Fenstern stehen die Regler unter der Eingangsauswahl. Profilaktionen können umbrechen.
+newsSlider	Klicke auf eine Stelle des Reglers oder ziehe den Griff. Beim Loslassen wird der angezeigte Wert übernommen.
+newsSymbol	Die Vorschau der Taskleistensymbole zeigt dieselben Zahlen und Kontrastfarben wie der Infobereich.
+newsVcp	Die Diagnose zeigt vor der Abfrage den Namen des eingegebenen Codes. Gesperrte Codes kannst du nicht starten.
+newsSetupScale	Das Setup übernimmt die Windows-Skalierung beim Start.
+newsValues	Lies die vier Grundwerte einzeln aus der Tabelle. Beim Monitorwechsel bleiben die Ergebnisse in der geöffneten Diagnose erhalten.

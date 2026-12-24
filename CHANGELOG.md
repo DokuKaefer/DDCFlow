@@ -4,6 +4,10 @@
 
 ### Added
 
+* Die vier Grundwerte der Diagnose lassen sich direkt aus der Tabelle abrufen. Mit der Eingabetaste liest du einen eingegebenen Code aus.
+* Beim Wechsel des Monitors in der geöffneten Diagnose bleiben die bisherigen Ergebnisse je Bildschirm verfügbar.
+* Unter **Diagnose** siehst du beim Eingeben eines VCP-Codes die zugehörige Funktion. Bei gesperrten Codes bleibt **Auslesen** deaktiviert.
+
 * Das Setup für Windows x64 installiert DDCFlow Rust mit eigenem Startmenüeintrag. Du kannst einen Ordner wählen, eine Desktopverknüpfung und den Autostart einrichten, die Installation reparieren oder verschieben. Bei der Deinstallation bleiben deine Daten erhalten.
 * Unter **Eingänge** bearbeitest du die Monitore nebeneinander. Du kannst Änderungen je Karte speichern oder verwerfen und die Seriennummer auf Wunsch einblenden.
 * Nicht verbundene Monitore kannst du im Profil erkennen und ihre Zuordnung einzeln entfernen.
@@ -29,6 +33,12 @@
 
 ### Changed
 
+* In schmalen Fenstern stehen die Regler unter der Eingangsauswahl. Die Aktionen für Profile und Zeitpläne sowie die Einstellungen der Mausradschritte bekommen bei Bedarf mehr Platz.
+* Die Diagnose erklärt vor der ersten Abfrage die Leseoptionen. Messkarten erscheinen, sobald die ausführliche Abfrage läuft oder entsprechende Messwerte vorliegen.
+* Ein Klick auf den Regler wählt den Wert direkt. Beim Ziehen folgt die Zahlenanzeige dem Griff, beim Loslassen wird der Wert übernommen.
+* Zahlen im Infobereich sind geglättet und erhalten passend zur gewählten Schriftfarbe einen hellen oder dunklen Hintergrund. Die Vorschau zeigt dasselbe Symbol.
+* Setup und Deinstallation berücksichtigen die beim Start eingestellte Windows-Skalierung.
+
 * Das aktive Fenster hat unter Windows 11 einen dünnen blauen Rand und eine zum Farbschema passende Titelleiste. Die EXE zeigt im Explorer das App-Symbol und die Version.
 * Pfeile in Profilkarten verbinden Monitor und Eingang. Der Profileditor zeigt die Aktion zum Entfernen eines Kürzels nur bei einer Belegung.
 * In den Einstellungen findest du die Sicherung direkt unter der Speicherverwaltung. Die Schnellsteuerung und die Reiter der Automatisierung haben angepasste Abstände und Symbole.
@@ -42,6 +52,9 @@
 * Auswahllisten, Menüsymbole und die Monitorübersicht folgen dem gewählten Farbschema. Die Listen unterstützen Tastatur und Mausrad.
 
 ### Fixed
+
+* Beim Wechsel der Anzeigeskalierung bleiben Schriften, Symbole und Fensterinhalte aufeinander abgestimmt. Auch auf kleinen Arbeitsflächen bleiben die Bedienelemente erreichbar.
+* Auswahlmenüs, Rückfragen und die angeheftete Schnellsteuerung berücksichtigen die verfügbare Fläche am Bildschirmrand. Die anklickbaren Zeilen stimmen auch bei Zwischengrößen mit der Anzeige überein.
 
 * Bei mehreren Bildschirmen wird zunächst der Windows-Hauptmonitor ausgewählt.
 * Autostart-Einträge einer anderen Programmkopie bleiben beim Ändern der Einstellungen erhalten.

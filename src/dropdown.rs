@@ -28,6 +28,15 @@ impl Choices<'_> {
     fn height(&self) -> i32 {
         self.rows as i32 * ROW + 2 * INSET
     }
+    fn hit(&self, p: POINT, dpi: i32) -> Option<usize> {
+        if p.x < 0 || p.x >= px(self.width, dpi) || p.y < px(INSET, dpi) {
+            return None;
+        }
+        (0..self.rows)
+            .find(|row| p.y < px(INSET + (*row as i32 + 1) * ROW, dpi))
+            .map(|row| self.first + row)
+            .filter(|i| *i < self.items.len() && !self.blocked.contains(i))
+    }
     fn reveal(&mut self) {
         if let Some(i) = self.focus.or(self.marked) {
             if i < self.first {
@@ -127,6 +136,16 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
                 paint::render(h, 0);
                 0
             }
+            WM_NCDESTROY => {
+                scale::forget(h);
+                DefWindowProcW(h, msg, wp, lp)
+            }
+            WM_DPICHANGED | WM_DISPLAYCHANGE if is(h) => {
+                if GetCapture() == h {
+                    ReleaseCapture();
+                }
+                0
+            }
             WM_ERASEBKGND => 1,
             WM_MOUSEACTIVATE => MA_NOACTIVATE as isize,
             _ => DefWindowProcW(h, msg, wp, lp),
@@ -159,15 +178,13 @@ pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
                 bottom: p.y,
             };
         }
-        let mut mi = MONITORINFO {
-            cbSize: size_of::<MONITORINFO>() as u32,
-            ..Default::default()
+        let display = MonitorFromRect(&anchor, MONITOR_DEFAULTTONEAREST);
+        let r = scale::work(display)?;
+        let dpi = if MonitorFromWindow(parent, MONITOR_DEFAULTTONEAREST) == display {
+            scale::window(parent)
+        } else {
+            scale::monitor(display, parent)
         };
-        if GetMonitorInfoW(MonitorFromRect(&anchor, MONITOR_DEFAULTTONEAREST), &mut mi) == 0 {
-            return None;
-        }
-        let r = mi.rcWork;
-        let dpi = GetDpiForWindow(parent).max(96) as i32;
         let gap = px(5, dpi);
         let rows = labels.len().min(9);
         let above = anchor.top - r.top - gap;
@@ -175,10 +192,10 @@ pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
         let up = below < px(ROW * rows as i32 + 12, dpi) && above > below;
         let free = (if up { above } else { below }) * 96 / dpi;
         let rows = rows.min(((free - 12) / ROW).max(1) as usize);
-        let width = (anchor.right - anchor.left) * 96 / dpi;
+        let width = scale::logical(anchor.right - anchor.left, dpi);
         let longest = labels
             .iter()
-            .map(|t| t.chars().count() as i32 * 7 + 50)
+            .map(|t| paint::label_width(t, 13, 400) + 50)
             .max()
             .unwrap_or(0);
         let mut values = Choices {
@@ -234,6 +251,7 @@ pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
         if SetWindowRgn(window, region, 0) == 0 {
             DeleteObject(region);
         }
+        scale::remember(window, dpi);
         WINDOW.set(window);
         FIELD.set(field);
         VIEW.replace(values.scene());
@@ -254,14 +272,7 @@ pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
             }
             let mut point = msg.pt;
             ScreenToClient(window, &mut point);
-            let offset = point.y * 96 / dpi - INSET;
-            let index = values.first + (offset.max(0) / ROW) as usize;
-            let hit = (point.x >= 0
-                && point.x < w
-                && offset >= 0
-                && index < values.first + rows
-                && !blocked.contains(&index))
-            .then_some(index);
+            let hit = values.hit(point, dpi);
             match msg.message {
                 WM_MOUSEMOVE => {
                     if values.focus == hit {
@@ -385,4 +396,33 @@ pub fn preview(a: &App) -> Scene {
         colors: Colors::new(a.dark()),
     }
     .scene()
+}
+
+#[test]
+fn scaled_picker_uses_the_same_edges_for_paint_and_hit_testing() {
+    let items = vec![String::new(); 9];
+    let menu = Choices {
+        items: &items,
+        blocked: &[4],
+        marked: None,
+        focus: None,
+        first: 2,
+        rows: 5,
+        width: 217,
+        colors: Colors::new(true),
+    };
+    for dpi in [96, 120, 144, 168, 192, 216, 240, 288, 384] {
+        let at = |y| menu.hit(POINT { x: 12, y }, dpi);
+        assert!(at(px(INSET, dpi) - 1).is_none());
+        for row in 0..5 {
+            let expected = if row == 2 {
+                None
+            } else {
+                Some(2 + row as usize)
+            };
+            assert_eq!(at(px(INSET + row * ROW, dpi)), expected);
+            assert_eq!(at(px(INSET + (row + 1) * ROW, dpi) - 1), expected);
+        }
+        assert!(at(px(INSET + 5 * ROW, dpi)).is_none());
+    }
 }

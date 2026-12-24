@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.2.exe --profile "Laptop" o DDCFlow-Rust-0.3.2.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.3.exe --profile "Laptop" o DDCFlow-Rust-0.3.3.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -805,3 +805,11 @@ newsInputs	En Entradas puedes editar varias pantallas en paralelo y guardar o de
 newsStore	Al cambiar de carpeta, carga los ajustes existentes o copia los actuales con una copia de seguridad.
 newsProfiles	Las flechas indican cada entrada. Puedes quitar del perfil las pantallas desconectadas una a una.
 newsPlugin	Stream Deck recupera el nombre del perfil al volver a mostrar la tecla.
+newsScale	Escala y ventanas compactas
+newsDpi	El texto, los iconos, los menús y los diálogos se adaptan a la escala de la pantalla de destino.
+newsNarrow	En ventanas estrechas los controles se sitúan bajo las entradas y las acciones de perfil pueden ocupar dos líneas.
+newsSlider	Haz clic en el control o arrastra el indicador. Suelta para aplicar el valor mostrado.
+newsSymbol	La vista previa muestra los mismos números y colores de contraste que el área de notificación.
+newsVcp	El diagnóstico muestra el nombre de la función y desactiva la lectura de códigos restringidos.
+newsSetupScale	El instalador usa la escala de Windows al iniciarse.
+newsValues	Consulta los cuatro valores básicos desde la tabla. Los resultados se conservan al cambiar de monitor dentro del diagnóstico.

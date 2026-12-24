@@ -240,6 +240,11 @@ impl App {
                 self.scroll = 1645;
             }
             Nav(page) => {
+                if self.page != page
+                    && (page == Page::Diagnostics || self.page == Page::Diagnostics)
+                {
+                    self.clear_reports();
+                }
                 self.page = page;
                 self.tab = 0;
                 self.reset();
@@ -255,6 +260,9 @@ impl App {
                 self.selected = i;
                 self.pending = self.current().input.and_then(|n| n.try_into().ok());
                 self.reset();
+                if self.page == Page::Diagnostics {
+                    self.select_report();
+                }
             }
             Refresh => {
                 if self.jobs > 0 {
@@ -441,6 +449,9 @@ impl App {
             }
             Manual => {
                 let code = commands::code(self.field(0)).ok_or("invalidCode")?;
+                if let Some(reason) = commands::restriction(code) {
+                    return Err(reason);
+                }
                 self.action(Inspect(Some(code), false))?;
             }
             More => self.more = !self.more,

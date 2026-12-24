@@ -11,7 +11,17 @@ fn wait(a: &mut App) {
     }
 }
 fn check_page(a: &App) {
-    for (w, h) in [(760, 598), (904, 615), (1120, 756), (1550, 920)] {
+    for (w, h) in [
+        (750, 540),
+        (920, 555),
+        (921, 650),
+        (1020, 680),
+        (1021, 680),
+        (760, 598),
+        (904, 615),
+        (1120, 756),
+        (1550, 920),
+    ] {
         let s = Scene::compose(a, w, h);
         assert!(s.nodes.len() >= 2);
         for n in &s.nodes {
@@ -620,4 +630,256 @@ fn windows_wait_screen_never_contains_demo_devices_or_enables_writes() {
             .all(|n| !n.enabled || matches!(n.action, Act::Refresh | Act::Mode))
     );
     assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn dpi_transitions_on_hidden_window() {
+    unsafe {
+        let _session = vector::Session::start();
+        InitCommonControlsEx(&INITCOMMONCONTROLSEX {
+            dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
+            dwICC: ICC_BAR_CLASSES,
+        });
+        let instance = GetModuleHandleW(null());
+        let class = WNDCLASSW {
+            lpfnWndProc: Some(procedure),
+            hInstance: instance,
+            lpszClassName: w!("DDCFlow.ScaleTest"),
+            ..Default::default()
+        };
+        assert_ne!(RegisterClassW(&class), 0);
+        let hwnd = CreateWindowExW(
+            0,
+            class.lpszClassName,
+            null(),
+            WS_POPUP | WS_CLIPCHILDREN,
+            0,
+            0,
+            1120,
+            756,
+            null_mut(),
+            null_mut(),
+            instance,
+            null(),
+        );
+        assert!(!hwnd.is_null());
+        let mut a = App::new(hwnd, true);
+        sync(&mut a);
+        APP.set(Some(a));
+
+        let change = |dpi: i32, width, height| {
+            let outer = RECT {
+                right: px(width, dpi),
+                bottom: px(height, dpi),
+                ..Default::default()
+            };
+            SendMessageW(
+                hwnd,
+                WM_DPICHANGED,
+                dpi as usize * 0x10001,
+                (&outer as *const RECT) as isize,
+            );
+            let mut r = RECT::default();
+            GetClientRect(hwnd, &mut r);
+            assert_eq!((r.right, r.bottom), (outer.right, outer.bottom));
+            assert_eq!(scale::window(hwnd), dpi);
+            let (font, font_dpi) = FONT.get();
+            let mut lf = LOGFONTW::default();
+            assert!(
+                GetObjectW(
+                    font,
+                    size_of::<LOGFONTW>() as i32,
+                    (&mut lf as *mut LOGFONTW).cast()
+                ) > 0
+            );
+            assert_eq!((font_dpi, lf.lfHeight), (dpi, -px(14, dpi)));
+            CURRENT.with_borrow(|s| {
+                assert_eq!(s.h, height);
+                for (i, n) in s.nodes.iter().enumerate() {
+                    let h = child(hwnd, i + 1);
+                    assert_eq!(scale::window(h), dpi);
+                    assert_ne!(GetWindowRect(h, &mut r), 0);
+                    MapWindowPoints(null_mut(), hwnd, (&mut r as *mut RECT).cast(), 2);
+                    assert_eq!(
+                        (r.left, r.top, r.right - r.left, r.bottom - r.top),
+                        scale::bounds(n.rect, dpi),
+                        "{dpi} {:?}",
+                        n.action
+                    );
+                }
+            });
+        };
+        let measures =
+            || CURRENT.with_borrow(|s| s.nodes.iter().map(|n| n.rect).collect::<Vec<_>>());
+        change(96, 1120, 756);
+        let reference = measures();
+        let levels = [96, 110, 120, 144, 168, 192, 216, 240, 288, 384, 96];
+        for dpi in levels {
+            change(dpi, 1120, 756);
+            assert_eq!(measures(), reference);
+            paint::window_frame(hwnd, &format!("dpi-{}-Home", (dpi * 100 + 48) / 96));
+        }
+        let slider = child(
+            hwnd,
+            CURRENT.with_borrow(|s| {
+                s.nodes
+                    .iter()
+                    .position(|n| n.action == Act::Slider(0))
+                    .unwrap()
+                    + 1
+            }),
+        );
+        for dpi in [96, 120, 144, 168, 192, 240, 288, 384] {
+            change(dpi, 1120, 756);
+            let mut r = RECT::default();
+            GetClientRect(slider, &mut r);
+            let width = r.right as isize;
+            SendMessageW(slider, WM_LBUTTONDOWN, 1, 0);
+            assert_eq!(SendMessageW(slider, TBM_GETPOS, 0, 0), 0);
+            SendMessageW(slider, WM_MOUSEMOVE, 1, width);
+            assert_eq!(SendMessageW(slider, TBM_GETPOS, 0, 0), 100);
+            SendMessageW(slider, WM_MOUSEMOVE, 1, width / 2);
+            assert_eq!(SendMessageW(slider, TBM_GETPOS, 0, 0), 50);
+            APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().jobs, 0));
+            SendMessageW(slider, WM_LBUTTONUP, 0, width / 2);
+            let mut a = APP.with_borrow_mut(Option::take).unwrap();
+            assert!(a.jobs <= 1);
+            wait(&mut a);
+            assert_eq!(a.current().brightness, Some(50));
+            APP.set(Some(a));
+        }
+        change(96, 1120, 756);
+        event(|a| {
+            a.notice.clear();
+            Ok(true)
+        });
+        // Keep physical dimensions while changing logical dimensions.
+        change(120, 896, 605);
+        for (w, h) in [(750, 540), (960, 650), (1120, 756)] {
+            change(120, w, h);
+            for (p, _, _) in view::PAGES {
+                dispatch(Act::Nav(p));
+                change(120, w, h);
+                paint::window_frame(hwnd, &format!("dpi-125-{w}-{p:?}"));
+            }
+        }
+        dispatch(Act::Nav(Page::Diagnostics));
+        dispatch(Act::Inspect(None, true));
+        let mut a = APP.with_borrow_mut(Option::take).unwrap();
+        wait(&mut a);
+        sync(&mut a);
+        APP.set(Some(a));
+        change(144, 750, 540);
+        paint::window_frame(hwnd, "dpi-150-Readings");
+        dispatch(Act::Nav(Page::Controls));
+        dispatch(Act::Tab(2));
+        change(144, 1120, 756);
+        paint::window_frame(hwnd, "dpi-150-Symbols");
+        dispatch(Act::Nav(Page::Profiles));
+        dispatch(Act::Edit(Dialog::Profile(0)));
+        change(168, 750, 540);
+        paint::window_frame(hwnd, "dpi-175-Editor");
+        dispatch(Act::Cancel);
+        // Keep all controls reachable even on a short, heavily scaled desktop.
+        let small = RECT {
+            right: 1366,
+            bottom: 650,
+            ..Default::default()
+        };
+        SendMessageW(
+            hwnd,
+            WM_DPICHANGED,
+            192 * 0x10001,
+            (&small as *const RECT) as isize,
+        );
+        assert_eq!(scale::requested(hwnd), 192);
+        assert!(scale::window(hwnd) < 192);
+        CURRENT.with_borrow(|s| assert!(s.h >= 540 && s.w >= 540));
+        change(192, 1120, 756);
+        dispatch(Act::Nav(Page::Inputs));
+        let edit = || {
+            child(
+                hwnd,
+                CURRENT.with_borrow(|s| {
+                    s.nodes
+                        .iter()
+                        .position(|n| n.action == Act::Field(0))
+                        .unwrap()
+                        + 1
+                }),
+            )
+        };
+        SetWindowTextW(edit(), w!("Studio"));
+        for dpi in levels {
+            change(dpi, 750, 540);
+            assert_eq!(content(edit()), "Studio");
+            APP.with_borrow(|a| {
+                let a = a.as_ref().unwrap();
+                assert!(a.nav_dirty);
+                assert_eq!(a.jobs, 0);
+            });
+        }
+        dispatch(Act::SourceCancel(0));
+        APP.take();
+        assert_eq!(IsWindowVisible(hwnd), 0);
+        DestroyWindow(hwnd);
+        UnregisterClassW(class.lpszClassName, instance);
+        DeleteObject(FONT.replace((null_mut(), 0)).0);
+    }
+}
+
+#[test]
+fn diagnostics_require_a_read_and_validate_codes_before_submission() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    let actions = |a: &App| {
+        Scene::compose(a, 750, 540)
+            .nodes
+            .into_iter()
+            .filter(|n| n.enabled)
+            .map(|n| n.action)
+            .collect::<Vec<_>>()
+    };
+    assert!(!actions(&a).contains(&Act::Copy));
+    for n in [16, 18, 96, 98] {
+        assert!(actions(&a).contains(&Act::Inspect(Some(n), false)));
+    }
+    for (input, allowed) in [
+        ("", false),
+        ("0x04", false),
+        ("0x73", false),
+        ("0x13", false),
+        ("256", false),
+        ("96", true),
+        ("0x10", true),
+    ] {
+        a.put(0, input);
+        assert_eq!(actions(&a).contains(&Act::Manual), allowed);
+        assert_eq!(a.jobs, 0);
+    }
+    a.action(Act::Inspect(None, true)).unwrap();
+    wait(&mut a);
+    let count = a.info.values.len();
+    assert!(actions(&a).contains(&Act::Copy));
+    assert!(actions(&a).contains(&Act::More));
+    assert!(a.field(0).is_empty());
+    a.put(0, "0x10");
+    a.action(Act::Manual).unwrap();
+    wait(&mut a);
+    assert_eq!(a.info.values.len(), count);
+    let first = a.selected;
+    let second = (first + 1) % a.panels.len();
+    a.action(Act::Select(second)).unwrap();
+    assert!(a.info.values.is_empty());
+    a.action(Act::Inspect(None, false)).unwrap();
+    wait(&mut a);
+    assert_eq!(a.info.values.len(), 4);
+    a.action(Act::Select(first)).unwrap();
+    assert_eq!(a.info.values.len(), count);
+    assert_eq!(a.jobs, 0);
+    a.action(Act::More).unwrap();
+    check_page(&a);
+    a.panels[a.selected].blocked = true;
+    assert!(!actions(&a).contains(&Act::Manual));
+    assert!(!actions(&a).contains(&Act::Inspect(None, true)));
 }

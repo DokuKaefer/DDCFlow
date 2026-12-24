@@ -293,7 +293,8 @@ impl Scene {
         let r = x + w;
         let cfg = &a.cfg;
         let t = |k: &str| a.t(k);
-        self.panel((x, y, w, 114));
+        let stacked = w < 721;
+        self.panel((x, y, w, if stacked { 138 } else { 114 }));
         self.section(a, y, "mouse", "wheelSteps");
         self.words((r - 208, y + 15, 139, 36), t("overSliders"), 13, 400, c.ink);
         self.button(
@@ -306,12 +307,22 @@ impl Scene {
         let col = (w - 24) / 3;
         for (i, key) in LEVELS.iter().enumerate() {
             let left = x + 19 + col * i as i32;
+            if stacked {
+                self.words((left, y + 55, col - 8, 20), t(key), 13, 600, c.ink);
+                self.entry((left, y + 82, col - 32, 34), a, [0, 3, 4][i], t(key));
+                self.text((left + col - 26, y + 82, 22, 34), "%");
+                continue;
+            }
             self.glyph((left, y + 61, 20, 34), ICONS[i], c.muted);
             self.words((left + 25, y + 61, col - 125, 34), t(key), 13, 600, c.ink);
             self.entry((left + col - 98, y + 61, 62, 34), a, [0, 3, 4][i], t(key));
             self.text((left + col - 28, y + 61, 20, 34), "%");
         }
-        y += 132;
+        y += if stacked {
+            138 + self.gap()
+        } else {
+            114 + self.gap()
+        };
         for scope in 0..2 {
             let global = scope == 1;
             let key = if global { "globalWheel" } else { "trayWheel" };
@@ -456,19 +467,11 @@ impl Scene {
             );
             self.glyph((x + 76, yy + 6, 21, 34), ICONS[i], c.muted);
             self.text((x + 106, yy + 6, 175, 34), t(key));
-            self.shapes.push(Shape::Panel(
-                (r - 195, yy + 9, 38, 28),
-                0x11131b,
-                0x11131b,
-                5,
-            ));
-            self.words(
-                (r - 190, yy + 8, 38, 30),
-                engine::levels(a.current())[i].map_or("—".into(), |v| v.to_string()),
-                17,
-                650,
+            self.shapes.push(Shape::Number(
+                (r - 192, yy + 7, 32, 32),
+                engine::levels(a.current())[i],
                 cfg.ink(i),
-            );
+            ));
             self.button(
                 (r - 150, yy + 6, 83, 34),
                 format!("●  {}", t("symbolColor")),

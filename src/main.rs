@@ -22,6 +22,8 @@ mod pipe;
 mod popup;
 mod programs;
 mod prompt;
+mod scale;
+use scale::px;
 mod shortcut;
 mod startup;
 mod store;
@@ -51,6 +53,7 @@ use windows_sys::{
     },
     core::w,
 };
+const TBM_GETPOS: u32 = WM_USER;
 const SHOWN: u32 = WM_APP + 16;
 const PROBE: u32 = WM_APP + 15;
 const FILTER: u32 = WM_APP + 14;
@@ -68,9 +71,6 @@ thread_local! {
 }
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
-}
-fn px(v: i32, dpi: i32) -> i32 {
-    (v * dpi + 48) / 96
 }
 fn child(hwnd: HWND, id: usize) -> HWND {
     unsafe { GetDlgItem(hwnd, id as i32) }
@@ -112,13 +112,13 @@ fn collect_fields(a: &mut App) {
 fn sync(a: &mut App) {
     unsafe {
         let hwnd = a.hwnd;
-        let dpi = GetDpiForWindow(hwnd).max(96) as i32;
         let mut r = RECT::default();
         GetClientRect(hwnd, &mut r);
         if r.right <= 0 || r.bottom <= 0 {
             return;
         }
-        let (w, h) = (r.right * 96 / dpi, r.bottom * 96 / dpi);
+        let dpi = scale::layout(hwnd, r);
+        let (w, h) = (scale::logical(r.right, dpi), scale::logical(r.bottom, dpi));
         let scene = Scene::compose(a, w, h);
         a.scroll = a.scroll.clamp(0, (scene.bottom + 38 - h).max(0));
         let colors = scene.colors;
@@ -243,14 +243,14 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
                 SendMessageW(h, TBM_SETPOS, 0, v.unwrap_or_default() as isize);
             }
             EnableWindow(h, n.enabled as i32);
-            let (x, y, w, height) = n.rect;
+            let (x, y, w, height) = scale::bounds(n.rect, dpi);
             SetWindowPos(
                 h,
                 null_mut(),
-                px(x, dpi),
-                px(y, dpi),
-                px(w.max(1), dpi),
-                px(height.max(1), dpi),
+                x,
+                y,
+                w,
+                height,
                 (if matches!(n.action, Act::Problem(..)) {
                     0
                 } else {
@@ -363,6 +363,47 @@ unsafe extern "system" fn input_control(
         result
     }
 }
+// Match the thumb drawn in the trackbar. Pixel positions outside the
+// center-to-center interval clamp to the two endpoints while dragging.
+fn slider_at(x: i32, width: i32, dpi: i32) -> u8 {
+    let edge = 17.0 * dpi as f64 / 192.0;
+    let track = (width as f64 - 2.0 * edge).max(1.0);
+    (((x as f64 - edge) * 100.0 / track)
+        .round()
+        .clamp(0.0, 100.0)) as u8
+}
+fn drag_slider(hwnd: HWND, id: usize, msg: u32, lp: isize) -> bool {
+    unsafe {
+        let parent = GetParent(hwnd);
+        let current = if popup::is(parent) {
+            popup::node_at(id)
+        } else {
+            node(id)
+        };
+        if !current.is_some_and(|n| n.enabled && matches!(n.style, Style::Slider(Some(_))))
+            || IsWindowEnabled(hwnd) == 0
+        {
+            return false;
+        }
+        if msg == WM_LBUTTONDOWN {
+            SetFocus(hwnd);
+            SetCapture(hwnd);
+        }
+        if GetCapture() != hwnd {
+            return true;
+        }
+        let mut r = RECT::default();
+        GetClientRect(hwnd, &mut r);
+        let pos = slider_at(lp as i16 as i32, r.right, scale::window(hwnd));
+        SendMessageW(hwnd, TBM_SETPOS, 0, pos as isize);
+        let end = msg == WM_LBUTTONUP;
+        if end {
+            ReleaseCapture();
+        }
+        SendMessageW(parent, WM_HSCROLL, if end { 8 } else { 5 }, hwnd as isize);
+        true
+    }
+}
 unsafe extern "system" fn control(
     hwnd: HWND,
     msg: u32,
@@ -381,6 +422,12 @@ unsafe extern "system" fn control(
             WM_SETCURSOR => {
                 SetCursor(LoadCursorW(null_mut(), IDC_HAND));
                 return 1;
+            }
+            WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE
+                if (msg != WM_MOUSEMOVE || GetCapture() == hwnd)
+                    && drag_slider(hwnd, id, msg, lp) =>
+            {
+                return 0;
             }
             WM_MOUSEMOVE if HOVER.get() != id => {
                 HOVER.set(id);
@@ -496,7 +543,8 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             WM_COMMAND if lp != 0 && wp >> 16 == EN_CHANGE as usize => {
                 if APP.with_borrow(|a| {
                     a.as_ref().is_some_and(|a| {
-                        matches!(a.page, Page::News | Page::Inputs) && a.dialog.is_none()
+                        matches!(a.page, Page::News | Page::Inputs | Page::Diagnostics)
+                            && a.dialog.is_none()
                             || matches!(a.dialog, Some(Dialog::Profile(_)))
                     })
                 }) {
@@ -509,6 +557,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 }
                 if a.page == Page::Inputs && a.dialog.is_none() {
                     a.source_changed();
+                    return Ok(true);
+                }
+                if a.page == Page::Diagnostics && a.dialog.is_none() {
+                    a.nav_dirty = false;
                     return Ok(true);
                 }
                 if a.page != Page::News || a.dialog.is_some() {
@@ -543,10 +595,11 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             WM_HSCROLL if lp != 0 => {
                 let h = lp as HWND;
                 let id = GetDlgCtrlID(h) as usize;
-                let value = SendMessageW(h, WM_USER, 0, 0).clamp(0, 100) as u8;
+                let value = SendMessageW(h, TBM_GETPOS, 0, 0).clamp(0, 100) as u8;
                 if let Some(Act::Slider(k)) = node(id).map(|n| n.action) {
                     CURRENT.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(Some(value)));
                     InvalidateRect(h, null(), 0);
+                    InvalidateRect(hwnd, null(), 0);
                     if wp & 0xffff == 8 {
                         event(|a| {
                             a.set_level(k, value)?;
@@ -563,8 +616,15 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             }),
             WM_SIZE if wp != SIZE_MINIMIZED as usize => event(|_| Ok(true)),
             WM_SETTINGCHANGE => event(|_| Ok(true)),
-            WM_DPICHANGED => {
-                let r = &*(lp as *const RECT);
+            WM_NCDESTROY => {
+                paint::release_icons();
+                scale::forget(hwnd);
+                return DefWindowProcW(hwnd, msg, wp, lp);
+            }
+            WM_DPICHANGED if lp != 0 => {
+                scale::remember(hwnd, (wp & 0xffff) as i32);
+                paint::window_icons(hwnd);
+                let r = *(lp as *const RECT);
                 SetWindowPos(
                     hwnd,
                     null_mut(),
@@ -574,13 +634,16 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                     r.bottom - r.top,
                     SWP_NOZORDER | SWP_NOACTIVATE,
                 );
+                // Windows need not send WM_SIZE if only the scale changed.
+                event(|_| Ok(true));
             }
             WM_GETMINMAXINFO => {
-                let dpi = GetDpiForWindow(hwnd).max(96) as i32;
-                (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT {
-                    x: px(920, dpi),
-                    y: px(654, dpi),
-                };
+                let (mut x, mut y) = scale::outer(750, 540, scale::requested(hwnd));
+                if let Some(area) = scale::work(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) {
+                    x = x.min(area.right - area.left);
+                    y = y.min(area.bottom - area.top);
+                }
+                (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT { x, y };
                 return 0;
             }
             WM_TIMER if wp == 2 => {
@@ -702,8 +765,9 @@ fn main() {
         let dpi = GetDpiForSystem() as i32;
         let mut area = RECT::default();
         SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut area as *mut RECT).cast(), 0);
-        let width = px(1136, dpi).min(area.right - area.left);
-        let height = px(795, dpi).min(area.bottom - area.top);
+        let (width, height) = scale::outer(1120, 756, dpi);
+        let width = width.min(area.right - area.left);
+        let height = height.min(area.bottom - area.top);
         let hwnd = CreateWindowExW(
             0,
             class.lpszClassName,
@@ -721,6 +785,7 @@ fn main() {
         if hwnd.is_null() {
             return;
         }
+        paint::window_icons(hwnd);
         TASKBAR.set(RegisterWindowMessageW(w!("TaskbarCreated")));
         if !tester {
             tray::init(icon, hwnd);
@@ -808,6 +873,24 @@ fn main() {
                             dispatch(Act::Cancel);
                             continue;
                         }
+                    }
+                    VK_RETURN
+                        if editing
+                            && CURRENT.with_borrow(|s| {
+                                s.nodes.iter().any(|n| n.action == Act::Manual)
+                            }) =>
+                    {
+                        if msg.lParam & (1 << 30) == 0 {
+                            event(|a| {
+                                let valid = commands::code(a.field(0))
+                                    .is_some_and(|n| commands::restriction(n).is_none());
+                                if valid && !a.busy {
+                                    a.action(Act::Manual)?;
+                                }
+                                Ok(true)
+                            });
+                        }
+                        continue;
                     }
                     VK_RETURN if !editing => {
                         if msg.lParam & (1 << 30) == 0 {

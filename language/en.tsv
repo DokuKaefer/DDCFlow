@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.2.exe --profile "Laptop" or DDCFlow-Rust-0.3.2.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.3.exe --profile "Laptop" or DDCFlow-Rust-0.3.3.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -805,3 +805,11 @@ newsInputs	Edit multiple displays side by side under Inputs and save or discard 
 newsStore	When changing storage locations, load existing settings or transfer the current ones with a backup.
 newsProfiles	Arrows show the input per monitor. Remove disconnected displays individually from a profile.
 newsPlugin	Stream Deck restores the saved profile name when a key reappears.
+newsScale	Scaling and compact windows
+newsDpi	Text, icons, menus and dialogs adapt to the scale of the destination display.
+newsNarrow	In narrow windows the sliders move below the input selector and profile actions can wrap.
+newsSlider	Click the slider or drag its thumb. Release to apply the displayed value.
+newsSymbol	The preview shows the same numbers and contrast colors as the notification area.
+newsVcp	Diagnostics previews the feature name and disables the read button for restricted codes.
+newsSetupScale	Setup uses the Windows scale at startup.
+newsValues	Read the four basic values individually from the table. Results stay available when you switch monitors within Diagnostics.

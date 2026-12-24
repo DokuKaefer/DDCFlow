@@ -165,14 +165,7 @@ pub fn scene(a: &App) -> Scene {
                 s.button((40, y, 85, 32), t(key), "", Static, Act::Name);
                 s.button((128, y, 234, 32), t(key), "", Slider(v), Act::Slider(i))
                     .enabled = a.can_write() && !a.current().blocked && v.is_some() && !locked;
-                s.shapes.push(Shape::Text(
-                    (366, y, 48, 32),
-                    v.map(|n| format!("{n} %")).unwrap_or("—".into()),
-                    13,
-                    500,
-                    c.ink,
-                    DT_RIGHT,
-                ));
+                s.shapes.push(Shape::Level((366, y, 48, 32), i, true));
             }
             let y = if scheduled { 236 } else { 227 };
             s.glyph((14, y, 20, 36), "cable", c.muted);
@@ -288,6 +281,51 @@ fn hide() {
         }
     }
 }
+fn placement(area: RECT, p: POINT, requested: i32) -> (view::Rect, i32) {
+    let pad = px(9, requested);
+    let dpi = scale::fit(430, 418, requested, area, pad);
+    let w = px(430, dpi);
+    let height = px(418, dpi);
+    let left = area.left + pad;
+    let top = area.top + pad;
+    let x = (p.x - w / 2).clamp(left, (area.right - pad - w).max(left));
+    let above = p.y - height - pad;
+    let y = if above >= top || p.y > (area.top + area.bottom) / 2 {
+        above
+    } else {
+        p.y + pad
+    };
+    (
+        (
+            x,
+            y.clamp(top, (area.bottom - pad - height).max(top)),
+            w,
+            height,
+        ),
+        dpi,
+    )
+}
+fn position(h: HWND, rect: view::Rect, dpi: i32, show: bool) {
+    let (x, y, w, height) = rect;
+    scale::remember(h, dpi);
+    // SAFETY: the window owns its region after a successful SetWindowRgn.
+    unsafe {
+        let round = px(22, dpi);
+        let region = CreateRoundRectRgn(0, 0, w + 1, height + 1, round, round);
+        if SetWindowRgn(h, region, 0) == 0 {
+            DeleteObject(region);
+        }
+        SetWindowPos(
+            h,
+            HWND_TOPMOST,
+            x,
+            y,
+            w,
+            height,
+            if show { SWP_SHOWWINDOW } else { SWP_NOACTIVATE },
+        );
+    }
+}
 pub fn show(a: &mut App, index: Option<usize>) -> Check<()> {
     if a.offline() || a.monitor_mode.is_some() {
         return a.action(Act::Open);
@@ -338,27 +376,10 @@ pub fn show(a: &mut App, index: Option<usize>) -> Check<()> {
         let mut p = POINT::default();
         GetCursorPos(&mut p);
         let monitor = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
-        let mut info = MONITORINFO {
-            cbSize: size_of::<MONITORINFO>() as u32,
-            ..Default::default()
-        };
-        if GetMonitorInfoW(monitor, &mut info) == 0 {
-            return Err("trayError");
-        }
-        let r = info.rcWork;
-        SetWindowPos(h, HWND_TOPMOST, p.x, p.y, 1, 1, SWP_NOACTIVATE);
-        let dpi = GetDpiForWindow(h) as i32;
-        let s = scene(a);
-        let w = px(430, dpi);
-        let height = px(s.h, dpi);
-        let x = (p.x - w / 2).min(r.right - w - 5).max(r.left + 5);
-        let y = (p.y - height - 6).min(r.bottom - height - 5).max(r.top + 5);
-        let round = px(22, dpi);
-        let region = CreateRoundRectRgn(0, 0, w + 1, height + 1, round, round);
-        if SetWindowRgn(h, region, 0) == 0 {
-            DeleteObject(region);
-        }
-        SetWindowPos(h, HWND_TOPMOST, x, y, w, height, SWP_SHOWWINDOW);
+        let area = scale::work(monitor).ok_or("trayError")?;
+        let (rect, dpi) = placement(area, p, scale::monitor(monitor, h));
+        PIN.set(a.cfg.pinned);
+        position(h, rect, dpi, true);
         SetForegroundWindow(h);
         refresh(a);
     }
@@ -370,24 +391,10 @@ pub fn refresh(a: &mut App) {
         return;
     }
     let s = with_device(a, |app| scene(app));
-    let dpi = unsafe { GetDpiForWindow(h) } as i32;
+    let dpi = scale::window(h);
     let nodes = s.nodes.clone();
-    let height = s.h;
     let last = VIEW.replace(s);
     unsafe {
-        if last.h != height {
-            let mut rect = RECT::default();
-            GetWindowRect(h, &mut rect);
-            SetWindowPos(
-                h,
-                null_mut(),
-                rect.left,
-                rect.bottom - px(height, dpi),
-                px(430, dpi),
-                px(height, dpi),
-                SWP_NOACTIVATE | SWP_NOZORDER,
-            );
-        }
         install(h, dpi, &last, &nodes, null_mut());
         InvalidateRect(h, null(), 0);
     }
@@ -493,6 +500,37 @@ pub fn key(msg: &MSG) -> bool {
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
+            WM_NCDESTROY => {
+                scale::forget(h);
+                WINDOW.set(null_mut());
+                return DefWindowProcW(h, msg, wp, lp);
+            }
+            WM_DPICHANGED | WM_DISPLAYCHANGE | WM_SETTINGCHANGE if IsWindowVisible(h) != 0 => {
+                let mut rect = RECT::default();
+                if msg == WM_DPICHANGED && lp != 0 {
+                    rect = *(lp as *const RECT);
+                } else {
+                    GetWindowRect(h, &mut rect);
+                }
+                let monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);
+                if let Some(area) = scale::work(monitor) {
+                    let requested = if msg == WM_DPICHANGED {
+                        (wp & 0xffff) as i32
+                    } else {
+                        scale::monitor(monitor, h)
+                    };
+                    let anchor = POINT {
+                        x: (rect.left + rect.right) / 2,
+                        y: rect.bottom + px(9, requested),
+                    };
+                    let (rect, dpi) = placement(area, anchor, requested);
+                    position(h, rect, dpi, false);
+                    event(|a| {
+                        refresh(a);
+                        Ok(false)
+                    });
+                }
+            }
             WM_PAINT => paint::render(h, 0),
             WM_ERASEBKGND => return 1,
             WM_ACTIVATE if wp & 0xffff == 0 && !PIN.get() => hide(),
@@ -513,10 +551,11 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
             WM_HSCROLL if lp != 0 => {
                 let track = lp as HWND;
                 let id = GetDlgCtrlID(track) as usize;
-                let value = SendMessageW(track, WM_USER, 0, 0).clamp(0, 100) as u8;
+                let value = SendMessageW(track, TBM_GETPOS, 0, 0).clamp(0, 100) as u8;
                 if let Some(Act::Slider(k)) = node_at(id).map(|n| n.action) {
                     VIEW.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(Some(value)));
                     InvalidateRect(track, null(), 0);
+                    InvalidateRect(h, null(), 0);
                     if wp & 0xffff == 8 {
                         event(|a| {
                             with_device(a, |a| a.set_level(k, value))?;
@@ -548,4 +587,37 @@ fn preview_has_no_effect() {
         3
     );
     assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn tray_fits_offset_displays_and_chooses_side_of_taskbar() {
+    for dpi in [96, 120, 144, 168, 192, 216, 240, 288, 384] {
+        let area = RECT {
+            left: -1600,
+            top: -900,
+            right: 0,
+            bottom: 0,
+        };
+        let pad = px(9, dpi);
+        for at in [
+            POINT {
+                x: area.left + 1,
+                y: area.top + 1,
+            },
+            POINT {
+                x: area.right - 1,
+                y: area.bottom - 1,
+            },
+        ] {
+            let ((x, y, w, h), used) = placement(area, at, dpi);
+            assert!(x >= area.left + pad && x + w <= area.right - pad);
+            assert!(y >= area.top + pad && y + h <= area.bottom - pad);
+            assert!(used <= dpi && w == px(430, used) && h == px(418, used));
+            if at.y < (area.top + area.bottom) / 2 {
+                assert!(y > at.y);
+            } else {
+                assert!(y + h < at.y);
+            }
+        }
+    }
 }

@@ -1,19 +1,24 @@
 use super::*;
 use view::{Style::*, *};
 impl Scene {
+    pub fn wrap_profile_actions(&self, a: &App) -> bool {
+        self.w < 456 + paint::label_width(a.t("profiles"), 27, 650)
+    }
     pub fn profiles(&mut self, a: &App) {
+        let wrap = self.wrap_profile_actions(a);
+        let extra = if wrap { 46 } else { 0 };
         let (x, w) = (self.x, self.w);
         let r = x + w;
         let t = |k: &str| a.t(k);
         self.button(
-            (r - 120, 26, 120, 36),
+            (r - 120, self.top() + extra, 120, 36),
             t("addProfile"),
             "plus",
             Primary,
             Act::Edit(Dialog::Profile(a.cfg.profiles.len())),
         );
         self.button(
-            (r - 414, 26, 282, 36),
+            (r - 282 - if wrap { 0 } else { 132 }, self.top(), 282, 36),
             t("importButton"),
             "file-input",
             Plain,
@@ -29,8 +34,9 @@ impl Scene {
         } else {
             25
         };
-        self.hint((x, 77, w, intro_height), intro);
-        let mut y = 94 + intro_height;
+        let first = self.row_start() + extra - 2;
+        self.hint((x, first, w, intro_height), intro);
+        let mut y = first + intro_height + self.gap() - 1;
         for (i, p) in a.cfg.profiles.iter().enumerate() {
             let name = a.profile_name(p);
             let area = w - 254;
@@ -57,7 +63,7 @@ impl Scene {
             for (label, input) in labels {
                 let left = paint::label_width(&label, 13, 400).min((area - 22) / 2);
                 let right = paint::label_width(&input, 13, 400).min(area - left - 22);
-                if dx + left + right + 22 > area {
+                if dx > 0 && (dx + left + right + 22 > area - 20) {
                     dx = 0;
                     dy += 23;
                 }
@@ -199,17 +205,17 @@ impl Scene {
         let r = x + w;
         let t = |k: &str| a.t(k);
         self.button(
-            (r - 213, 26, 213, 36),
+            (r - 213, self.top(), 213, 36),
             t("rescan"),
             "refresh-cw",
             Plain,
             Act::Refresh,
         );
-        self.hint((x, 77, w, 27), t("sourceHint"));
+        self.hint((x, self.row_start() - 2, w, 27), t("sourceHint"));
         let order = a.order();
         let columns = (((w + 16) / 393).max(1) as usize).min(order.len().max(1));
         let width = (w + 16) / columns as i32 - 16;
-        let mut y = 121;
+        let mut y = self.row_start() + 18 + self.gap();
         for row in order.chunks(columns) {
             let mut height = 0;
             for (index, &j) in row.iter().enumerate() {
@@ -413,13 +419,13 @@ impl Scene {
         let r = x + w;
         let t = |k: &str| a.t(k);
         let cfg = &a.cfg;
-        self.tabs(a, &["wheel", "groups", "symbols", "osd"], 79);
-        let mut y = 134;
+        self.tabs(a, &["wheel", "groups", "symbols", "osd"], self.row_start());
+        let mut y = self.row_start() + 36 + self.gap();
         match a.tab {
             0 => y = self.wheel_page(a, y),
             1 => {
                 self.button(
-                    (r - 161, 26, 161, 36),
+                    (r - 161, self.top(), 161, 36),
                     t("newGroup"),
                     "plus",
                     Primary,
@@ -463,7 +469,7 @@ impl Scene {
         let t = |k: &str| a.t(k);
         let cfg = &a.cfg;
         self.button(
-            (r - 156, 26, 156, 36),
+            (r - 156, self.top(), 156, 36),
             t("newPlan"),
             "plus",
             Primary,
@@ -480,7 +486,7 @@ impl Scene {
         {
             let width = (paint::label_width(t(key), 13, 600) + 44).min(w / 3 - 6);
             self.button(
-                (left, 79, width, 36),
+                (left, self.row_start(), width, 36),
                 t(key),
                 icon,
                 Tab(a.tab == i),
@@ -488,7 +494,7 @@ impl Scene {
             );
             left += width + 6;
         }
-        let mut y = 134;
+        let mut y = self.row_start() + 36 + self.gap();
         let date = today().0;
         let paused = cfg.pause == date;
         let vacation = cfg.vacation[0] <= date && date <= cfg.vacation[1];
@@ -500,22 +506,21 @@ impl Scene {
                 || !cfg.login.is_empty()
                 || !cfg.shutdown.is_empty());
         let extra = if show_pause { 166 } else { 0 };
-        if self
-            .nodes
-            .last()
-            .is_some_and(|n| n.rect.0 + n.rect.2 + 10 > r - 260 - extra)
-        {
-            y += 47
+        let wrapped = left + 4 > r - 260 - extra;
+        let edge = if wrapped { x + 258 + extra } else { r };
+        if wrapped {
+            y += 44;
         }
+        let controls_y = y - 36 - self.gap();
         self.button(
-            (r - 258 - extra, y - 55, 112, 36),
+            (edge - 258 - extra, controls_y, 112, 36),
             t("location"),
             "map-pin",
             Plain,
             Act::Edit(Dialog::Location),
         );
         self.button(
-            (r - 139 - extra, y - 55, 139, 36),
+            (edge - 139 - extra, controls_y, 139, 36),
             t("vacation"),
             "tree-palm",
             Plain,
@@ -523,7 +528,7 @@ impl Scene {
         );
         if show_pause {
             self.button(
-                (r - 158, y - 55, 158, 36),
+                (edge - 158, controls_y, 158, 36),
                 t(if paused { "resume" } else { "pauseDay" }),
                 if paused { "play" } else { "pause" },
                 Plain,
@@ -841,7 +846,34 @@ impl Scene {
         let d = a.current();
         let info = &a.info;
         let active = info.id == d.id;
-        self.panel((x, 131, w, 309));
+        let narrow = w <= 710;
+        let delta = if narrow { 52 } else { 0 };
+        let metric = [
+            ("usageHours", 192),
+            ("trayInput", 96),
+            ("monitorHz", 174),
+            ("firmware", 201),
+            ("vcpVersion", 223),
+        ];
+        let metrics = a.progress.is_some_and(|total| total > 0)
+            || active
+                && metric
+                    .iter()
+                    .any(|&(_, n)| n != 96 && info.values.contains_key(&n));
+        let extra = active
+            && [182, 204, 214, 172]
+                .iter()
+                .any(|k| info.values.contains_key(k));
+        let metric_cols = if narrow { 3 } else { 5 };
+        let metric_height = if metrics {
+            if narrow { 156 } else { 78 }
+        } else {
+            0
+        };
+        let status_height = if active && !narrow { 44 } else { 68 };
+        let actions_y = 282 + delta + status_height + metric_height;
+        let height = actions_y - 131 + if active { 46 } else { 8 };
+        self.panel((x, 131, w, height));
         self.glyph((x + 20, 147, 21, 30), "monitor", c.key);
         self.sub((x + 49, 147, w - 350, 28), &d.model);
         self.hint(
@@ -881,7 +913,8 @@ impl Scene {
             }
         };
         let ed = d.edid_info.as_ref();
-        let col = (w - 40) / 4;
+        let cols = if narrow { 2 } else { 4 };
+        let col = (w - 40) / cols;
         for (i, (k, value)) in [
             (
                 "edidVendor",
@@ -931,12 +964,22 @@ impl Scene {
         .into_iter()
         .enumerate()
         {
-            let bx = x + 21 + col * i as i32;
-            self.hint((bx, 222, col - 5, 24), t(k));
-            self.text((bx, 245, col - if i == 3 { 40 } else { 5 }, 25), value);
+            let bx = x + 21 + col * (i as i32 % cols);
+            let base = 222 + i as i32 / cols * 52;
+            self.hint((bx, base, col - 5, 24), t(k));
+            self.text(
+                (bx, base + 23, col - if i == 3 { 40 } else { 5 }, 25),
+                value,
+            );
             if i == 3 {
-                self.button((bx + col - 36, 241, 32, 31), "", "eye", Icon, Act::Reveal)
-                    .name = t(if a.reveal {
+                self.button(
+                    (bx + col - 36, base + 19, 32, 31),
+                    "",
+                    "eye",
+                    Icon,
+                    Act::Reveal,
+                )
+                .name = t(if a.reveal {
                     "maskSerial"
                 } else {
                     "revealSerial"
@@ -944,109 +987,147 @@ impl Scene {
                 .into();
             }
         }
-        self.line(x + 20, 282, w - 40);
-        self.words(
-            (x + 21, 289, w - 276, 33),
-            format!(
-                "DDC/CI   ·   {}      {}  {}/4      {}  {}",
-                t(if d.blocked {
-                    "notread"
-                } else if d.input.is_none() {
-                    "unknown"
-                } else {
-                    "ddcReady"
-                }),
-                t("basics"),
-                engine::levels(d).iter().flatten().count() + usize::from(d.input.is_some()),
-                t("advertised"),
-                if active { info.codes.len() } else { 0 }
-            ),
-            13,
-            500,
-            c.key,
-        );
-        if let Some(total) = a.progress {
-            let status = if total == 0 {
-                t("batchWaiting").into()
-            } else {
-                t("batchProgress")
-                    .replace("{done}", &info.values.len().to_string())
-                    .replace("{total}", &total.to_string())
-            };
-            let done = if active { info.values.len() } else { 0 };
-            self.hint((r - 245, 289, 224, 33), status);
-            self.shapes
-                .push(Shape::Panel((x + 21, 319, w - 42, 4), c.edge, c.edge, 2));
-            if total > 0 && done > 0 {
-                self.shapes.push(Shape::Panel(
-                    (
-                        x + 21,
-                        319,
-                        (w - 42) * done.min(total) as i32 / total as i32,
-                        4,
-                    ),
-                    c.key,
-                    c.key,
-                    2,
-                ));
-            }
-        } else if active && !info.values.is_empty() {
-            let valid = info.values.values().flatten().count();
+        let status = 282 + delta;
+        self.line(x + 20, status, w - 40);
+        let mut y = 131 + height + self.gap();
+        if d.blocked {
             self.words(
-                (r - 212, 289, 189, 33),
-                t("responseCount")
-                    .replace("{valid}", &valid.to_string())
-                    .replace("{total}", &info.values.len().to_string()),
+                (x + 21, status + 10, w - 42, 40),
+                t("blocked"),
+                14,
+                500,
+                c.warn,
+            );
+            self.bottom = y;
+            return;
+        }
+        let count = if active {
+            [16, 18, 96, 98]
+                .iter()
+                .filter(|n| info.values.get(*n).is_some_and(Option::is_some))
+                .count()
+        } else {
+            0
+        };
+        let heading = t("connectionLabel");
+        if !active {
+            self.words((x + 21, status + 6, w - 42, 22), heading, 13, 600, c.ink);
+            self.hint(
+                (x + 21, status + 29, w - 42, 38),
+                t(if a.progress.is_some() {
+                    "batchWaiting"
+                } else {
+                    "diagHint"
+                }),
+            );
+        } else {
+            let valid = info.values.values().flatten().count();
+            let ready = t(if valid > 0 { "ddcReady" } else { "unavailable" });
+            let available = if info.codes.is_empty() {
+                "—".into()
+            } else {
+                info.codes.len().to_string()
+            };
+            let caption = format!(
+                "{heading}   ·   {ready}      {}  {count}/4      {}  {available}",
+                t("basics"),
+                t("advertised")
+            );
+            self.words(
+                (
+                    x + 21,
+                    status + 5,
+                    if narrow { w - 42 } else { w - 260 },
+                    28,
+                ),
+                caption,
                 13,
                 500,
                 if valid > 0 { c.key } else { c.warn },
             );
+            let (left, top) = if narrow {
+                (x + 21, status + 30)
+            } else {
+                (r - 235, status + 5)
+            };
+            if let Some(total) = a.progress {
+                let progress = if total == 0 {
+                    t("batchWaiting").into()
+                } else {
+                    t("batchProgress")
+                        .replace("{done}", &info.values.len().to_string())
+                        .replace("{total}", &total.to_string())
+                };
+                self.hint((left, top, r - left - 15, 28), progress);
+                let bar = status + status_height - 8;
+                self.shapes
+                    .push(Shape::Panel((x + 21, bar, w - 42, 4), c.edge, c.edge, 2));
+                if total > 0 {
+                    self.shapes.push(Shape::Panel(
+                        (
+                            x + 21,
+                            bar,
+                            (w - 42) * info.values.len().min(total) as i32 / total as i32,
+                            4,
+                        ),
+                        c.key,
+                        c.key,
+                        2,
+                    ));
+                }
+            } else {
+                self.hint(
+                    (left, top, r - left - 15, 28),
+                    t("responseCount")
+                        .replace("{valid}", &valid.to_string())
+                        .replace("{total}", &info.values.len().to_string()),
+                );
+            }
         }
-        let cell = (w - 35) / 5;
-        for (i, (key, n)) in [
-            ("usageHours", 192),
-            ("trayInput", 96),
-            ("monitorHz", 174),
-            ("firmware", 201),
-            ("vcpVersion", 223),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let left = x + 21 + i as i32 * cell;
-            self.shapes
-                .push(Shape::Panel((left, 329, cell - 8, 70), c.bg, c.edge, 10));
-            self.glyph(
-                (left + 8, 336, 17, 24),
-                ["clock", "cable", "activity", "monitor", "settings"][i],
-                c.key,
-            );
-            self.hint((left + 30, 336, cell - 38, 24), t(key));
-            self.words(
-                (left + 11, 358, cell - 17, 30),
-                a.reading(n),
-                17,
-                600,
-                if i == 0 { c.key } else { c.ink },
+        if metrics {
+            let cell = (w - 35) / metric_cols;
+            for (i, (key, n)) in metric.into_iter().enumerate() {
+                let left = x + 21 + i as i32 % metric_cols * cell;
+                let top = status + status_height + i as i32 / metric_cols * 78;
+                self.shapes
+                    .push(Shape::Panel((left, top, cell - 8, 70), c.bg, c.edge, 10));
+                self.glyph(
+                    (left + 8, top + 7, 17, 24),
+                    ["clock", "cable", "activity", "monitor", "settings"][i],
+                    c.key,
+                );
+                self.hint((left + 30, top + 7, cell - 42, 24), t(key));
+                self.words(
+                    (left + 11, top + 29, cell - 22, 30),
+                    a.reading(n),
+                    17,
+                    600,
+                    if i == 0 { c.key } else { c.ink },
+                );
+            }
+        }
+        if active {
+            if extra {
+                self.button(
+                    (x + 12, actions_y, 190, 30),
+                    t("moreMonitorInfo"),
+                    "chevron-down",
+                    Flat,
+                    Act::More,
+                );
+            }
+            let copy_width = (w - 220).min(355);
+            self.button(
+                (r - copy_width - 10, actions_y, copy_width, 30),
+                t("diagReport"),
+                "copy",
+                Flat,
+                Act::Copy,
             );
         }
-        self.button(
-            (x + 12, 404, 226, 30),
-            t("moreMonitorInfo"),
-            "chevron-down",
-            Flat,
-            Act::More,
-        );
-        self.button(
-            (r - 365, 404, 355, 30),
-            t("diagReport"),
-            "copy",
-            Flat,
-            Act::Copy,
-        );
-        let mut y = 454;
-        if a.more {
-            self.panel((x, y, w, 75));
+        if extra && a.more {
+            let height = 75 + delta;
+            self.panel((x, y, w, height));
             for (i, (label, n)) in [
                 ("vcpB6", 182),
                 ("osdLang", 204),
@@ -1056,30 +1137,74 @@ impl Scene {
             .into_iter()
             .enumerate()
             {
-                self.hint((x + 21 + i as i32 * col, y + 9, col, 23), t(label));
-                self.text((x + 21 + i as i32 * col, y + 35, col, 25), a.reading(n));
+                let bx = x + 21 + (i as i32 % cols) * col;
+                let top = y + 9 + (i as i32 / cols) * 52;
+                self.hint((bx, top, col - 4, 23), t(label));
+                self.text((bx, top + 26, col - 4, 25), a.reading(n));
             }
-            y += 89;
+            y += height + 14;
         }
-        let mut codes = if active { info.codes.clone() } else { vec![] };
+        let mut codes = vec![16, 18, 96, 98];
         if active {
+            codes.extend(&info.codes);
             codes.extend(info.values.keys());
             codes.sort();
             codes.dedup();
         }
-        self.panel((x, y, w, 175 + codes.len() as i32 * 39));
+        let entered = commands::code(a.field(0));
+        let restricted = entered.and_then(commands::restriction);
+        let hint = if let Some(n) = entered {
+            let mut label = format!("0x{n:02X} · {}", a.feature(n));
+            if let Some(k) = restricted.or_else(|| (n == 0x52).then_some("vcpEventHint")) {
+                label.push_str(&format!(" · {}", t(k)));
+            }
+            label
+        } else {
+            t("vcpHint").into()
+        };
+        let detailed = active && [16, 18, 96, 98].iter().all(|n| info.values.contains_key(n));
+        let hint_extra = match (narrow, detailed) {
+            (true, true) => 26,
+            (false, true) => 0,
+            (true, false) => -17,
+            (false, false) => -34,
+        };
+        self.panel((x, y, w, 175 + hint_extra + codes.len() as i32 * 39));
         self.glyph((x + 18, y + 20, 22, 37), "search", c.key);
         self.sub((x + 49, y + 20, w - 332, 37), t("vcpExplorer"));
         self.entry((r - 269, y + 20, 125, 38), a, 0, t("vcpCode"));
+        self.nodes.last_mut().unwrap().cue = t("codeExample").into();
         self.button(
             (r - 132, y + 20, 110, 38),
             t("readCode"),
             "",
             Plain,
             Act::Manual,
+        )
+        .enabled = !a.busy && entered.is_some() && restricted.is_none();
+        self.words(
+            (x + 22, y + 60, w - 44, if narrow { 38 } else { 27 }),
+            hint,
+            13,
+            400,
+            if restricted.is_some() {
+                c.warn
+            } else {
+                c.muted
+            },
         );
-        self.hint((x + 22, y + 60, w - 44, 28), t("vcpHint"));
-        self.hint((x + 22, y + 85, w - 44, 37), t("batchHint"));
+        if detailed {
+            self.hint(
+                (
+                    x + 22,
+                    y + if narrow { 99 } else { 85 },
+                    w - 44,
+                    if narrow { 48 } else { 37 },
+                ),
+                t("batchHint"),
+            );
+        }
+        y += hint_extra;
         self.line(x + 22, y + 122, w - 44);
         for (n, k) in [
             (21, "vcpCode"),
@@ -1096,7 +1221,7 @@ impl Scene {
             self.text((x + 100, y, w - 370, 38), a.feature(n));
             self.hint(
                 (r - 260, y, 85, 38),
-                if info.codes.contains(&n) {
+                if active && info.codes.contains(&n) {
                     t("listed")
                 } else {
                     "—"
@@ -1105,15 +1230,23 @@ impl Scene {
             if let Some(reason) = commands::restriction(n) {
                 self.hint((r - 167, y, 150, 38), t(reason));
             } else {
-                self.text((r - 167, y, 111, 38), a.reading(n));
-                self.button(
+                self.text(
+                    (r - 167, y, 111, 38),
+                    if active && info.values.contains_key(&n) {
+                        a.reading(n)
+                    } else {
+                        "—".into()
+                    },
+                );
+                let read = self.button(
                     (r - 54, y + 2, 33, 33),
                     "",
                     "refresh-cw",
                     Icon,
                     Act::Inspect(Some(n), false),
-                )
-                .name = format!("{} 0x{n:02X}", t("readCode"));
+                );
+                read.enabled = !a.busy;
+                read.name = format!("{} 0x{n:02X}", t("readCode"));
             }
             y += 39;
         }
@@ -1343,14 +1476,19 @@ impl Scene {
         let t = |k: &str| a.t(k);
         let (x, w, c) = (self.x, self.w, self.colors);
         let right = x + w;
-        self.entry((right - 260, 25, 260, 38), a, 0, t("searchHistory"));
+        self.entry(
+            (right - 260, self.top() - 1, 260, 38),
+            a,
+            0,
+            t("searchHistory"),
+        );
         let field = self.nodes.last_mut().unwrap();
         field.rect.0 += 25;
         field.rect.2 -= if a.field(0).is_empty() { 25 } else { 52 };
-        self.glyph((right - 253, 27, 24, 34), "search", c.muted);
+        self.glyph((right - 253, self.top() + 1, 24, 34), "search", c.muted);
         if !a.field(0).is_empty() {
             self.button(
-                (right - 34, 27, 34, 34),
+                (right - 34, self.top() + 1, 34, 34),
                 "",
                 "x",
                 Icon,
@@ -1359,12 +1497,25 @@ impl Scene {
             .name = t("clearSearch").into();
         }
         let filter = a.field(0).trim().to_lowercase();
-        let mut y = 82;
+        let mut y = self.row_start();
         let left = x + 27;
         let width = w - 27;
         for (i, (version, title, labels)) in [
             (
                 env!("CARGO_PKG_VERSION"),
+                "newsScale",
+                &[
+                    "newsDpi",
+                    "newsNarrow",
+                    "newsSlider",
+                    "newsSymbol",
+                    "newsVcp",
+                    "newsValues",
+                    "newsSetupScale",
+                ][..],
+            ),
+            (
+                "0.3.2",
                 "newsInstaller",
                 &[
                     "newsFrame",

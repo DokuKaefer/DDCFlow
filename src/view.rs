@@ -154,6 +154,8 @@ pub enum Shape {
     Glyph(Rect, &'static str, i32, u32),
     Grid(Rect),
     Mark(Rect),
+    Number(Rect, Option<u8>, u32),
+    Level(Rect, usize, bool),
     Dot(i32, i32, u32),
 }
 #[derive(Clone, Copy)]
@@ -354,8 +356,9 @@ impl Scene {
     }
     pub fn compose(a: &App, width: i32, height: i32) -> Self {
         let c = Colors::new(a.dark());
-        let side = if width < 880 { 164 } else { 198 };
-        let margin = if width < 940 { 18 } else { 32 };
+        let compact = width <= 1020;
+        let side = if compact { 170 } else { 198 };
+        let margin = if compact { 20 } else { 32 };
         let w = (width - side - 2 * margin).min(1096);
         let x = side + (width - side - w) / 2;
         let mut v = Self {
@@ -371,11 +374,22 @@ impl Scene {
             .push(Shape::Panel((0, 0, side, height), c.side, c.side, 0));
         v.shapes
             .push(Shape::Panel((side - 1, 0, 1, height), c.edge, c.edge, 0));
-        v.shapes.push(Shape::Mark((22, 23, 34, 34)));
-        v.words((67, 23, 120, 34), t("brand"), 20, 700, c.ink);
+        let brand = if compact { 18 } else { 22 };
+        v.shapes.push(Shape::Mark((brand, 23, 34, 34)));
+        v.words(
+            (brand + 45, 23, side - brand - 45, 34),
+            t("brand"),
+            20,
+            700,
+            c.ink,
+        );
         for (i, &(page, key, icon)) in PAGES[..7].iter().enumerate() {
             v.button(
-                (14, 89 + 49 * i as i32, side - 29, 43),
+                if height < 565 {
+                    (14, 74 + 44 * i as i32, side - 29, 40)
+                } else {
+                    (14, 89 + 49 * i as i32, side - 29, 43)
+                },
                 t(key),
                 icon,
                 Style::Nav(page == a.page),
@@ -446,7 +460,9 @@ impl Scene {
         let mut fixed = v.nodes.len();
         {
             let title = PAGES.iter().find(|p| p.0 == a.page).unwrap().1;
-            v.words((x, 25, w, 38), t(title), 27, 650, c.ink);
+            let wrapped = a.page == Page::Profiles && v.wrap_profile_actions(a);
+            let y = v.top() + if wrapped { 22 } else { -1 };
+            v.words((x, y, w, 38), t(title), 27, 650, c.ink);
             if a.offline() {
                 v.panel((x, 90, w, 142));
                 v.sub(
@@ -503,13 +519,26 @@ impl Scene {
                 v.dialog(a, d);
             }
         }
-        let distance = a.scroll.min((v.bottom - height + 38).max(0));
+        let inset = if a.dialog.is_none() && matches!(a.page, Page::Diagnostics | Page::Settings) {
+            79 - v.row_start()
+        } else {
+            0
+        };
+        v.bottom -= inset;
+        let distance = a.scroll.min((v.bottom - height + 38).max(0)) + inset;
+        if inset > 0
+            && let Shape::Text(r, ..) = &mut v.shapes[offset]
+        {
+            r.1 += inset;
+        }
         for shape in &mut v.shapes[offset..] {
             match shape {
                 Shape::Panel(r, ..)
                 | Shape::Text(r, ..)
                 | Shape::Glyph(r, ..)
                 | Shape::Grid(r)
+                | Shape::Level(r, ..)
+                | Shape::Number(r, ..)
                 | Shape::Mark(r) => r.1 -= distance,
                 Shape::Dot(_, y, _) => *y -= distance,
             }
@@ -622,29 +651,49 @@ impl Scene {
         }
         v
     }
+    pub fn top(&self) -> i32 {
+        if self.w <= 810 && self.x == 190 {
+            20
+        } else {
+            26
+        }
+    }
+    pub fn gap(&self) -> i32 {
+        if self.w <= 710 {
+            12
+        } else if self.top() == 20 {
+            15
+        } else {
+            18
+        }
+    }
+    pub fn row_start(&self) -> i32 {
+        self.top() + 36 + self.gap()
+    }
     fn home(&mut self, a: &App) {
         let (x, w, h, c) = (self.x, self.w, self.h, self.colors);
         let r = x + w;
         let t = |k: &str| a.t(k);
         self.button(
-            (r - 125, 26, 125, 36),
+            (r - 125, self.top(), 125, 36),
             t("refresh"),
             "refresh-cw",
             Style::Plain,
             Act::Refresh,
         );
-        self.sub((x, 80, 240, 30), t("quick"));
+        let quick = self.row_start();
+        self.sub((x, quick, 240, 30), t("quick"));
         self.button(
-            (r - 146, 80, 146, 30),
+            (r - 146, quick, 146, 30),
             t("addProfile"),
             "plus",
             Style::Flat,
             Act::Edit(Dialog::Profile(a.cfg.profiles.len())),
         );
-        let (mut bx, mut y) = (x, 118);
+        let (mut bx, mut y) = (x, quick + 38);
         for (i, p) in a.cfg.profiles.iter().enumerate() {
             let name = a.profile_name(p);
-            let size = (28 + name.chars().count() as i32 * 7).min(250);
+            let size = (25 + paint::label_width(&name, 13, 600)).min(250);
             if bx + size > r {
                 bx = x;
                 y += 44;
@@ -665,8 +714,14 @@ impl Scene {
                 );
             }
         }
-        y += 54;
-        let gh = (h * 34 / 100).clamp(181, 300);
+        y += 36 + self.gap();
+        let narrow = w <= 710;
+        let compact = self.top() == 20;
+        let gh = if narrow {
+            181
+        } else {
+            (h * 34 / 100).clamp(181, 300)
+        };
         self.shapes.push(Shape::Grid((x, y, w, gh + 54)));
         self.words((x + 18, y + 13, 200, 30), t("layout"), 13, 600, c.muted);
         self.button(
@@ -735,56 +790,95 @@ impl Scene {
                 }
             );
         }
-        y += gh + 72;
+        y += gh + 54 + self.gap();
         let d = &a.panels[a.selected];
-        self.panel((x, y, w, 144));
+        let height = if narrow {
+            200
+        } else if compact {
+            138
+        } else {
+            144
+        };
+        self.panel((x, y, w, height));
         let split = x + 53 + ((w - 78) * 100 / 215).max(244);
-        self.shapes
-            .push(Shape::Panel((split, y + 22, 1, 100), c.edge, c.edge, 0));
-        self.shapes.push(Shape::Panel(
-            (x + 25, y + 25, 53, 34),
-            0x0d827c,
-            0x0d827c,
-            5,
-        ));
-        self.shapes.push(Shape::Text(
-            (x + 25, y + 24, 53, 34),
-            d.number.clone(),
-            17,
-            600,
-            0xffffff,
-            DT_CENTER,
-        ));
-        self.shapes
-            .push(Shape::Panel((x + 49, y + 59, 5, 4), c.muted, c.muted, 0));
-        self.shapes
-            .push(Shape::Panel((x + 41, y + 63, 21, 2), c.muted, c.muted, 0));
+        let pad = if compact { 19 } else { 25 };
+        let left = x + pad;
+        let caption = if narrow { left } else { left + 66 };
+        let switch_right = if narrow { r - pad } else { split - pad - 3 };
+        let switch_y = if narrow { y + 20 } else { y + 58 + pad };
+        let input_x = if narrow { switch_right - 296 } else { left };
+        let detail = if narrow {
+            input_x - 48
+        } else {
+            switch_right - 35
+        };
+        if narrow {
+            self.line(left, y + 78, w - 2 * pad);
+        } else {
+            self.shapes.push(Shape::Panel(
+                (split, y + pad - 3, 1, height - 2 * pad + 6),
+                c.edge,
+                c.edge,
+                0,
+            ));
+            self.shapes
+                .push(Shape::Panel((left, y + pad, 53, 34), 0x0d827c, 0x0d827c, 5));
+            self.shapes.push(Shape::Text(
+                (left, y + pad - 1, 53, 34),
+                d.number.clone(),
+                17,
+                600,
+                0xffffff,
+                DT_CENTER,
+            ));
+            self.shapes.push(Shape::Panel(
+                (left + 24, y + pad + 34, 5, 4),
+                c.muted,
+                c.muted,
+                0,
+            ));
+            self.shapes.push(Shape::Panel(
+                (left + 16, y + pad + 38, 21, 2),
+                c.muted,
+                c.muted,
+                0,
+            ));
+        }
+        let name_w = detail - caption - if compact { 2 } else { 70 };
         self.words(
-            (x + 91, y + 20, split - x - 224, 27),
+            (caption, y + pad - 5, name_w, 27),
             a.name(a.selected),
             19,
             600,
             c.ink,
         );
         self.hint(
-            (x + 91, y + 47, split - x - 96, 21),
+            (
+                caption,
+                y + pad + 22,
+                if narrow { name_w } else { split - caption - 5 },
+                21,
+            ),
             format!("{} · {} × {}", d.model, d.width, d.height),
         );
-        let ok = !d.blocked && (d.input.is_some() || engine::levels(d).iter().any(Option::is_some));
-        self.shapes.push(Shape::Dot(
-            split - 129,
-            y + 37,
-            if ok { 0x20b98e } else { c.warn },
-        ));
-        self.words(
-            (split - 119, y + 25, 56, 24),
-            t("connectionLabel"),
-            12,
-            400,
-            if ok { c.key } else { c.warn },
-        );
+        if !compact {
+            let ok =
+                !d.blocked && (d.input.is_some() || engine::levels(d).iter().any(Option::is_some));
+            self.shapes.push(Shape::Dot(
+                split - 129,
+                y + 37,
+                if ok { 0x20b98e } else { c.warn },
+            ));
+            self.words(
+                (split - 119, y + 25, 56, 24),
+                t("connectionLabel"),
+                12,
+                400,
+                if ok { c.key } else { c.warn },
+            );
+        }
         self.button(
-            (split - 63, y + 18, 36, 36),
+            (detail, y + 18, 36, 36),
             "",
             "info",
             Style::Icon,
@@ -797,7 +891,7 @@ impl Scene {
             t("next").into()
         };
         self.button(
-            (x + 25, y + 83, split - x - 179, 39),
+            (input_x, switch_y, switch_right - input_x - 126, 39),
             source,
             "",
             Style::Drop,
@@ -805,7 +899,7 @@ impl Scene {
         )
         .enabled = !d.blocked;
         self.button(
-            (split - 144, y + 84, 116, 37),
+            (switch_right - 116, switch_y + 1, 116, 37),
             t("switch"),
             "arrow-right-left",
             Style::Plain,
@@ -816,36 +910,35 @@ impl Scene {
             && a.pending.is_some()
             && a.pending.map(u32::from) != d.input;
         for (i, value) in engine::levels(d).into_iter().enumerate() {
-            let yy = y + 17 + 38 * i as i32;
+            let (start, yy, line_h) = if narrow {
+                (x + 13, y + 89 + 30 * i as i32, 30)
+            } else {
+                (split + pad - 5, y + pad - 8 + 38 * i as i32, 34)
+            };
+            let track = start + 117;
             let icon = ["sun", "contrast", "volume-2"][i];
-            self.glyph((split + 20, yy, 27, 34), icon, c.muted);
+            self.glyph((start, yy, 27, line_h), icon, c.muted);
             self.button(
-                (split + 51, yy, 84, 34),
+                (start + 31, yy, 84, line_h),
                 t(LEVELS[i]),
                 "",
                 Style::Static,
                 Act::Name,
             );
             self.button(
-                (split + 137, yy, r - split - 196, 34),
+                (track, yy, r - track - pad - 34, line_h),
                 t(LEVELS[i]),
                 "",
                 Style::Slider(value),
                 Act::Slider(i),
             )
             .enabled = value.is_some() && !d.blocked && a.can_write();
-            self.shapes.push(Shape::Text(
-                (r - 52, yy, 32, 34),
-                value.map(|n| n.to_string()).unwrap_or("—".into()),
-                13,
-                600,
-                c.ink,
-                DT_RIGHT,
-            ));
+            self.shapes
+                .push(Shape::Level((r - pad - 27, yy, 32, line_h), i, false));
         }
-        self.bottom = y + 144;
+        self.bottom = y + height;
         if d.blocked {
-            self.words((x, y + 149, w, 32), t("inactive"), 14, 500, c.warn);
+            self.words((x, self.bottom + 5, w, 32), t("inactive"), 14, 500, c.warn);
             self.bottom += 37;
         }
     }

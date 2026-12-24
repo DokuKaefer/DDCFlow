@@ -380,10 +380,12 @@ impl Session {
                 .iter()
                 .find(|d| d.id == id)
                 .ok_or("missingTarget")?;
-            info.codes = vec![
-                2, 4, 5, 8, 11, 12, 16, 18, 20, 22, 24, 26, 96, 98, 172, 174, 182, 192, 201, 204,
-                214, 223,
-            ];
+            if code.is_none() {
+                info.codes = vec![
+                    2, 4, 5, 8, 11, 12, 16, 18, 20, 22, 24, 26, 96, 98, 172, 174, 182, 192, 201,
+                    204, 214, 223,
+                ];
+            }
             for (n, v, max) in [
                 (16, d.brightness.unwrap_or(0) as u32, 100),
                 (18, d.contrast.unwrap_or(0) as u32, 100),

@@ -182,7 +182,7 @@ impl Layer {
                 if GdipSaveGraphics(self.g, &mut state) == 0 {
                     GdipSetClipPath(self.g, path, CombineModeIntersect);
                     let size = w * 0.49;
-                    if GdipCreatePen1(0x1b60d9c4, size * 0.63, UnitPixel, &mut pen) == 0 {
+                    if GdipCreatePen1(0x1b60d9c4, size * 0.63, UnitWorld, &mut pen) == 0 {
                         GdipDrawEllipse(
                             self.g,
                             pen,
@@ -198,7 +198,7 @@ impl Layer {
             }
             if let Some(color) = edge {
                 let mut pen = null_mut();
-                GdipCreatePen1(rgb(color), 1., UnitPixel, &mut pen);
+                GdipCreatePen1(rgb(color), 1., UnitWorld, &mut pen);
                 if !pen.is_null() {
                     GdipDrawPath(self.g, pen, path);
                     GdipDeletePen(pen);
@@ -224,7 +224,7 @@ impl Layer {
         let width = if key.starts_with("mark") { 1.69 } else { 1.8 };
         unsafe {
             let mut pen = null_mut();
-            if self.g.is_null() || GdipCreatePen1(rgb(color), k * width, UnitPixel, &mut pen) != 0 {
+            if self.g.is_null() || GdipCreatePen1(rgb(color), k * width, UnitWorld, &mut pen) != 0 {
                 return;
             }
             GdipSetPenLineCap197819(pen, LineCapRound, LineCapRound, DashCapRound);

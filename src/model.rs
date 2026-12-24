@@ -85,6 +85,7 @@ pub struct App {
     pub autostart: bool,
     pub fields: BTreeMap<usize, String>,
     pub info: Diagnostics,
+    reports: BTreeMap<String, Diagnostics>,
     pub languages: lang::Languages,
     pub problems: Vec<(String, ddc::DdcFailure, bool)>,
     pub more: bool,
@@ -157,6 +158,7 @@ impl App {
             autostart: !sandbox && store::registered(),
             fields: BTreeMap::new(),
             info: Diagnostics::default(),
+            reports: BTreeMap::new(),
             problems: vec![],
             more: false,
             reveal: false,
@@ -515,6 +517,24 @@ impl App {
     pub fn put(&mut self, i: usize, value: impl ToString) {
         self.fields.insert(i, value.to_string());
     }
+    pub fn clear_reports(&mut self) {
+        self.info = Diagnostics::default();
+        self.reports.clear();
+        self.more = false;
+    }
+    pub fn select_report(&mut self) {
+        if self.info.id == self.current().id {
+            return;
+        }
+        let previous = std::mem::take(&mut self.info);
+        if !previous.id.is_empty() {
+            self.reports.insert(previous.id.clone(), previous);
+        }
+        let id = self.current().id.clone();
+        self.info = self.reports.remove(&id).unwrap_or_default();
+        self.more = false;
+        self.progress = None;
+    }
     pub fn reset(&mut self) {
         self.reveal = false;
         if self.progress.is_some() {
@@ -586,6 +606,13 @@ impl App {
             self.worker
                 .stop
                 .store(false, std::sync::atomic::Ordering::Release);
+            if matches!(job, Job::Inspect(_, None, _)) {
+                self.info = Diagnostics::default();
+                self.more = false;
+                if self.page == Page::Diagnostics {
+                    self.put(0, "");
+                }
+            }
             if matches!(job, Job::Inspect(_, _, true)) {
                 self.progress = Some(0);
             }
@@ -693,7 +720,7 @@ impl App {
                         self.panels = Self::waiting();
                         self.selected = 0;
                         self.pending = None;
-                        self.info = Default::default();
+                        self.clear_reports();
                         self.problems.clear();
                         self.page = Page::Home;
                         self.reset();
@@ -720,7 +747,7 @@ impl App {
                         if self.page != Page::Diagnostics {
                             self.page = Page::Home;
                         }
-                        self.info = Default::default();
+                        self.clear_reports();
                         self.reset();
                     }
                     let id = self.current().id.clone();
@@ -738,7 +765,7 @@ impl App {
                     self.merge_ports();
                     if self.refreshing {
                         self.refreshing = false;
-                        self.info = Default::default();
+                        self.clear_reports();
                         self.reveal = false;
                         self.problems
                             .retain(|(id, _, _)| self.panels.iter().any(|d| d.id == *id));
@@ -748,10 +775,15 @@ impl App {
                     }
                 }
                 Reply::Progress(data, total) => {
-                    self.info = data;
-                    self.progress = Some(total);
+                    if self.current().id == data.id && self.progress.is_some() {
+                        self.info = data;
+                        self.progress = Some(total);
+                    }
                 }
                 Reply::Report(mut data) => {
+                    if self.current().id != data.id {
+                        continue;
+                    }
                     if self.info.id == data.id && data.codes.is_empty() {
                         self.info.values.append(&mut data.values);
                     } else {
