@@ -26,7 +26,7 @@ pub enum Job {
         group: String,
         restart: bool,
     },
-    Inspect(String, Option<u8>, bool),
+    Inspect(String, Option<u8>),
     Test(String, Scenario),
 }
 impl Job {
@@ -41,9 +41,10 @@ impl Job {
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Inspection {
-    Quick,
-    All,
+pub enum ReadStage {
+    Basics,
+    Features,
+    Values(usize),
 }
 #[derive(Default, Clone)]
 pub struct Diagnostics {
@@ -51,7 +52,7 @@ pub struct Diagnostics {
     pub codes: Vec<u8>,
     pub values: Values,
     pub errors: BTreeMap<u8, u32>,
-    pub mode: Option<Inspection>,
+    pub batch: bool,
     pub stopped: bool,
 }
 pub enum Reply {
@@ -63,7 +64,7 @@ pub enum Reply {
     Synced(String, workspace::Check<Option<bool>>),
     Feedback(String, Option<ddc::DdcFailure>),
     Report(Diagnostics),
-    Progress(Diagnostics, usize),
+    Progress(Diagnostics, ReadStage),
     Notice(&'static str),
 }
 pub const BASICS: [u8; 4] = [0x10, 0x12, 0x60, 0x62];
@@ -91,9 +92,9 @@ impl Diagnostics {
 fn inspect_values(
     info: &mut Diagnostics,
     code: Option<u8>,
-    all: bool,
+    features: impl FnOnce() -> Vec<u8>,
     mut read: impl FnMut(u8) -> Result<(u32, u32), u32>,
-    mut progress: impl FnMut(&Diagnostics, usize) -> bool,
+    mut progress: impl FnMut(&Diagnostics, ReadStage) -> bool,
 ) -> workspace::Check<()> {
     if let Some(n) = code {
         if let Some(reason) = restriction(n) {
@@ -102,18 +103,23 @@ fn inspect_values(
         info.record(n, read(n));
         return Ok(());
     }
-    info.mode = Some(if all {
-        Inspection::All
-    } else {
-        Inspection::Quick
-    });
-    let mut todo = BASICS.to_vec();
-    if all {
-        todo.extend(info.additional_codes());
+    info.batch = true;
+    // Publish the basics before the potentially slow capabilities request.
+    // The total is only known once the monitor has returned its feature list.
+    for n in BASICS {
+        if !progress(info, ReadStage::Basics) {
+            return Err("batchStopped");
+        }
+        info.record(n, read(n));
     }
-    for &n in &todo {
-        // Check before every transaction, including the first four values.
-        if all && !progress(info, todo.len()) {
+    if !progress(info, ReadStage::Features) {
+        return Err("batchStopped");
+    }
+    info.codes = features();
+    let extra = info.additional_codes();
+    let total = BASICS.len() + extra.len();
+    for n in extra {
+        if !progress(info, ReadStage::Values(total)) {
             return Err("batchStopped");
         }
         info.record(n, read(n));
@@ -433,8 +439,7 @@ impl Session {
         &self,
         id: String,
         code: Option<u8>,
-        all: bool,
-        mut progress: impl FnMut(&Diagnostics, usize) -> bool,
+        mut progress: impl FnMut(&Diagnostics, ReadStage) -> bool,
     ) -> Result<Diagnostics, &'static str> {
         let key = self.key(&id)?;
         if let Some(reason) = code.and_then(restriction) {
@@ -449,10 +454,13 @@ impl Session {
                 return Err("monitorMissing");
             }
             let reader = ddc::Reader::open(&key).map_err(|_| "readError")?;
-            if code.is_none() {
-                info.codes = reader.features();
-            }
-            inspect_values(&mut info, code, all, |n| reader.read(n), &mut progress)?;
+            inspect_values(
+                &mut info,
+                code,
+                || reader.features(),
+                |n| reader.read(n),
+                &mut progress,
+            )?;
             if self.layout != ddc::layout_key() {
                 return Err("monitorMissing");
             }
@@ -483,14 +491,15 @@ impl Session {
                 (24, Some(75), 100),
                 (26, Some(60), 100),
             ];
-            if code.is_none() {
-                info.codes = samples.iter().map(|&(n, ..)| n).chain([4, 5, 8]).collect();
-                info.codes.sort_unstable();
-            }
             inspect_values(
                 &mut info,
                 code,
-                all,
+                || {
+                    let mut codes: Vec<_> =
+                        samples.iter().map(|&(n, ..)| n).chain([4, 5, 8]).collect();
+                    codes.sort_unstable();
+                    codes
+                },
                 |n| {
                     samples
                         .iter()
@@ -591,12 +600,12 @@ impl Worker {
                         let _ = results.send(Reply::Synced(group, result));
                         result.map(|_| "")
                     }
-                    Job::Inspect(_, _, true) if cancelled.load(Ordering::Acquire) => {
+                    Job::Inspect(_, None) if cancelled.load(Ordering::Acquire) => {
                         Err("batchStopped")
                     }
-                    Job::Inspect(id, n, all) => session
-                        .inspect(id, n, all, |data, total| {
-                            if results.send(Reply::Progress(data.clone(), total)).is_err() {
+                    Job::Inspect(id, n) => session
+                        .inspect(id, n, |data, stage| {
+                            if results.send(Reply::Progress(data.clone(), stage)).is_err() {
                                 return false;
                             }
                             wake();
@@ -729,8 +738,8 @@ mod tests {
     fn manual_vcp_and_batch() {
         let s = Session::new();
         let id = "demo-1".to_string();
-        assert!(s.inspect(id.clone(), Some(4), false, |_, _| true).is_err());
-        let data = s.inspect(id, None, true, |_, _| true).unwrap();
+        assert!(s.inspect(id.clone(), Some(4), |_, _| true).is_err());
+        let data = s.inspect(id, None, |_, _| true).unwrap();
         assert_eq!(data.values[&192], Some((1234, 0)));
         assert!(!data.values.contains_key(&4));
     }
@@ -739,23 +748,29 @@ mod tests {
 #[test]
 fn batch_limits_requests_and_checks_cancellation_before_every_read() {
     let run = |stop_after: usize| {
-        let mut info = Diagnostics {
-            codes: vec![
-                0x10, 0x02, 0xc0, 0x52, 0xc0, 0x04, 0x73, 0xde, 0xff, 0x03, 0xae,
-            ],
-            ..Default::default()
-        };
+        let mut info = Diagnostics::default();
         let mut requests = vec![];
         let result = inspect_values(
             &mut info,
             None,
-            true,
+            || {
+                vec![
+                    0x10, 0x02, 0xc0, 0x52, 0xc0, 0x04, 0x73, 0xde, 0xff, 0x03, 0xae,
+                ]
+            },
             |code| {
                 requests.push(code);
                 if code == 0x12 { Err(31) } else { Ok((1, 100)) }
             },
-            |snapshot, total| {
-                assert_eq!(total, 7);
+            |snapshot, stage| {
+                assert_eq!(
+                    stage,
+                    match snapshot.values.len() {
+                        0..=3 => ReadStage::Basics,
+                        4 if snapshot.codes.is_empty() => ReadStage::Features,
+                        _ => ReadStage::Values(7),
+                    }
+                );
                 snapshot.values.len() < stop_after
             },
         );
@@ -780,30 +795,85 @@ fn batch_limits_requests_and_checks_cancellation_before_every_read() {
     }
     let mut info = Diagnostics::default();
     assert_eq!(
-        inspect_values(&mut info, Some(0x04), false, |_| panic!(), |_, _| panic!()),
+        inspect_values(
+            &mut info,
+            Some(0x04),
+            || panic!(),
+            |_| panic!(),
+            |_, _| panic!()
+        ),
         Err("vcpWriteOnly")
     );
 }
 
 #[test]
-fn quick_check_requests_only_four_values_even_with_a_full_capabilities_list() {
-    let mut info = Diagnostics {
-        codes: (0..=255).collect(),
-        ..Default::default()
-    };
-    let mut requested = vec![];
+fn basics_reach_the_ui_before_discovery_and_are_never_read_twice() {
+    let mut info = Diagnostics::default();
+    let operations = std::cell::RefCell::new(Vec::new());
     inspect_values(
         &mut info,
         None,
-        false,
+        || {
+            operations.borrow_mut().push("features".into());
+            vec![0x10, 0x12, 0x60, 0x62, 0xc0, 0xc0, 4]
+        },
         |code| {
-            requested.push(code);
+            operations.borrow_mut().push(format!("{code:02X}"));
             Ok((1, 100))
         },
-        |_, _| panic!("quick check started a batch"),
+        |info, stage| {
+            if stage == ReadStage::Features {
+                assert_eq!(info.values.len(), 4);
+                assert!(info.codes.is_empty());
+                operations.borrow_mut().push("shown".into());
+            }
+            true
+        },
     )
     .unwrap();
-    assert_eq!(requested, BASICS);
+    assert_eq!(
+        operations.into_inner(),
+        ["10", "12", "60", "62", "shown", "features", "C0"]
+    );
+    assert_eq!(info.values.len(), 5);
+    assert!(info.batch);
+}
+
+#[test]
+fn single_value_skips_discovery_and_batch_progress() {
+    let mut info = Diagnostics::default();
+    inspect_values(
+        &mut info,
+        Some(0x60),
+        || panic!(),
+        |n| {
+            assert_eq!(n, 0x60);
+            Ok((15, 255))
+        },
+        |_, _| panic!(),
+    )
+    .unwrap();
+    assert_eq!(info.values.len(), 1);
+    assert!(!info.batch);
+}
+
+#[test]
+fn cancellation_during_discovery_skips_all_additional_transactions() {
+    let mut info = Diagnostics::default();
+    let stop = std::cell::Cell::new(false);
+    let status = inspect_values(
+        &mut info,
+        None,
+        || {
+            stop.set(true);
+            vec![0xc0, 0xc9]
+        },
+        |n| {
+            assert!(BASICS.contains(&n));
+            Ok((1, 100))
+        },
+        |_, _| !stop.get(),
+    );
+    assert_eq!(status, Err("batchStopped"));
     assert_eq!(info.values.len(), 4);
-    assert_eq!(info.mode, Some(Inspection::Quick));
 }

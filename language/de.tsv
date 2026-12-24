@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.9.exe --profile "Notebook" und DDCFlow-Rust-0.3.9.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.10.exe --profile "Notebook" und DDCFlow-Rust-0.3.10.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -131,7 +131,7 @@ deleteRule	Regel löschen?
 demo	Demo
 desktopShortcut	Desktopverknüpfung erstellen
 diagGood	Alle vier Grundfunktionen antworten. Das Umschalten wurde nicht getestet.
-diagHint	Die Schnellprüfung liest Helligkeit, Kontrast, Eingang und Lautstärke. „Alle auslesen“ prüft weitere gemeldete Werte.
+diagHint	Zuerst siehst du Helligkeit, Kontrast, Eingang und Lautstärke. Weitere Werte folgen automatisch.
 diagReport	Bericht ohne Seriennummern und Geräte-IDs
 diagnostics	Diagnose
 direct	Vor dem Eingangswechsel nachfragen
@@ -378,9 +378,9 @@ quickMenu	Schnellsteuerung
 quickVcp	Schnellprüfung
 ranAt	Erfasst am
 reachability	Verbindung
-readAllVcp	Alle auslesen
+readAllVcp	Werte auslesen
 readBrightness	Die Helligkeit konnte nicht ausgelesen werden. Bitte versuche es erneut.
-readCode	Auslesen
+readCode	Code lesen
 readContrast	Der Kontrast konnte nicht ausgelesen werden. Bitte versuche es erneut.
 readError	Lesen fehlgeschlagen
 readVolume	Die Monitorlautstärke konnte nicht ausgelesen werden. Bitte versuche es erneut.
@@ -942,3 +942,8 @@ newsQuickResults	Die Schnellprüfung zeigt Helligkeit, Kontrast, Eingang und Lau
 newsFieldLengths	Die Eingabefelder begrenzen die Länge passend zum Inhalt. Beim Einfügen einer zu langen Zahl oder eines zu langen Codes bleibt der bisherige Wert erhalten.
 newsSaveReason	Der Profileditor zeigt die Grenze von 64 Zeichen und erklärt, warum du ein Profil noch nicht speichern kannst.
 newsStableScroll	Die Einträge im Changelog behalten beim Scrollen ihre Zeilenumbrüche.
+readingBasics	Grundwerte werden gelesen …
+basicsProgress	Grundwerte · {done} von 4
+newsOneRead	Eine Schaltfläche für die Diagnose
+newsSingleButton	Mit „Werte auslesen“ fragst du die Grundwerte und alle geeigneten Zusatzwerte in einem Durchgang ab. Im VCP-Explorer kannst du mit „Code lesen“ weiterhin einen Wert einzeln prüfen.
+newsFirstValues	Helligkeit, Kontrast, Eingang und Lautstärke erscheinen schon, während DDCFlow die Funktionsliste abruft. Bei einem Abbruch bleiben die bisherigen Antworten sichtbar.

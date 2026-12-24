@@ -1211,7 +1211,7 @@ fn render_synthetic_views() {
     }
     let _session = vector::Session::start();
     let mut a = App::new(null_mut(), true);
-    a.action(Act::Inspect(None, true)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
     for _ in 0..100 {
         a.receive();
         if a.jobs == 0 {
@@ -1561,29 +1561,23 @@ fn render_synthetic_views() {
             }
         }
         a.action(Act::Nav(Page::Diagnostics)).unwrap();
-        a.action(Act::Inspect(None, false)).unwrap();
-        while a.jobs > 0 {
-            a.receive();
-            std::thread::sleep(std::time::Duration::from_millis(1));
-        }
-        snapshot(
-            &Scene::compose(&a, 1120, 900),
-            1120,
-            &format!("{lang}-quick"),
-        );
-        a.action(Act::ToggleCodes).unwrap();
-        snapshot(
-            &Scene::compose(&a, 750, 900),
-            750,
-            &format!("{lang}-expanded-codes"),
-        );
-        a.action(Act::Inspect(None, true)).unwrap();
+        a.action(Act::Inspect(None)).unwrap();
         while a.jobs > 0 {
             a.receive();
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         let full = a.info.clone();
-        a.progress = Some(a.info.values.len());
+        a.progress = Some(engine::ReadStage::Features);
+        a.info.codes.clear();
+        a.info.values.retain(|n, _| engine::BASICS.contains(n));
+        a.busy = true;
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-discovery"),
+        );
+        a.info = full.clone();
+        a.progress = Some(engine::ReadStage::Values(a.info.values.len()));
         a.info
             .values
             .retain(|n, _| matches!(*n, 16 | 18 | 96 | 98 | 192 | 174));

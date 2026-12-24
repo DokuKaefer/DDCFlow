@@ -568,21 +568,20 @@ impl App {
             }
             StopBatch => self.stop_batch(),
             Reveal => self.reveal = !self.reveal,
-            Inspect(n, all) => {
+            Inspect(n) => {
                 if self.busy {
                     return Err("busyError");
                 }
-                self.send(Job::Inspect(self.current().id.clone(), n, all))?;
+                self.send(Job::Inspect(self.current().id.clone(), n))?;
             }
             Manual => {
                 let code = commands::code(self.field(0)).ok_or("invalidCode")?;
                 if let Some(reason) = commands::restriction(code) {
                     return Err(reason);
                 }
-                self.action(Inspect(Some(code), false))?;
+                self.action(Inspect(Some(code)))?;
             }
             More => self.more = !self.more,
-            ToggleCodes => self.show_codes = !self.show_codes,
             Report => self.report_open = !self.report_open,
             Copy => {
                 let report = self.report_text().ok_or("unavailable")?;

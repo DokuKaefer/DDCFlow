@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.9.exe out/DDCFlow-Rust-0.3.9.zip out/DDCFlow-Rust-0.3.9-StreamDeck.zip out/DDCFlow-Rust-0.3.9-Setup-x64.exe out/DDCFlow-Rust-0.3.9-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.10.exe out/DDCFlow-Rust-0.3.10.zip out/DDCFlow-Rust-0.3.10-StreamDeck.zip out/DDCFlow-Rust-0.3.10-Setup-x64.exe out/DDCFlow-Rust-0.3.10-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -51,6 +51,14 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 * Der Paketprüfer baut den lokalen Assistenten erneut und verlangt bytegleiche Ausgabe. Er prüft Blockgrenzen, Prüfsumme, eingebettete Hilfsprogramme, Dialogressourcen, das rekonstruierte Deinstallationsprogramm und alle Einzeldateien. Nur der NSIS-Starter und seine Module sind 32-Bit. Das Anwendungsprogramm ist x64. Komprimierte oder abweichende Pakete werden zurückgewiesen.
 * Der Testassistent erhält einen eigenen zufälligen Registrierungsschlüssel und temporäre Ordner im Projekt. Startmenü, Desktop und Run-Einträge sind im Test umgeleitet. Die Abschlussseite startet keine installierte App. Im Test werden ausschließlich eigene Testdateien entfernt.
 * Der Rahmen folgt WM_ACTIVATE über die Windows-Fensterverwaltung. Die Titelleiste hat eine eigene Farbe. Die Layoutprüfung läuft in der Gerätewarteschlange und vergleicht aktive Windows-Pfade. Ein unverändertes Layout löst keine zusätzliche DDC-Abfrage aus.
+
+## Verifikation der Vorschau 0.3.10
+
+* Die Diagnose kennt eine Sammelabfrage und die gezielte Abfrage eines Codes. Im bisherigen Ablauf warteten beide Sammelvarianten vor der ersten Messung auf die Funktionsliste. Der neue Ablauf übermittelt die Antworten der vier Grundwerte an die Oberfläche, bevor er die Liste anfordert. Erst danach kennt der Fortschrittsbalken die Gesamtzahl. Eine Einzelabfrage überspringt die Funktionsliste.
+* Die Tests zeichnen die Reihenfolge der simulierten Leseaufrufe auf. Sie prüfen auf doppelte Grundwerte, gesperrte Codes, Abbruch vor und während der Funktionssuche sowie den Erhalt bisheriger Antworten. Im Dialog wird genau eine Schaltfläche für den gesamten Durchlauf geprüft. Die Sichtprüfung mit Beispieldaten umfasste Deutsch, Englisch, eine schmale Ansicht bei 125 Prozent, Funktionssuche, Fortschritt, Ergebnis und Changelog.
+* Der Test für das Kopieren eines älteren Changelog-Eintrags öffnet eingeklappte Abschnitte über die normale Aktion. Der vierte Abschnitt ist nach Hinzufügen der neuen Version anfangs geschlossen. Die Prüfungen für Scrollposition, Dialog, Sprache und Breite bleiben aktiv.
+* Formatierung, Clippy, 18 Kerntests, 105 Anwendungstests und acht Datenschutztests bestanden. Die gebaute EXE wurde auf Deutsch und Englisch mit `--sandbox --tray` geprüft. Auf die vier Grundfunktionen in der Ausgangsansicht folgten bei einem Klick 19 auslesbare Funktionen. Die ergänzende Abfrage per Eingabetaste, das Sperren von Schreibbefehlen, Wiederholung, Detailansicht und Bericht wurden kontrolliert. Die Prüfung verwendet ausschließlich die Simulation. Die Laufzeit an physischen Monitoren wurde nicht verglichen.
+* Das Paketwerkzeug prüfte Setup, Deinstallation, EXE und beide ZIP-Dateien. Die vier SHA-256-Prüfsummen, die Modultests und die Validierung des entpackten Stream-Deck-Moduls waren erfolgreich.
 
 ## Verifikation der Vorschau 0.3.9
 

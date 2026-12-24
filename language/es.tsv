@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.9.exe --profile "Laptop" o DDCFlow-Rust-0.3.9.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.10.exe --profile "Laptop" o DDCFlow-Rust-0.3.10.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -131,7 +131,7 @@ deleteRule	¿Eliminar regla?
 demo	Demo
 desktopShortcut	Crear acceso directo en el escritorio
 diagGood	Los cuatro controles básicos han respondido. No se ha probado el cambio de entrada.
-diagHint	La prueba rápida lee brillo, contraste, entrada y volumen. «Leer todo» consulta más valores compatibles.
+diagHint	Primero verás brillo, contraste, entrada y volumen. Los demás valores aparecerán automáticamente.
 diagReport	Informe sin números de serie ni identificadores de dispositivo
 diagnostics	Diagnóstico
 direct	Confirmar antes de cambiar de entrada
@@ -378,9 +378,9 @@ quickMenu	Controles rápidos
 quickVcp	Prueba rápida
 ranAt	Registrada el
 reachability	Conexión
-readAllVcp	Leer todo
+readAllVcp	Leer valores
 readBrightness	No se pudo leer el brillo. Vuelve a intentarlo.
-readCode	Leer
+readCode	Leer código
 readContrast	No se pudo leer el contraste. Vuelve a intentarlo.
 readError	Error de lectura
 readVolume	No se pudo leer el volumen de la pantalla. Vuelve a intentarlo.
@@ -932,7 +932,7 @@ fieldRejected	Máximo de {limit} caracteres. No se aplicó el cambio.
 nameTooLong	Acorta el nombre a 64 caracteres o menos.
 profileNameTaken	Este nombre de perfil ya está en uso.
 profileInputNeeded	Elige una entrada para al menos un monitor.
-noExtraVcp	El monitor no indica más valores para «Leer todo».
+noExtraVcp	El monitor no indica más valores para esta lectura.
 extraVcpCount	Valores adicionales consultados · {done} de {count}
 showAdvertised	Mostrar funciones declaradas
 queriedOnly	Mostrar solo valores consultados
@@ -942,3 +942,8 @@ newsQuickResults	La prueba rápida muestra brillo, contraste, entrada y volumen.
 newsFieldLengths	Cada campo limita la longitud según su contenido. Si pegas un número o código demasiado largo, se conserva el valor anterior.
 newsSaveReason	El editor de perfiles muestra el límite de 64 caracteres e indica qué falta para poder guardar el perfil.
 newsStableScroll	Los saltos de línea se mantienen al desplazarte por el historial para copiar una entrada.
+readingBasics	Leyendo valores básicos…
+basicsProgress	Valores básicos · {done} de 4
+newsOneRead	Un solo botón para el diagnóstico
+newsSingleButton	«Leer valores» consulta los valores básicos y los adicionales compatibles en una sola operación. En el explorador VCP puedes consultar un valor con «Leer código».
+newsFirstValues	El brillo, el contraste, la entrada y el volumen aparecen mientras se obtiene la lista de funciones. Si cancelas, los resultados ya recibidos siguen visibles.

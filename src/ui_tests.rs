@@ -399,7 +399,7 @@ fn serial_mask_and_inspection_are_local_and_read_only() {
     let mut a = simulated();
     a.action(Act::Nav(Page::Diagnostics)).unwrap();
     a.action(Act::Reveal).unwrap();
-    a.action(Act::Inspect(None, true)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
     wait(&mut a);
     assert_eq!(a.info.values[&96], Some((15, 255)));
     assert_eq!(a.current().input, Some(15));
@@ -625,7 +625,7 @@ fn api_demo_reads_synthetic_profiles_without_registering_a_service() {
 fn diagnostic_units_and_missing_data() {
     let mut a = simulated();
     a.cfg.lang = "de".into();
-    a.action(Act::Inspect(None, true)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
     wait(&mut a);
     assert_eq!(a.reading(172), "89 kHz");
     assert_eq!(a.reading(174), "59,9 Hz");
@@ -894,7 +894,7 @@ fn dpi_transitions_on_hidden_window() {
             }
         }
         dispatch(Act::Nav(Page::Diagnostics));
-        dispatch(Act::Inspect(None, true));
+        dispatch(Act::Inspect(None));
         let mut a = APP.with_borrow_mut(Option::take).unwrap();
         wait(&mut a);
         sync(&mut a);
@@ -1019,7 +1019,7 @@ fn diagnostics_require_a_read_and_validate_codes_before_submission() {
     };
     assert!(!actions(&a).contains(&Act::Copy));
     for n in [16, 18, 96, 98] {
-        assert!(actions(&a).contains(&Act::Inspect(Some(n), false)));
+        assert!(actions(&a).contains(&Act::Inspect(Some(n))));
     }
     for (input, allowed) in [
         ("", false),
@@ -1034,7 +1034,7 @@ fn diagnostics_require_a_read_and_validate_codes_before_submission() {
         assert_eq!(actions(&a).contains(&Act::Manual), allowed);
         assert_eq!(a.jobs, 0);
     }
-    a.action(Act::Inspect(None, true)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
     wait(&mut a);
     let count = a.info.values.len();
     assert!(actions(&a).contains(&Act::Copy));
@@ -1048,9 +1048,9 @@ fn diagnostics_require_a_read_and_validate_codes_before_submission() {
     let second = (first + 1) % a.panels.len();
     a.action(Act::Select(second)).unwrap();
     assert!(a.info.values.is_empty());
-    a.action(Act::Inspect(None, false)).unwrap();
+    a.action(Act::Inspect(Some(0x10))).unwrap();
     wait(&mut a);
-    assert_eq!(a.info.values.len(), 4);
+    assert_eq!(a.info.values.len(), 1);
     a.action(Act::Select(first)).unwrap();
     assert_eq!(a.info.values.len(), count);
     assert_eq!(a.jobs, 0);
@@ -1058,7 +1058,7 @@ fn diagnostics_require_a_read_and_validate_codes_before_submission() {
     check_page(&a);
     a.panels[a.selected].blocked = true;
     assert!(!actions(&a).contains(&Act::Manual));
-    assert!(!actions(&a).contains(&Act::Inspect(None, true)));
+    assert!(!actions(&a).contains(&Act::Inspect(None)));
 }
 
 #[test]
@@ -1230,7 +1230,7 @@ fn fractional_wheel_movement_stays_with_its_device() {
 fn report_excludes_user_strings_and_private_vcp_even_for_single_reads() {
     let mut a = simulated();
     a.action(Act::Nav(Page::Diagnostics)).unwrap();
-    a.action(Act::Inspect(None, true)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
     wait(&mut a);
     let id = a.current().id.clone();
     a.cfg
@@ -1268,10 +1268,10 @@ fn report_excludes_user_strings_and_private_vcp_even_for_single_reads() {
     }
     a.action(Act::Report).unwrap();
     check_page(&a);
-    a.action(Act::Inspect(Some(0x12), false)).unwrap();
+    a.action(Act::Inspect(Some(0x12))).unwrap();
     wait(&mut a);
     assert!(a.info.errors.is_empty());
-    assert_eq!(a.info.mode, Some(engine::Inspection::All));
+    assert!(a.info.batch);
     a.action(Act::Select(1)).unwrap();
     assert!(!a.report_open && a.report_text().is_none());
 }
@@ -1279,7 +1279,7 @@ fn report_excludes_user_strings_and_private_vcp_even_for_single_reads() {
 fn late_read_does_not_restore_data_after_leaving_diagnostics() {
     let mut a = simulated();
     a.action(Act::Nav(Page::Diagnostics)).unwrap();
-    a.action(Act::Inspect(None, true)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
     a.action(Act::Nav(Page::Home)).unwrap();
     wait(&mut a);
     assert!(a.info.values.is_empty());
@@ -1790,6 +1790,14 @@ fn copy_menu_respects_masks_scrolling_and_dialogs() {
     let (x, y) = find(&scene, "DEMO-").unwrap();
     assert!(scene.copy_at(x, y).unwrap().starts_with("DEMO-"));
     a.action(Act::Nav(Page::News)).unwrap();
+    // Older entries can move out of the three initially expanded releases.
+    for node in Scene::compose(&a, 1120, 620).nodes {
+        if let Act::HistoryEntry(i) = node.action
+            && !a.history_expanded(i)
+        {
+            a.action(node.action).unwrap();
+        }
+    }
     let owned = a.t("newsRunStatus").to_string();
     let text = owned.as_str();
     let layout = Scene::compose(&a, 1120, 620);
@@ -1862,7 +1870,7 @@ fn disconnected_pages_keep_saved_profiles_and_exclude_the_placeholder() {
         a.action(Act::Save).unwrap();
         assert_eq!(a.cfg.profiles[0].inputs, cfg.profiles[0].inputs);
         assert!(a.action(Act::Identify).is_err());
-        assert!(a.action(Act::Inspect(None, true)).is_err());
+        assert!(a.action(Act::Inspect(None)).is_err());
         assert!(!a.can_write() && !a.can_automate());
         assert_eq!(a.jobs, 0);
     }
@@ -1913,20 +1921,18 @@ fn partial_report_preserves_the_cancelled_read_and_locks_display_selection() {
     a.worker.receive = replies;
     a.action(Act::Nav(Page::Diagnostics)).unwrap();
     let id = a.current().id.clone();
-    a.action(Act::Inspect(None, true)).unwrap();
-    assert!(matches!(
-        jobs.try_recv(),
-        Ok(engine::Job::Inspect(_, None, true))
-    ));
+    a.action(Act::Inspect(None)).unwrap();
+    assert!(matches!(jobs.try_recv(), Ok(engine::Job::Inspect(_, None))));
     assert!(a.action(Act::Select(2)).is_err());
     let mut data = Diagnostics {
         id: id.clone(),
-        mode: Some(engine::Inspection::All),
-        codes: vec![0x10, 0x12, 0xc0],
+        batch: true,
         ..Default::default()
     };
     data.record(0x10, Ok((68, 100)));
-    from_worker.send(Reply::Progress(data, 5)).unwrap();
+    from_worker
+        .send(Reply::Progress(data, engine::ReadStage::Basics))
+        .unwrap();
     a.receive();
     let scene = Scene::compose(&a, 1120, 756);
     assert!(
@@ -1987,10 +1993,10 @@ fn diagnostic_read_errors_clear_only_after_a_valid_read_of_the_same_feature() {
     let mut sample = engine::Diagnostics::default();
     sample.record(0x10, Ok((150, 100)));
     assert_eq!(sample.basics(), 0);
-    a.action(Act::Inspect(Some(0x12), false)).unwrap();
+    a.action(Act::Inspect(Some(0x12))).unwrap();
     wait(&mut a);
     assert_eq!(a.problems.len(), 1);
-    a.action(Act::Inspect(Some(0x10), false)).unwrap();
+    a.action(Act::Inspect(Some(0x10))).unwrap();
     wait(&mut a);
     assert!(a.problems.is_empty());
     a.problems.push((
@@ -2001,7 +2007,7 @@ fn diagnostic_read_errors_clear_only_after_a_valid_read_of_the_same_feature() {
         },
         false,
     ));
-    a.action(Act::Inspect(None, false)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
     wait(&mut a);
     assert_eq!(a.problems.len(), 1);
     a.panels[0].blocked = true;
@@ -2083,50 +2089,108 @@ fn refresh_relocks_when_a_display_disappears_even_without_a_windows_event() {
 }
 
 #[test]
-fn quick_view_distinguishes_reported_features_from_measurements() {
+fn one_diagnostic_button_reads_basics_and_all_supported_values() {
     let mut a = simulated();
     a.action(Act::Nav(Page::Diagnostics)).unwrap();
-    let rows = |a: &App| {
-        Scene::compose(a, 1120, 756)
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        let scene = Scene::compose(&a, 750, 540);
+        let buttons: Vec<_> = scene
             .nodes
-            .into_iter()
-            .filter_map(|n| {
-                if let Act::Inspect(Some(code), false) = n.action {
-                    Some(code)
-                } else {
-                    None
-                }
-            })
-            .collect::<Vec<_>>()
-    };
-    a.action(Act::Inspect(None, true)).unwrap();
+            .iter()
+            .filter(|n| n.action == Act::Inspect(None))
+            .collect();
+        assert_eq!(buttons.len(), 1);
+        assert!(buttons[0].enabled);
+        assert_eq!(buttons[0].name, a.t("readAllVcp"));
+        assert!(!scene.nodes.iter().any(|n| n.name == a.t("quickVcp")));
+    }
+    assert_eq!(a.jobs, 0);
+    a.action(Act::Inspect(None)).unwrap();
     wait(&mut a);
     let total = a.info.values.len();
-    assert!(total > 4);
-    assert_eq!(a.info.mode, Some(engine::Inspection::All));
-    assert_eq!(rows(&a).len(), total);
-    a.action(Act::Inspect(None, false)).unwrap();
-    wait(&mut a);
-    assert_eq!(a.info.mode, Some(engine::Inspection::Quick));
-    assert_eq!(a.info.values.len(), 4);
-    assert_eq!(rows(&a), engine::BASICS);
+    assert_eq!(total, 19);
+    assert!(a.info.batch);
+    assert_eq!(a.info.basics(), 4);
     assert_eq!(a.info.additional_codes().len() + 4, total);
     assert!(a.info.codes.len() > total);
-    assert_eq!(a.vcp_result(192), a.t("notQueried"));
-    let before = a.info.values.clone();
-    a.action(Act::ToggleCodes).unwrap();
-    assert_eq!(rows(&a).len(), total);
-    assert_eq!(a.info.values, before);
-    assert_eq!(a.jobs, 0);
+    assert!(a.info.usable(192));
+    assert!(!a.info.values.contains_key(&4));
+    let scene = Scene::compose(&a, 1120, 756);
+    assert_eq!(
+        scene
+            .nodes
+            .iter()
+            .filter(|n| matches!(n.action, Act::Inspect(Some(_))))
+            .count(),
+        total
+    );
     check_page(&a);
-    a.action(Act::Inspect(Some(192), false)).unwrap();
+    a.action(Act::Inspect(Some(192))).unwrap();
     wait(&mut a);
-    a.action(Act::ToggleCodes).unwrap();
-    assert_eq!(rows(&a), [16, 18, 96, 98, 192]);
-    assert_eq!(a.info.values.len(), 5);
+    assert_eq!(a.info.values.len(), total);
+    assert!(a.info.batch);
     a.info.codes = vec![16, 4, 0x52, 0xff];
     assert!(a.info.additional_codes().is_empty());
     assert!(Scene::compose(&a,750,756).shapes.iter().any(|s|matches!(s,view::Shape::Text(_,text,..) if a.t("noExtraVcp").starts_with(text) && !text.is_empty())));
+}
+
+#[test]
+fn discovery_shows_completed_basics_without_waiting_for_more_readings() {
+    use engine::{Diagnostics, ReadStage, Reply};
+    let mut a = simulated();
+    let (to_worker, jobs) = std::sync::mpsc::channel();
+    let (from_worker, replies) = std::sync::mpsc::channel();
+    a.worker.send = to_worker;
+    a.worker.receive = replies;
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
+    assert!(matches!(jobs.try_recv(), Ok(engine::Job::Inspect(_, None))));
+    assert_eq!(a.progress, Some(ReadStage::Basics));
+    let mut data = Diagnostics {
+        id: a.current().id.clone(),
+        batch: true,
+        ..Default::default()
+    };
+    for n in engine::BASICS {
+        data.record(n, Ok((if n == 0x60 { 15 } else { 43 }, 100)));
+    }
+    from_worker
+        .send(Reply::Progress(data.clone(), ReadStage::Features))
+        .unwrap();
+    a.receive();
+    let scene = Scene::compose(&a, 1120, 756);
+    assert!(
+        scene
+            .shapes
+            .iter()
+            .any(|s| matches!(s,view::Shape::Text(_,text,..) if text=="43 / 100"))
+    );
+    assert!(
+        scene
+            .shapes
+            .iter()
+            .any(|s| matches!(s,view::Shape::Text(_,text,..) if text==a.t("batchWaiting")))
+    );
+    assert!(
+        scene
+            .nodes
+            .iter()
+            .any(|n| n.action == Act::StopBatch && n.enabled)
+    );
+    data.codes = vec![0xc0];
+    from_worker
+        .send(Reply::Progress(data, ReadStage::Values(5)))
+        .unwrap();
+    a.receive();
+    assert_eq!(a.vcp_result(192), a.t("notQueried"));
+    a.action(Act::StopBatch).unwrap();
+    from_worker.send(Reply::Notice("batchStopped")).unwrap();
+    a.receive();
+    assert_eq!(a.info.basics(), 4);
+    assert!(a.info.stopped);
+    assert!(a.progress.is_none());
+    assert!(jobs.try_recv().is_err());
 }
 #[test]
 fn input_limits_match_field_formats() {

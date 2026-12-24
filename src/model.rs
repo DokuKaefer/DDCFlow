@@ -78,9 +78,8 @@ pub struct App {
     pub news_layout: RefCell<BTreeMap<&'static str, pages::NoteLines>>,
     pub problems: Vec<(String, ddc::DdcFailure, bool)>,
     pub more: bool,
-    pub show_codes: bool,
     pub reveal: bool,
-    pub progress: Option<usize>,
+    pub progress: Option<engine::ReadStage>,
     pub finding_ports: bool,
     pub scroll: i32,
     pub error: bool,
@@ -175,7 +174,6 @@ impl App {
             news_layout: RefCell::default(),
             problems: vec![],
             more: false,
-            show_codes: false,
             reveal: false,
             progress: None,
             finding_ports: false,
@@ -620,7 +618,6 @@ impl App {
         self.accept_readings = false;
         self.info = Diagnostics::default();
         self.report_open = false;
-        self.show_codes = false;
         self.reports.clear();
         self.more = false;
     }
@@ -636,7 +633,6 @@ impl App {
         let id = self.current().id.clone();
         self.info = self.reports.remove(&id).unwrap_or_default();
         self.report_open = false;
-        self.show_codes = false;
         self.more = false;
         self.progress = None;
     }
@@ -722,7 +718,9 @@ impl App {
     pub fn reading_status(&self) -> &str {
         self.t(if self.finding_ports {
             "portsLoading"
-        } else if self.progress == Some(0) {
+        } else if self.progress == Some(engine::ReadStage::Basics) {
+            "readingBasics"
+        } else if self.progress == Some(engine::ReadStage::Features) {
             "batchWaiting"
         } else {
             "reading"
@@ -762,17 +760,14 @@ impl App {
             self.worker
                 .stop
                 .store(false, std::sync::atomic::Ordering::Release);
-            if matches!(job, Job::Inspect(_, None, _)) {
+            if matches!(job, Job::Inspect(_, None)) {
+                self.progress = Some(engine::ReadStage::Basics);
                 self.info = Diagnostics::default();
                 self.report_open = false;
-                self.show_codes = false;
                 self.more = false;
                 if self.page == Page::Diagnostics {
                     self.put(0, "");
                 }
-            }
-            if matches!(job, Job::Inspect(_, _, true)) {
-                self.progress = Some(0);
             }
         }
         self.busy |= matches!(
@@ -893,7 +888,7 @@ impl App {
                 }
                 self.page = Page::Diagnostics;
                 self.reset();
-                self.send(Job::Inspect(self.current().id.clone(), None, true))
+                self.send(Job::Inspect(self.current().id.clone(), None))
             }
             [] => Ok(()),
             _ => self.direct_change(
@@ -1026,13 +1021,13 @@ impl App {
                         }
                     }
                 }
-                Reply::Progress(data, total) => {
+                Reply::Progress(data, stage) => {
                     if self.accept_readings
                         && self.current().id == data.id
                         && self.progress.is_some()
                     {
                         self.info = data;
-                        self.progress = Some(total);
+                        self.progress = Some(stage);
                     }
                 }
                 Reply::Report(data) => {

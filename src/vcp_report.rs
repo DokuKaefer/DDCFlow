@@ -38,7 +38,7 @@ impl Diagnostics {
         self.values.insert(code, result.ok());
     }
     pub fn merge(&mut self, mut data: Self) {
-        if self.id != data.id || data.mode.is_some() {
+        if self.id != data.id || data.batch {
             *self = data;
             return;
         }
@@ -149,7 +149,7 @@ impl App {
                 }
             }
             None if !batch::BATCH.contains(&n) => self.t("manualVcp").into(),
-            None if d.mode.is_some() => self.t("notQueried").into(),
+            None if d.batch => self.t("notQueried").into(),
             _ => "—".into(),
         }
     }

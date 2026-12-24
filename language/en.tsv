@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.9.exe --profile "Laptop" or DDCFlow-Rust-0.3.9.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.10.exe --profile "Laptop" or DDCFlow-Rust-0.3.10.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -131,7 +131,7 @@ deleteRule	Delete rule?
 demo	Demo
 desktopShortcut	Create desktop shortcut
 diagGood	All four basic controls responded. Input switching was not tested.
-diagHint	Quick check reads brightness, contrast, input and volume. Read all checks additional values the monitor supports.
+diagHint	Brightness, contrast, input and volume appear first. Additional readings follow automatically.
 diagReport	Report without serial numbers or device IDs
 diagnostics	Diagnostics
 direct	Confirm before switching input
@@ -378,9 +378,9 @@ quickMenu	Quick controls
 quickVcp	Quick check
 ranAt	Recorded
 reachability	Connection
-readAllVcp	Read all
+readAllVcp	Read values
 readBrightness	Could not read the brightness. Please try again.
-readCode	Read
+readCode	Read code
 readContrast	Could not read the contrast. Please try again.
 readError	Read failed
 readVolume	Could not read the monitor volume. Please try again.
@@ -932,7 +932,7 @@ fieldRejected	Maximum of {limit} characters. The change was not applied.
 nameTooLong	Shorten the name to 64 characters or fewer.
 profileNameTaken	This profile name is already in use.
 profileInputNeeded	Choose an input for at least one monitor.
-noExtraVcp	The monitor lists no additional values for Read all.
+noExtraVcp	The monitor lists no other values for this scan.
 extraVcpCount	Additional values queried · {done} of {count}
 showAdvertised	Show advertised features
 queriedOnly	Show queried values only
@@ -942,3 +942,8 @@ newsQuickResults	Quick check shows brightness, contrast, input and volume. Expan
 newsFieldLengths	Each field has a length limit suited to its contents. Pasting an overly long number or code leaves the previous value in place.
 newsSaveReason	The profile editor shows the 64-character limit and explains what you need to do before you can save.
 newsStableScroll	Line breaks stay stable when you scroll through the changelog to copy an entry.
+readingBasics	Reading basic values…
+basicsProgress	Basic values · {done} of 4
+newsOneRead	One button for diagnostics
+newsSingleButton	Read values checks the basic values and all eligible additional values in one pass. Use Read code in VCP Explorer to query a single value.
+newsFirstValues	Brightness, contrast, input and volume appear while DDCFlow retrieves the list of features. If you cancel, readings already received stay visible.

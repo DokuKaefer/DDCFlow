@@ -4,7 +4,7 @@
 
 ### Added
 
-* Die Diagnose zeigt die vier Grundwerte als Kacheln. Du siehst nach der Schnellprüfung, wie viele zusätzliche Werte sich abfragen lassen. **Alle auslesen** zählt die abgefragten Zusatzwerte und zeigt weitere Gerätedaten, soweit verfügbar.
+* Die Diagnose zeigt die vier Grundwerte als Kacheln, zählt die abgefragten Zusatzwerte und zeigt weitere Gerätedaten, soweit verfügbar.
 * Sind keine Monitore erreichbar, kannst du gespeicherte Profile bearbeiten, Regeln und Verlauf prüfen sowie Einstellungen und Changelog öffnen. Die Seite **Monitore** bietet eine erneute Suche und den Wechsel in die Simulation an.
 * Die Diagnose zeigt Fehler der betroffenen Monitorfunktion mit dem VCP-Code an. In der Monitorübersicht kannst du die Meldung und ihre aufgeklappten Details per Rechtsklick kopieren.
 
@@ -29,7 +29,7 @@
 
 * Die vier Grundwerte der Diagnose lassen sich direkt aus der Tabelle abrufen. Mit der Eingabetaste liest du einen eingegebenen Code aus.
 * Beim Wechsel des Monitors in der geöffneten Diagnose bleiben die bisherigen Ergebnisse je Bildschirm verfügbar.
-* Unter **Diagnose** siehst du beim Eingeben eines VCP-Codes die zugehörige Funktion. Bei gesperrten Codes bleibt **Auslesen** deaktiviert.
+* Unter **Diagnose** siehst du beim Eingeben eines VCP-Codes die zugehörige Funktion. Bei gesperrten Codes bleibt **Code lesen** deaktiviert.
 
 * Das Setup für Windows x64 installiert DDCFlow Rust mit eigenem Startmenüeintrag. Du kannst einen Ordner wählen, eine Desktopverknüpfung und den Autostart einrichten, die Installation reparieren oder verschieben. Bei der Deinstallation bleiben deine Daten erhalten.
 * Unter **Eingänge** bearbeitest du die Monitore nebeneinander. Du kannst Änderungen je Karte speichern oder verwerfen und die Seriennummer auf Wunsch einblenden.
@@ -41,7 +41,7 @@
 * Während der Diagnose siehst du den Fortschritt und anschließend die Anzahl der Antworten. `--check-ddc` prüft deine Monitore ohne Änderungen.
 * In den Einstellungen kannst du den Sprachordner und die Sicherungen direkt öffnen.
 
-* Die Diagnose bietet eine Schnellprüfung, eine abbrechbare Abfrage gemeldeter Funktionen, Einzelabfragen und einen kopierbaren Bericht ohne Seriennummern und Gerätekennungen.
+* Die Diagnose bietet eine abbrechbare Abfrage gemeldeter Funktionen, Einzelabfragen und einen kopierbaren Bericht ohne Seriennummern und Gerätekennungen.
 * Du kannst Profile aus gemeinsamen Anschlüssen vorschlagen lassen, selbst bearbeiten, als Favoriten markieren und über Tastenkürzel oder Desktoplinks aufrufen.
 * Eigene Monitor- und Eingangsnamen sowie manuell ergänzte Anschlüsse lassen sich speichern. Simulation und Windows-Monitore haben getrennte Einstellungen.
 * Die Schnellsteuerung im Infobereich enthält Monitorwahl, Regler, Eingänge, Favoriten und den nächsten Termin. Du kannst sie anheften und zusätzliche Zahlensymbole einrichten.
@@ -55,10 +55,11 @@
 
 ### Changed
 
-* Nach der Schnellprüfung stehen im VCP-Explorer zunächst nur die vier abgefragten Werte. **Gemeldete Funktionen einblenden** zeigt die vollständige Liste ohne neue Abfrage. Du erkennst, welche Werte noch nicht abgefragt wurden.
+* Unter **Diagnose** ersetzt **Werte auslesen** die beiden Schaltflächen **Schnellprüfung** und **Alle auslesen**. Weitere geeignete Werte werden automatisch abgefragt. Für eine Einzelabfrage im VCP-Explorer wählst du **Code lesen**.
+* Helligkeit, Kontrast, Eingang und Lautstärke erscheinen bereits, während DDCFlow die Funktionsliste abruft. Im VCP-Explorer erkennst du, welche Werte noch nicht abgefragt wurden.
 * Namen, EXE-Dateinamen, Suchfelder, Zeiten, Datumsangaben, Zahlen und Codes haben passende Eingabegrenzen. Zu lange Zahlen und Codes werden beim Einfügen abgewiesen, damit der Wert unverändert bleibt.
 * **Neu einlesen** aktualisiert die Werte und verwendet bekannte Anschlusslisten. Für eine vollständige Suche wähle **Eingänge → Eingänge neu erkennen**.
-* **Alle auslesen** zeigt den Fortschritt schon bei den ersten vier Werten. Beim Abbrechen bleibt das bisherige Ergebnis erhalten. Wenn ein Monitor gesperrt ist, kannst du die Erkennung direkt in der Diagnose wiederholen.
+* **Werte auslesen** zeigt den Fortschritt schon bei den ersten vier Werten. Beim Abbrechen bleibt das bisherige Ergebnis erhalten. Wenn ein Monitor gesperrt ist, kannst du die Erkennung direkt in der Diagnose wiederholen.
 * Im VCP-Explorer erkennst du gesperrte Funktionen am Schloss. Die weiteren Monitordaten zeigen nur beantwortete Funktionen.
 * Die Leseprüfung mit `--check-ddc` meldet auch, ob ein erreichbares Gerät gar keine Antwort geliefert hat. Der Rückgabewert ist dann ungleich null.
 

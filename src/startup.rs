@@ -74,7 +74,7 @@ fn check_ddc(cfg: Config) -> Check<String> {
     for panel in panels.iter().filter(|p| !p.blocked) {
         worker
             .send
-            .send(Job::Inspect(panel.id.clone(), None, true))
+            .send(Job::Inspect(panel.id.clone(), None))
             .map_err(|_| "readError")?;
         let mut report = None;
         loop {

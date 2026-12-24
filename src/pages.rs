@@ -1048,8 +1048,7 @@ impl Scene {
         let active = info.id == d.id;
         let narrow = w <= 710;
         let delta = if narrow { 52 } else { 0 };
-        let loaded = active && info.mode.is_some();
-        let all = info.mode == Some(engine::Inspection::All);
+        let loaded = active && info.batch;
         let additional = if loaded {
             info.additional_codes()
         } else {
@@ -1073,7 +1072,7 @@ impl Scene {
                     ("vcpVersion", "settings", 223),
                 ]
                 .into_iter()
-                .filter(|(_, _, n)| info.values.contains_key(n) || all && additional.contains(n)),
+                .filter(|(_, _, n)| info.values.contains_key(n) || additional.contains(n)),
             );
         }
         let details = [
@@ -1108,9 +1107,7 @@ impl Scene {
         let status_base = if active && !narrow { 44 } else { 68 };
         let show_failures = active && (failures > 0 || stopped);
         let feedback = if show_failures { 26 } else { 0 };
-        let summary = loaded && a.progress.is_none() && !d.blocked;
-        let mode = t(if all { "readAllVcp" } else { "quickVcp" });
-        let mode_width = paint::label_width(mode, 13, 600) + 32;
+        let summary = loaded && a.progress.is_none() && !d.blocked && !info.codes.is_empty();
         let explanation = if summary {
             let done = additional
                 .iter()
@@ -1118,15 +1115,13 @@ impl Scene {
                 .count();
             let key = if additional.is_empty() {
                 "noExtraVcp"
-            } else if !all && done == 0 {
-                "monitorHint"
             } else {
                 "extraVcpCount"
             };
             let text = t(key)
                 .replace("{count}", &additional.len().to_string())
                 .replace("{done}", &done.to_string());
-            paint::lines(&text, w - mode_width - 73)
+            paint::lines(&text, w - 87)
         } else {
             vec![]
         };
@@ -1156,10 +1151,8 @@ impl Scene {
         let height = actions_y - 131 + if extra { 46 } else { 8 } + problem_height;
         self.panel((x, 131, w, height));
         self.glyph((x + 20, 147, 21, 30), "monitor", c.key);
-        let single = a.progress.is_some() || d.blocked;
-        let action_w = (paint::label_width(t("readAllVcp"), 13, 600) + 51).max(131);
-        let quick_w = (paint::label_width(t("quickVcp"), 13, 600) + 25).max(116);
-        let text_w = w - 76 - if single { 160 } else { action_w + quick_w + 9 };
+        let action_w = (paint::label_width(t("readAllVcp"), 13, 600) + 51).max(145);
+        let text_w = w - 76 - if d.blocked { 160 } else { action_w };
         self.sub((x + 49, 147, text_w, 28), &d.model);
         self.copy_last();
         self.hint(
@@ -1188,19 +1181,11 @@ impl Scene {
             .enabled = !a.busy;
         } else {
             self.button(
-                (r - 29 - action_w - quick_w, 153, quick_w, 38),
-                t("quickVcp"),
-                "",
-                Plain,
-                Act::Inspect(None, false),
-            )
-            .enabled = !a.busy;
-            self.button(
                 (r - 20 - action_w, 153, action_w, 38),
                 t("readAllVcp"),
                 "list-checks",
                 Primary,
-                Act::Inspect(None, true),
+                Act::Inspect(None),
             )
             .enabled = !a.busy;
         }
@@ -1330,11 +1315,11 @@ impl Scene {
                 } else {
                     (x + 21, status + 29, w - 42, 38)
                 },
-                t(if a.progress.is_some() || a.busy {
-                    "batchWaiting"
+                if a.busy {
+                    a.reading_status()
                 } else {
-                    "diagHint"
-                }),
+                    t("diagHint")
+                },
             );
         } else {
             let valid = info.values.values().flatten().count();
@@ -1372,19 +1357,22 @@ impl Scene {
             } else {
                 (r - 235, status + 5)
             };
-            if let Some(total) = a.progress {
-                let progress = if total == 0 {
-                    t("batchWaiting").into()
-                } else {
-                    t("batchProgress")
+            if let Some(stage) = a.progress {
+                use engine::ReadStage;
+                let progress = match stage {
+                    ReadStage::Basics => {
+                        t("basicsProgress").replace("{done}", &info.values.len().to_string())
+                    }
+                    ReadStage::Features => t("batchWaiting").to_owned(),
+                    ReadStage::Values(total) => t("batchProgress")
                         .replace("{done}", &info.values.len().to_string())
-                        .replace("{total}", &total.to_string())
+                        .replace("{total}", &total.to_string()),
                 };
                 self.hint((left, top, r - left - 15, 28), progress);
-                let bar = status + status_base - 8;
-                self.shapes
-                    .push(Shape::Panel((x + 21, bar, w - 42, 4), c.edge, c.edge, 2));
-                if total > 0 {
+                if let ReadStage::Values(total) = stage {
+                    let bar = status + status_base - 8;
+                    self.shapes
+                        .push(Shape::Panel((x + 21, bar, w - 42, 4), c.edge, c.edge, 2));
                     self.shapes.push(Shape::Panel(
                         (
                             x + 21,
@@ -1441,23 +1429,13 @@ impl Scene {
             let h = summary_height - 10;
             self.shapes
                 .push(Shape::Panel((x + 21, top, w - 42, h), c.side, c.side, 8));
-            self.glyph(
-                (x + 30, top, 19, h),
-                if all { "list-checks" } else { "activity" },
-                c.key,
-            );
-            self.words((x + 56, top, mode_width - 23, h), mode, 13, 600, c.key);
+            self.glyph((x + 30, top, 19, h), "list-checks", c.key);
             for (i, line) in explanation.into_iter().enumerate() {
                 self.words(
-                    (
-                        x + mode_width + 41,
-                        top + 8 + i as i32 * 19,
-                        w - mode_width - 73,
-                        19,
-                    ),
+                    (x + 57, top + 8 + i as i32 * 19, w - 87, 19),
                     line,
                     13,
-                    400,
+                    500,
                     c.ink,
                 );
             }
@@ -1517,11 +1495,8 @@ impl Scene {
             y += height + 14;
         }
         let mut codes = engine::BASICS.to_vec();
-        let can_expand = loaded && !all && info.codes.iter().any(|n| !info.values.contains_key(n));
         if active {
-            if all || a.show_codes {
-                codes.extend(&info.codes);
-            }
+            codes.extend(&info.codes);
             codes.extend(info.values.keys());
             codes.sort();
             codes.dedup();
@@ -1537,14 +1512,13 @@ impl Scene {
         } else {
             t("vcpHint").into()
         };
-        let detailed = loaded && (all || a.show_codes);
-        let hint_extra = if can_expand { 39 } else { 0 }
-            + match (narrow, detailed) {
-                (true, true) => 26,
-                (false, true) => 0,
-                (true, false) => -17,
-                (false, false) => -34,
-            };
+        let detailed = loaded && !info.codes.is_empty();
+        let hint_extra = match (narrow, detailed) {
+            (true, true) => 26,
+            (false, true) => 0,
+            (true, false) => -17,
+            (false, false) => -34,
+        };
         self.panel((x, y, w, 175 + hint_extra + codes.len() as i32 * 39));
         self.glyph((x + 18, y + 20, 22, 37), "search", c.key);
         self.sub((x + 49, y + 20, w - 332, 37), t("vcpExplorer"));
@@ -1590,25 +1564,6 @@ impl Scene {
             );
         }
         y += hint_extra;
-        if can_expand {
-            let key = if a.show_codes {
-                "queriedOnly"
-            } else {
-                "showAdvertised"
-            };
-            let width = (paint::label_width(t(key), 13, 600) + 52).min(w - 42);
-            self.button(
-                (x + 21, y + 84, width, 32),
-                t(key),
-                if a.show_codes {
-                    "chevron-up"
-                } else {
-                    "chevron-down"
-                },
-                Flat,
-                Act::ToggleCodes,
-            );
-        }
         self.line(x + 22, y + 122, w - 44);
         let advertised = if narrow { w - 247 } else { w - 354 };
         let output = advertised + if narrow { 80 } else { 109 };
@@ -1665,7 +1620,7 @@ impl Scene {
                     "",
                     "refresh-cw",
                     Icon,
-                    Act::Inspect(Some(n), false),
+                    Act::Inspect(Some(n)),
                 );
                 read.enabled = !a.busy;
                 read.name = format!("{} 0x{n:02X} · {}", t("readCode"), a.feature(n));
@@ -2062,9 +2017,15 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 11] = [
+        let versions: [ReleaseNotes; 12] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay24",
+                "newsOneRead",
+                [&[], &["newsSingleButton", "newsFirstValues"], &[]],
+            ),
+            (
+                "0.3.9",
                 "buildDay24",
                 "newsLimits",
                 [
