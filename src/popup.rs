@@ -564,6 +564,9 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
                     }
                 }
             }
+            WM_MOUSEWHEEL => {
+                wheel_at(h, wp, lp);
+            }
             WHEEL => event(|a| {
                 with_device(a, |a| a.wheel(wp, lp))?;
                 Ok(false)

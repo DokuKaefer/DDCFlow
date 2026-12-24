@@ -86,13 +86,17 @@ impl Scene {
         }
         let w = (self.w - 32).min(if matches!(d, Group(_) | Sync | Restore | Import | Api) {
             840
+        } else if matches!(d, Schedule(_)) {
+            550
         } else if matches!(d, Profile(_)) {
             490
         } else {
             620
         });
         let x = self.x + (self.w - w) / 2;
-        let top = if let Profile(i) = d {
+        let top = if matches!(d, Schedule(_)) {
+            0
+        } else if let Profile(i) = d {
             let count =
                 a.panels.iter().filter(|d| !d.blocked).count() + a.offline_assignments(i).len();
             ((self.h - 406 - count as i32 * 48 - if a.field(100).is_empty() { 0 } else { 32 }) / 2)
@@ -258,72 +262,8 @@ impl Scene {
                     y += 45;
                 }
             }
-            Schedule(_) => {
-                pair(self, y, "planName", 0);
-                y += 46;
-                pick(
-                    self,
-                    y,
-                    "trigger",
-                    t(match a.field(10) {
-                        "-1" => "sunrise",
-                        "1" => "sunset",
-                        _ => "clockTime",
-                    })
-                    .into(),
-                );
-                y += 46;
-                if a.field(10) == "0" {
-                    pair(self, y, "clockTime", 1)
-                } else {
-                    pair(self, y, "trigger", 11)
-                }
-                y += 46;
-                pair(self, y, "planDate", 2);
-                y += 46;
-                for (i, key) in ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-                    .iter()
-                    .enumerate()
-                {
-                    self.button(
-                        (left + i as i32 * fw / 7, y, fw / 7 - 5, 34),
-                        t(key),
-                        "",
-                        Tab(a.field(20 + i) == "1"),
-                        Act::Key(20 + i),
-                    );
-                }
-                y += 45;
-                pick(self, y, "planProfile", a.profile_label(a.field(3)));
-                y += 45;
-                if a.field(3).is_empty() {
-                    pick(self, y, "wheelTarget", a.target_name(a.field(4)));
-                    y += 48;
-                    for (i, key) in LEVELS.iter().enumerate() {
-                        let width = fw / 3;
-                        self.hint((left + width * i as i32, y, width, 24), t(key));
-                        self.entry(
-                            (left + width * i as i32, y + 24, width - 9, 38),
-                            a,
-                            5 + i,
-                            t(key),
-                        );
-                    }
-                    y += 72;
-                    pair(self, y, "fadeDuration", 12);
-                    y += 47;
-                }
-                for (i, k) in [(8, "askFirst"), (9, "on")] {
-                    self.button(
-                        (left, y, 55, 35),
-                        t(k),
-                        "",
-                        Toggle(a.field(i) == "1"),
-                        Act::Key(i),
-                    );
-                    self.text((left + 64, y, fw - 65, 35), t(k));
-                    y += 40;
-                }
+            Schedule(i) => {
+                y = self.schedule_editor(a, i, left, y);
             }
             Rule(_) | Session => {
                 if d != Session {
@@ -459,6 +399,9 @@ impl Scene {
                 } else {
                     ["startDate", "endDate", "vacationHint"]
                 };
+                if d == Location {
+                    y = self.city_search(a, left, y, fw);
+                }
                 pair(self, y, keys[0], 0);
                 y += 51;
                 pair(self, y, keys[1], 1);
@@ -517,6 +460,10 @@ impl Scene {
             );
         }
         self.bottom = y + 59;
+        if let Schedule(i) = d {
+            self.nodes.last_mut().unwrap().enabled =
+                workspace::clean(a.field(0).trim(), 64) && a.preview_plan(i).is_ok();
+        }
         for n in &mut self.nodes {
             n.surface = self.colors.panel;
         }
@@ -529,6 +476,16 @@ impl Scene {
                 14,
             ),
         );
+        if matches!(d, Schedule(_)) {
+            let shift = ((self.h - self.bottom) / 2).max(12);
+            for item in &mut self.shapes {
+                item.shift(shift);
+            }
+            for item in &mut self.nodes {
+                item.rect.1 += shift;
+            }
+            self.bottom += shift;
+        }
     }
 }
 

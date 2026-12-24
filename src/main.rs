@@ -4,6 +4,7 @@ mod api_client;
 mod api_protocol;
 mod automation;
 mod batch;
+mod calendar;
 mod commands_ui;
 mod controls;
 mod ddc;
@@ -19,6 +20,7 @@ mod osd;
 mod pages;
 mod paint;
 mod pipe;
+mod planner;
 mod popup;
 mod programs;
 mod prompt;
@@ -221,7 +223,9 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
                 }
             }
             if ty == 1 {
-                SendMessageW(h, WM_SETFONT, font as usize, 0);
+                if SendMessageW(h, WM_GETFONT, 0, 0) != font as isize {
+                    SendMessageW(h, WM_SETFONT, font as usize, 0);
+                }
                 SendMessageW(
                     h,
                     EM_SETLIMITTEXT,
@@ -236,6 +240,11 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
             let text = if ty == 1 { &n.value } else { &n.name };
             if content(h) != *text {
                 SetWindowTextW(h, wide(text).as_ptr());
+            }
+            // The outer edit frame already includes both horizontal insets.
+            // A native EDIT otherwise recalculates its margins on font changes.
+            if ty == 1 && SendMessageW(h, EM_GETMARGINS, 0, 0) != 0 {
+                SendMessageW(h, EM_SETMARGINS, 3, 0);
             }
             if let Style::Slider(v) = n.style
                 && GetCapture() != h
@@ -287,6 +296,25 @@ fn dispatch(act: Act) {
         a.action(act)?;
         Ok(true)
     });
+    let field = match act {
+        Act::ClearHistorySearch => 0,
+        Act::Plan(planner::Action::Find) => planner::FIND,
+        Act::Plan(planner::Action::Clock(_)) => 1,
+        _ => return,
+    };
+    focus_entry(field);
+}
+fn focus_entry(field: usize) {
+    let id = CURRENT.with_borrow(|s| s.nodes.iter().position(|n| n.action == Act::Field(field)));
+    if let Some(i) = id
+        && let Some(hwnd) = APP.with_borrow(|a| a.as_ref().map(|a| a.hwnd))
+    {
+        unsafe {
+            let h = child(hwnd, i + 1);
+            SetFocus(h);
+            SendMessageW(h, EM_SETSEL, 0, -1);
+        }
+    }
 }
 fn navigate_tab(hwnd: HWND, back: bool) {
     unsafe {
@@ -372,6 +400,66 @@ fn slider_at(x: i32, width: i32, dpi: i32) -> u8 {
         .round()
         .clamp(0.0, 100.0)) as u8
 }
+fn wheel_at(parent: HWND, wp: usize, lp: isize) -> bool {
+    if wp & 0xffff != 0 {
+        return false;
+    }
+    let mut pt = POINT {
+        x: lp as i16 as i32,
+        y: (lp >> 16) as i16 as i32,
+    };
+    let quick = popup::is(parent);
+    let surface = if quick { &popup::VIEW } else { &CURRENT };
+    let dpi = scale::window(parent);
+    unsafe {
+        if [VK_MENU, VK_LWIN, VK_RWIN]
+            .into_iter()
+            .any(|key| GetKeyState(key as i32) < 0)
+            || ScreenToClient(parent, &mut pt) == 0
+        {
+            return false;
+        }
+    }
+    let target = surface.with_borrow(|s| {
+        s.nodes.iter().find_map(|n| {
+            if !n.enabled {
+                return None;
+            }
+            let (x, y, w, h) = scale::bounds(n.rect, dpi);
+            // A level row includes the icon, caption, track and number.
+            let (left, right) = match n.action {
+                Act::Slider(_) if quick => (114, 52),
+                Act::Slider(_) => (117, 39),
+                Act::PlanSlider(_) => (0, 62),
+                Act::Plan(planner::Action::Clock(_)) => (0, 0),
+                _ => return None,
+            };
+            (pt.x >= x - px(left, dpi)
+                && pt.x < x + w + px(right, dpi)
+                && pt.y >= y
+                && pt.y < y + h)
+                .then_some(n.action)
+        })
+    });
+    let delta = (wp >> 16) as i16 as isize;
+    if delta == 0 {
+        return false;
+    }
+    match target {
+        Some(Act::Slider(k))
+            if APP.with_borrow(|a| {
+                a.as_ref()
+                    .is_some_and(|a| a.cfg.wheel && a.can_write() && a.dialog.is_none())
+            }) =>
+        unsafe {
+            PostMessageW(parent, WHEEL, k + 1, delta);
+        },
+        Some(Act::PlanSlider(k)) => event(|a| a.plan_wheel(k, delta)),
+        Some(Act::Plan(planner::Action::Clock(part))) => event(|a| a.plan_clock(part, delta)),
+        _ => return false,
+    }
+    true
+}
 fn drag_slider(hwnd: HWND, id: usize, msg: u32, lp: isize) -> bool {
     unsafe {
         let parent = GetParent(hwnd);
@@ -449,25 +537,29 @@ unsafe extern "system" fn control(
             WM_SETFOCUS | WM_KILLFOCUS | WM_ENABLE | WM_LBUTTONDOWN | WM_LBUTTONUP => {
                 InvalidateRect(hwnd, null(), 0);
             }
-            WM_MOUSEWHEEL | WM_MBUTTONUP => {
-                if let Some(Act::Slider(k)) = (if popup::is(GetParent(hwnd)) {
+            WM_MOUSEWHEEL => {
+                // Windows may address the focused child instead of the hovered one.
+                SendMessageW(GetParent(hwnd), msg, wp, lp);
+                return 0;
+            }
+            WM_MBUTTONUP => {
+                let parent = GetParent(hwnd);
+                let current = if popup::is(parent) {
                     popup::node_at(id)
                 } else {
                     node(id)
-                })
-                .map(|n| n.action)
-                    && APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.cfg.wheel))
+                };
+                if let Some(n) = current
+                    && n.enabled
+                    && let Act::Slider(k) = n.action
+                    && APP.with_borrow(|a| {
+                        a.as_ref()
+                            .is_some_and(|a| a.cfg.wheel && a.dialog.is_none())
+                    })
                 {
-                    let delta = if msg == WM_MBUTTONUP {
-                        0
-                    } else {
-                        (wp >> 16) as i16 as isize
-                    };
-                    PostMessageW(GetParent(hwnd), WHEEL, k + 1, delta);
-                } else if msg == WM_MOUSEWHEEL {
-                    PostMessageW(GetParent(hwnd), msg, wp, lp);
+                    PostMessageW(parent, WHEEL, k + 1, 0);
+                    return 0;
                 }
-                return 0;
             }
             _ => {}
         }
@@ -545,14 +637,20 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                     a.as_ref().is_some_and(|a| {
                         matches!(a.page, Page::News | Page::Inputs | Page::Diagnostics)
                             && a.dialog.is_none()
-                            || matches!(a.dialog, Some(Dialog::Profile(_)))
+                            || matches!(
+                                a.dialog,
+                                Some(Dialog::Profile(_) | Dialog::Schedule(_) | Dialog::Location)
+                            )
                     })
                 }) {
                     PostMessageW(hwnd, FILTER, 0, 0);
                 }
             }
             FILTER => event(|a| {
-                if matches!(a.dialog, Some(Dialog::Profile(_))) {
+                if matches!(
+                    a.dialog,
+                    Some(Dialog::Profile(_) | Dialog::Schedule(_) | Dialog::Location)
+                ) {
                     return Ok(true);
                 }
                 if a.page == Page::Inputs && a.dialog.is_none() {
@@ -596,7 +694,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 let h = lp as HWND;
                 let id = GetDlgCtrlID(h) as usize;
                 let value = SendMessageW(h, TBM_GETPOS, 0, 0).clamp(0, 100) as u8;
-                if let Some(Act::Slider(k)) = node(id).map(|n| n.action) {
+                let action = node(id).filter(|n| n.enabled).map(|n| n.action);
+                if let Some(Act::PlanSlider(k)) = action {
+                    event(|a| a.plan_level(k, value));
+                } else if let Some(Act::Slider(k)) = action {
                     CURRENT.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(Some(value)));
                     InvalidateRect(h, null(), 0);
                     InvalidateRect(hwnd, null(), 0);
@@ -608,6 +709,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                     }
                 }
             }
+            WM_MOUSEWHEEL if wheel_at(hwnd, wp, lp) => return 0,
             WM_MOUSEWHEEL => event(|a| {
                 let delta = (wp >> 16) as i16 as i32;
                 let max = CURRENT.with_borrow(|s| (s.bottom - s.h + 38).max(0));
@@ -659,11 +761,18 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 Ok(true)
             }),
             WM_HOTKEY => event(|a| {
-                a.action(Act::Run(wp.saturating_sub(1)))?;
+                if a.can_automate() {
+                    a.action(Act::Run(wp.saturating_sub(1)))?;
+                }
                 Ok(true)
             }),
             WHEEL => event(|a| {
-                a.wheel(wp, lp)?;
+                if wp >= controls::GESTURE + 8 && !a.can_automate() {
+                    return Ok(false);
+                }
+                if a.dialog.is_none() {
+                    a.wheel(wp, lp)?;
+                }
                 Ok(false)
             }),
             ICON => event(|a| {
@@ -722,6 +831,10 @@ fn main() {
         if sandbox {
             args.remove(0);
         }
+        let read_only = args.first().is_some_and(|v| v == "--read-only");
+        if read_only {
+            args.remove(0);
+        }
         let tester = args.first().is_some_and(|v| v == "--api-test");
         let class_name = if tester && sandbox {
             w!("DDCFlow.RustPreview.ApiDemo")
@@ -740,6 +853,9 @@ fn main() {
             std::process::exit(startup::command(&args[0]));
         }
         if !other.is_null() {
+            if read_only {
+                std::process::exit(2)
+            }
             if tester {
                 ShowWindow(other, SW_RESTORE);
                 SetForegroundWindow(other);
@@ -803,6 +919,10 @@ fn main() {
             }
             a.begin_tester(sandbox);
         }
+        a.read_only_start = read_only;
+        if args.is_empty() || args == ["--tray"] || args == ["--login"] {
+            a.allow_manual();
+        }
         a.run_login = args == ["--login"] && a.autostart;
         let start_in_tray = args == ["--tray"];
         if !tester && !a.run_login && !start_in_tray {
@@ -821,6 +941,13 @@ fn main() {
         }
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+            if msg.message == WM_MOUSEWHEEL {
+                let root = GetAncestor(WindowFromPoint(msg.pt), GA_ROOT);
+                if root == hwnd || popup::is(root) {
+                    SendMessageW(root, WM_MOUSEWHEEL, msg.wParam, msg.lParam);
+                    continue;
+                }
+            }
             if popup::key(&msg) {
                 continue;
             }
@@ -863,16 +990,58 @@ fn main() {
             if msg.message == WM_KEYDOWN && (msg.hwnd == hwnd || IsChild(hwnd, msg.hwnd) != 0) {
                 let editing =
                     node(GetDlgCtrlID(msg.hwnd) as usize).is_some_and(|n| n.style == Style::Edit);
+                let news = APP.with_borrow(|v| {
+                    v.as_ref()
+                        .is_some_and(|a| a.page == Page::News && a.dialog.is_none())
+                });
+                if news && msg.wParam == b'F' as usize && GetKeyState(VK_CONTROL as i32) < 0 {
+                    event(|a| {
+                        a.scroll = 0;
+                        Ok(true)
+                    });
+                    focus_entry(0);
+                    continue;
+                }
                 match msg.wParam as u16 {
                     VK_TAB => {
                         navigate_tab(hwnd, GetKeyState(VK_SHIFT as i32) < 0);
                         continue;
                     }
                     VK_ESCAPE => {
-                        if APP.with_borrow(|v| v.as_ref().is_some_and(|a| a.dialog.is_some())) {
-                            dispatch(Act::Cancel);
+                        if news {
+                            dispatch(Act::ClearHistorySearch);
                             continue;
                         }
+                        if let Some(action) = APP.with_borrow(|v| {
+                            let a = v.as_ref()?;
+                            let dialog = a.dialog?;
+                            Some(match (dialog, a.field(planner::PICKER)) {
+                                (Dialog::Schedule(_), "time") => {
+                                    Act::Plan(planner::Action::Clock(false))
+                                }
+                                (Dialog::Schedule(_) | Dialog::Location, "city") => {
+                                    Act::Plan(planner::Action::Find)
+                                }
+                                _ => Act::Cancel,
+                            })
+                        }) {
+                            dispatch(action);
+                            continue;
+                        }
+                    }
+                    VK_RETURN
+                        if editing
+                            && APP.with_borrow(|app| {
+                                app.as_ref().is_some_and(|a| {
+                                    matches!(a.dialog, Some(Dialog::Schedule(_)))
+                                        && a.field(planner::PICKER) == "time"
+                                })
+                            }) =>
+                    {
+                        if msg.lParam & (1 << 30) == 0 {
+                            dispatch(Act::Plan(planner::Action::Clock(false)));
+                        }
+                        continue;
                     }
                     VK_RETURN
                         if editing

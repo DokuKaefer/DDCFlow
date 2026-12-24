@@ -1,5 +1,9 @@
 # Third-party notices for Windows x64
 
+## Offline city lookup
+
+City names and approximate city centres © [GeoNames](https://www.geonames.org/), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Source is the [cities5000 extract](https://download.geonames.org/export/dump/cities5000.zip) from the [GeoNames geographical database](https://www.geonames.org/export/). The selection excludes districts and retains towns in Germany, Austria, Switzerland, Liechtenstein and Luxembourg, along with capitals and cities of at least 100,000 people elsewhere. It keeps names, country codes and coordinates rounded to hundredths of a degree. Some names have local spelling and alternative search terms. The city data retains its own licence.
+
 ## bytes 1.12.2
 
 Copyright (c) 2018 Carl Lerche

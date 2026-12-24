@@ -49,7 +49,7 @@ pub fn incoming(lp: isize) -> isize {
         } else {
             if args == ["--diagnose"] {
                 a.action(Act::Open)?;
-            } else if a.real && (!a.can_write() || !a.confirm(a.t("appOpen"), a.t("warn"))) {
+            } else if a.real && (!a.can_automate() || !a.confirm(a.t("appOpen"), a.t("warn"))) {
                 return Err("declined");
             }
             a.cli(&args)?;

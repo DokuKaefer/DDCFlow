@@ -76,38 +76,7 @@ impl App {
                     }
                 }
             }
-            Dialog::Schedule(i) => {
-                let p = self
-                    .cfg
-                    .plans
-                    .get(i)
-                    .cloned()
-                    .unwrap_or_else(|| workspace::Schedule {
-                        time: "18:00".into(),
-                        days: 127,
-                        enabled: true,
-                        ask: true,
-                        ..Default::default()
-                    });
-                self.put(0, p.name);
-                self.put(1, p.time);
-                self.put(2, p.date);
-                self.put(3, p.profile);
-                self.put(4, p.target);
-                for (k, v) in p.levels.iter().enumerate() {
-                    if let Some(n) = v {
-                        self.put(5 + k, n)
-                    }
-                }
-                self.put(8, bit(p.ask));
-                self.put(9, bit(p.enabled));
-                self.put(10, p.sun);
-                self.put(11, p.offset);
-                self.put(12, p.fade);
-                for n in 0..7 {
-                    self.put(20 + n, bit(p.days & (1 << n) != 0));
-                }
-            }
+            Dialog::Schedule(i) => self.begin_plan(i),
             Dialog::Rule(i) => {
                 let r = self
                     .cfg
@@ -248,59 +217,17 @@ impl App {
                 }
             }
             Dialog::Schedule(i) => {
-                let mut p = workspace::Schedule {
-                    name: f(0),
-                    time: f(1),
-                    date: f(2),
-                    profile: f(3),
-                    target: f(4),
-                    ask: f(8) == "1",
-                    enabled: f(9) == "1",
-                    sun: f(10).parse().unwrap_or_default(),
-                    offset: f(11).parse().map_err(|_| "planInvalid")?,
-                    fade: f(12).parse().map_err(|_| "planInvalid")?,
-                    ..Default::default()
-                };
-                if p.enabled && !self.schedule_ready(&p) {
-                    return Err("missingTarget");
+                let (plan, loc, _) = self.preview_plan(i)?;
+                if !workspace::clean(&plan.name, 64) {
+                    return Err("needName");
                 }
-                if p.sun != 0 && cfg.location.is_none() {
-                    return Err("needLocation");
-                }
-                for n in 0..7 {
-                    if f(20 + n) == "1" {
-                        p.days |= 1 << n;
-                    }
-                }
-                if p.profile.is_empty() {
-                    for (n, slot) in p.levels.iter_mut().enumerate() {
-                        if !f(5 + n).is_empty() {
-                            *slot = Some(f(5 + n).parse().map_err(|_| "planInvalid")?)
-                        }
-                    }
-                }
-                if cfg.plans.iter().enumerate().any(|(j, q)| {
-                    i != j
-                        && p.enabled
-                        && q.enabled
-                        && p.time == q.time
-                        && p.sun == q.sun
-                        && p.offset == q.offset
-                        && p.date == q.date
-                        && (!p.date.is_empty() || p.days & q.days != 0)
-                        && ((!p.profile.is_empty() && !q.profile.is_empty())
-                            || (p.target == q.target
-                                && p.levels
-                                    .iter()
-                                    .zip(q.levels)
-                                    .any(|(l, r)| l.is_some() && r.is_some())))
-                }) {
-                    return Err("scheduleOverlap");
+                if plan.sun != 0 {
+                    cfg.location = loc;
                 }
                 if i == cfg.plans.len() {
-                    cfg.plans.push(p)
+                    cfg.plans.push(plan)
                 } else {
-                    cfg.plans[i] = p
+                    cfg.plans[i] = plan
                 }
             }
             Dialog::Rule(i) => {
@@ -377,6 +304,12 @@ impl App {
         Ok(())
     }
     pub fn choose(&mut self, k: &str) -> Check<()> {
+        if k == "wheelTarget" && matches!(self.dialog, Some(Dialog::Schedule(_))) {
+            if let Some(id) = self.pick_target(self.field(4), false) {
+                self.put(4, id);
+            }
+            return Ok(());
+        }
         let mut list = Vec::<(String, String)>::new();
         let mut field = match k {
             "syncSource" => 0,
@@ -435,7 +368,9 @@ impl App {
                 if self.dialog == Some(Api) {
                     field = 3;
                 }
-                list.push((self.t("noAction").into(), String::new()));
+                if k != "planProfile" {
+                    list.push((self.t("noAction").into(), String::new()));
+                }
                 for p in &self.cfg.profiles {
                     list.push((self.profile_name(p), p.id.clone()));
                 }
@@ -459,6 +394,9 @@ impl App {
             return Ok(());
         }
         if self.dialog.is_some() {
+            if k == "trigger" {
+                self.put(planner::PICKER, "");
+            }
             self.put(field, v);
             return Ok(());
         }

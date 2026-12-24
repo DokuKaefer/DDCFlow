@@ -2,33 +2,14 @@ use super::*;
 use commands::Update;
 use std::time::Instant;
 
-fn due(
-    p: &workspace::Schedule,
-    date: &str,
-    minute: u16,
-    weekday: u8,
-    day: u16,
-    zone: i32,
-    location: Option<(f64, f64)>,
-) -> bool {
-    if !p.enabled
-        || p.fired == date
-        || if p.date.is_empty() {
-            p.days & (1 << weekday) == 0
-        } else {
-            p.date != date
-        }
-    {
-        return false;
-    }
-    let time = if p.sun == 0 {
-        workspace::clock_time(&p.time)
-    } else {
-        location
-            .and_then(|loc| workspace::solar(day, loc, p.sun, zone))
-            .map(|n| (n as i32 + p.offset as i32).rem_euclid(1440) as u16)
-    };
-    time == Some(minute)
+fn due(p: &workspace::Schedule, date: &str, minute: u16, location: calendar::Location) -> bool {
+    p.enabled
+        && p.fired.as_str() < date
+        && calendar::Day::from(date).and_then(|d| d.at(p, location)) == Some(minute)
+}
+pub struct PlanTargets {
+    pub changes: Vec<Update>,
+    pub partial: bool,
 }
 impl App {
     pub fn schedule_ready(&self, p: &workspace::Schedule) -> bool {
@@ -41,7 +22,7 @@ impl App {
             || self.panels.iter().any(|m| m.id == p.target)
     }
     pub fn upcoming(&self) -> Option<(usize, String)> {
-        let (date, time, weekday, day, zone) = today();
+        let (date, time, ..) = today();
         if self.cfg.vacation[0] <= date && date <= self.cfg.vacation[1] {
             return Some((usize::MAX, self.t("vacation").into()));
         }
@@ -52,65 +33,14 @@ impl App {
             .plans
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.enabled && !p.skip && self.schedule_ready(p))
+            .filter(|(_, p)| p.enabled && self.schedule_ready(p))
             .filter_map(|(i, p)| {
-                let mut offset = 0;
-                let clock = |delta: u16| {
-                    if p.sun == 0 {
-                        workspace::clock_time(&p.time)
-                    } else {
-                        self.cfg
-                            .location
-                            .and_then(|l| {
-                                workspace::solar((day + delta - 1) % 365 + 1, l, p.sun, zone)
-                            })
-                            .map(|m| (m as i32 + p.offset as i32).rem_euclid(1440) as u16)
-                    }
-                };
-                if p.date.is_empty() {
-                    offset = (0..=7).find(|n| {
-                        p.days & (1 << ((weekday + *n as u8) % 7)) != 0
-                            && (*n > 0 || p.fired != date && clock(0).is_some_and(|m| m >= time))
-                    })?;
-                } else if p.date < date || p.fired == p.date || (p.date == date && clock(0)? < time)
-                {
-                    return None;
-                } else if p.date != date {
-                    let parts = p
-                        .date
-                        .split('-')
-                        .map(|s| s.parse::<i32>().ok())
-                        .collect::<Option<Vec<_>>>()?;
-                    if parts.len() != 3 {
-                        return None;
-                    }
-                    let today_year = date.get(..4)?.parse::<i32>().ok()?;
-                    let year = parts[0];
-                    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-                    let doy = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
-                        .get((parts[1] - 1) as usize)?
-                        + parts[2]
-                        + i32::from(leap && parts[1] > 2);
-                    let before = |y: i32| {
-                        let v = y - 1;
-                        v * 365 + v / 4 - v / 100 + v / 400
-                    };
-                    offset = (before(year) + doy - before(today_year) - day as i32).clamp(0, 32000)
-                        as u16;
-                }
-                let at = clock(offset)?;
-                let label = if offset == 0 {
-                    self.t("today")
-                } else if !p.date.is_empty() {
-                    p.date.as_str()
-                } else {
-                    self.t(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-                        [(weekday as usize + offset as usize) % 7])
-                };
+                let (day, at) =
+                    calendar::next(p, self.cfg.location, (&date, time), Some(&self.cfg))?;
                 Some((
-                    (offset, at),
+                    (day, at),
                     i,
-                    format!("{} · {:02}:{:02} · {}", label, at / 60, at % 60, p.name),
+                    format!("{} · {}", calendar::label(self, &date, day, at), p.name),
                 ))
             })
             .min_by_key(|v| v.0)
@@ -136,6 +66,7 @@ impl App {
             self.notify(k, true);
         }
         if self.run_login
+            && self.can_automate()
             && !self.cfg.login.is_empty()
             && let Err(k) = self.activate(&self.cfg.login.clone())
         {
@@ -144,6 +75,7 @@ impl App {
     }
     pub fn acknowledge_update(&mut self) {
         if self.offline()
+            || self.read_only_start
             || self.tester.is_some()
             || self.store.sandbox
             || self.dialog.is_some()
@@ -170,7 +102,7 @@ impl App {
                 UnregisterHotKey(self.hwnd, id);
             }
         }
-        if !self.cfg.shortcuts || self.store.sandbox || !self.can_write() {
+        if !self.cfg.shortcuts || self.store.sandbox || !self.can_automate() {
             return;
         }
         let mut fail = false;
@@ -213,7 +145,7 @@ impl App {
             .iter()
             .map(|p| serde_json::json!({"id":p.id,"name":self.profile_name(p)}))
             .collect();
-        if let Err(k) = self.api.update(list, monitors, self.can_write()) {
+        if let Err(k) = self.api.update(list, monitors, self.can_automate()) {
             self.notify(k, true)
         }
     }
@@ -240,65 +172,96 @@ impl App {
     }
     pub fn shutdown(&mut self) {
         if !self.cfg.shutdown.is_empty()
-            && self.can_write()
+            && self.can_automate()
             && !self.store.sandbox
             && let Some(p) = self.cfg.profiles.iter().find(|p| p.id == self.cfg.shutdown)
         {
             let _ = self.change(commands::profile_plan(p), false);
         }
     }
-    fn run_plan(&mut self, p: &workspace::Schedule) -> Check<()> {
+    // The preview and execution share the same checks, including unsupported
+    // levels. A profile still needs every assigned input to be available.
+    pub fn plan_targets(&self, p: &workspace::Schedule) -> Check<PlanTargets> {
+        let active = |id: &str| self.panels.iter().find(|m| !m.blocked && m.id == id);
         if !p.profile.is_empty() {
-            let plan = self
+            let profile = self
                 .cfg
                 .profiles
                 .iter()
                 .find(|v| v.id == p.profile)
-                .ok_or("cliProfile")?;
-            let ops = commands::profile_plan(plan);
-            if p.ask {
-                let stamp = today();
-                if !self.confirm(&p.name, self.t("warn")) || today().1 != stamp.1 {
-                    return Err("skipped");
+                .ok_or("missingTarget")?;
+            let changes = commands::profile_plan(profile);
+            if changes.is_empty() {
+                return Err("missingTarget");
+            }
+            if changes
+                .iter()
+                .any(|v| active(&v.id).is_none() || v.input == Some(0))
+            {
+                return Err("monitorMissing");
+            }
+            return Ok(PlanTargets {
+                changes,
+                partial: false,
+            });
+        }
+        let mut partial = p.target.is_empty() && self.panels.iter().any(|m| m.blocked);
+        let mut changes = vec![];
+        for id in self.members(&p.target) {
+            let Some(m) = active(&id) else {
+                partial = true;
+                continue;
+            };
+            let mut levels = engine::levels(m);
+            for (slot, goal) in levels.iter_mut().zip(p.levels) {
+                if slot.is_none() {
+                    partial |= goal.is_some();
+                } else if goal.is_none() || p.fade == 0 {
+                    *slot = goal;
                 }
             }
-            self.change(ops, false)
-        } else {
-            let mut changes = vec![];
-            for id in self.members(&p.target) {
-                let m = self
-                    .panels
-                    .iter()
-                    .find(|d| d.id == id && !d.blocked)
-                    .ok_or("monitorMissing")?;
-                let mut levels = engine::levels(m);
-                for (slot, goal) in levels.iter_mut().zip(p.levels) {
-                    if goal.is_some() && slot.is_none() {
-                        return Err("unavailable");
-                    }
-                    if goal.is_none() || p.fade == 0 {
-                        *slot = goal;
-                    }
-                }
+            if levels.iter().any(Option::is_some) {
                 changes.push(Update {
                     id,
                     levels,
                     ..Default::default()
                 });
             }
-            if p.fade != 0 {
-                self.fading.push(Fade {
-                    begin: Instant::now(),
-                    seconds: p.fade as u64 * 60,
-                    initial: changes,
-                    final_values: p.levels,
-                });
-                Ok(())
-            } else {
-                self.sync_levels(&mut changes);
-                self.change(changes, false)
-            }
         }
+        if changes.is_empty() {
+            return Err("monitorMissing");
+        }
+        Ok(PlanTargets { changes, partial })
+    }
+    fn run_plan(&mut self, p: &workspace::Schedule) -> Check<&'static str> {
+        let PlanTargets {
+            mut changes,
+            partial,
+        } = self.plan_targets(p)?;
+        if !p.profile.is_empty() {
+            if p.ask {
+                let stamp = today();
+                if !self.confirm(
+                    &p.name,
+                    &format!("{}\n\n{}", self.t("warn"), self.t("scheduledConfirm")),
+                ) || today() != stamp
+                {
+                    return Err("skipped");
+                }
+            }
+            self.change(changes, false)?;
+        } else if p.fade != 0 {
+            self.fading.push(Fade {
+                begin: Instant::now(),
+                seconds: p.fade as u64 * 60,
+                initial: changes,
+                final_values: p.levels,
+            });
+        } else {
+            self.sync_levels(&mut changes);
+            self.change(changes, false)?;
+        }
+        Ok(if partial { "partial" } else { "sent" })
     }
     fn advance(&mut self) -> Check<()> {
         if self.jobs != 0 {
@@ -419,13 +382,15 @@ impl App {
             self.test_response(result)?;
             changed = true;
         }
-        if let Some(id) = self.api.next() {
+        if let Some(id) = self.api.next()
+            && self.can_automate()
+        {
             self.activate(&id)?;
         }
-        if self.locked_save || !self.can_write() || self.store.sandbox {
+        if self.locked_save || !self.can_automate() || self.store.sandbox {
             return Ok(changed);
         }
-        let (date, minute, weekday, day, zone) = today();
+        let (date, minute) = today();
         let paused = self.cfg.pause == date
             || (self.cfg.vacation[0] <= date && self.cfg.vacation[1] >= date);
         if paused {
@@ -436,7 +401,7 @@ impl App {
             self.last_minute = now.clone();
             for i in 0..self.cfg.plans.len() {
                 let p = self.cfg.plans[i].clone();
-                if !due(&p, &date, minute, weekday, day, zone, self.cfg.location) {
+                if !due(&p, &date, minute, self.cfg.location) {
                     continue;
                 }
                 self.cfg.plans[i].fired = date.clone();
@@ -445,7 +410,7 @@ impl App {
                 let key = if paused || p.skip {
                     "skipped"
                 } else {
-                    self.run_plan(&p).err().unwrap_or("sent")
+                    self.run_plan(&p).unwrap_or_else(|key| key)
                 };
                 self.cfg
                     .log(format!("{now} · {} · {}", p.name, self.t(key)));
@@ -480,8 +445,32 @@ fn day_and_clock() {
         enabled: true,
         ..Default::default()
     };
-    assert!(due(&p, "2030-01-07", 1085, 0, 7, 0, None));
-    assert!(!due(&p, "2030-01-08", 1085, 1, 8, 0, None));
+    assert!(due(&p, "2030-01-07", 1085, None));
+    assert!(!due(&p, "2030-01-08", 1085, None));
     p.fired = "2030-01-07".into();
-    assert!(!due(&p, "2030-01-07", 1085, 0, 7, 0, None));
+    assert!(!due(&p, "2030-01-07", 1085, None));
+}
+
+#[test]
+fn unavailable_schedule_values_are_skipped_individually() {
+    let mut a = App::new(null_mut(), true);
+    let mut p = workspace::Schedule {
+        levels: [Some(23), None, Some(12)],
+        ..Default::default()
+    };
+    a.panels[0].volume = None;
+    a.panels[1].blocked = true;
+    let targets = a.plan_targets(&p).unwrap();
+    assert!(targets.partial);
+    assert_eq!(targets.changes.len(), 3);
+    assert_eq!(targets.changes[0].levels, [Some(23), None, None]);
+    p.fade = 20;
+    assert_eq!(a.run_plan(&p), Ok("partial"));
+    assert_eq!(
+        a.fading[0].initial[0].levels,
+        [a.panels[0].brightness, None, None]
+    );
+    p.profile = a.cfg.profiles[0].id.clone();
+    assert_eq!(a.run_plan(&p), Err("monitorMissing"));
+    assert_eq!(a.jobs, 0);
 }

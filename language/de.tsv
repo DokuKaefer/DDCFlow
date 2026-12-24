@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.3.exe --profile "Notebook" und DDCFlow-Rust-0.3.3.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.4.exe --profile "Notebook" und DDCFlow-Rust-0.3.4.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -690,12 +690,12 @@ brand	DDCFlow
 simulation	Simulation
 readonly	Nur lesen
 real	Windows-Monitore
-unlock	Steuerung freigeben
-unlockHint	Änderungen wirken auf echte Monitore. Freigabe nur bis zum Beenden.
-activeMode	Gerätesteuerung aktiv
+unlock	Automatik freigeben
+unlockHint	Zusätzlich Zeitpläne, Regeln, globale Eingaben und externe Steuerbefehle für diese Sitzung erlauben.
+activeMode	Automatik aktiv
 mode	Betriebsart
 inTray	In den Tray
-firstStep	Windows-Monitore nur einlesen
+firstStep	Windows-Monitore verwenden
 notebook	Notebook
 desktop	Desktop
 console	Konsole
@@ -717,7 +717,7 @@ news	Monitorübersicht, Profile, Eingänge, Steuerung, Automatisierung und Diagn
 sandboxHint	Die Simulation steuert keine echten Monitore.
 shortcutsHelp	Strg+Alt+1 · Ctrl+Shift+F2
 dismiss	Schließen
-modeNotice	Einlesen ohne Schreibzugriff. Die Testprofile bleiben getrennt.
+modeNotice	Direktsteuerung verfügbar. Die Testprofile bleiben getrennt.
 languageList	Deutsch · English · Français · Español
 toggleValues	Mittelklick
 backupInfo	Importierte Regeln, Zeitpläne und externe Zugriffe bleiben deaktiviert.
@@ -727,7 +727,7 @@ onlyToday	Heute
 useActions	Erweiterte Bedienung
 program	Programm (.exe)
 pause	Pausieren
-realNotice	Im Lesemodus gesperrt. Freigabe unter Einstellungen.
+realNotice	Diese Aktion ist gesperrt. Wähle die Freigabe unter Einstellungen → Betriebsart.
 miniHint	Mit dem Mausrad blättern
 settingsSafe	Getrennte Einstellungen für Simulation und Windows-Monitore.
 globalHint	Strg + Alt + Mausrad oder Mittelklick
@@ -813,3 +813,35 @@ newsSymbol	Die Vorschau der Taskleistensymbole zeigt dieselben Zahlen und Kontra
 newsVcp	Die Diagnose zeigt vor der Abfrage den Namen des eingegebenen Codes. Gesperrte Codes kannst du nicht starten.
 newsSetupScale	Das Setup übernimmt die Windows-Skalierung beim Start.
 newsValues	Lies die vier Grundwerte einzeln aus der Tabelle. Beim Monitorwechsel bleiben die Ergebnisse in der geöffneten Diagnose erhalten.
+manualMode	Direktsteuerung
+manualEnable	Direktsteuerung aktivieren
+manualHint	Regler, Eingänge und Profile direkt in der App und im Infobereich bedienen.
+nextDay	Morgen
+cityPick	Ort auswählen
+cityQuery	Ort suchen
+cityEmpty	Kein Treffer. Gib die Koordinaten direkt ein.
+cityInfo	Der Ort gilt für alle Sonnenzeiten. Wähle eine Stadt oder gib Koordinaten ein. Die Berechnung erfolgt offline in Windows-Ortszeit.
+solarOffset	Versatz (Min.)
+clockHours	Stunden
+clockMinutes	Minuten
+timePick	Uhrzeit auswählen
+timeDone	Fertig
+nextPage	Weitere Orte
+previousPage	Vorherige Orte
+dateFormat	JJJJ-MM-TT
+buildDay24	24. Dezember 2026
+buildDay23	23. Dezember 2026
+newsPlanner	Direktsteuerung und Zeitpläne
+newsManual	Beim normalen Start kannst du deine Windows-Monitore direkt steuern. Die Automatik gibst du separat unter Einstellungen frei.
+newsClock	Wähle die Uhrzeit und die Wochentage oder plane einen einzelnen Termin. Für Monitorwerte kannst du einen sanften Übergang einstellen.
+newsPlaces	Für Sonnenaufgang und Sonnenuntergang kannst du einen Ort offline suchen oder Koordinaten eingeben.
+newsPlanPreview	Die Vorschau zeigt den nächsten Termin, das Ziel und die geplanten Änderungen. Monitorgruppen und einzelne Monitore sind getrennt aufgeführt.
+newsTimeline	Die Zeitleiste hebt die installierte Version hervor. Mit Strg+F suchst du in den Änderungen. Esc stellt die vorherige Ansicht wieder her.
+newsPalette	Die Farbauswahl der Taskleistensymbole zeigt echte Farbmuster und markiert deine Auswahl.
+newsWheel	Das Mausrad funktioniert über der ganzen Reglerzeile. Feine Scrollbewegungen gelten nur für den gewählten Monitor.
+newsMargin	Texte in Eingabefeldern behalten ihre Position, wenn du eine Seriennummer einblendest oder eine Liste öffnest.
+automationOff	Automatik sperren
+partialPlan	Einige Monitore oder Werte sind nicht verfügbar. Nur unterstützte Werte werden geändert.
+newsPartial	Zeitpläne für Monitorwerte überspringen fehlende Funktionen. Die Vorschau weist darauf hin.
+newsSolar	Vorschau und Zeitplan verwenden dieselbe Windows-Ortszeit. Die Konfliktprüfung erkennt Übergänge über Mitternacht.
+newsReadOnly	Mit --read-only bleiben Änderungen an Windows-Monitoren bis zum Beenden gesperrt.

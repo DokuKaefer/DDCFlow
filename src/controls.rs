@@ -4,7 +4,7 @@ use view::{Shape, Style::*};
 use workspace::{Binding, Symbol};
 pub const GESTURE: usize = 0x10000;
 const ORDER: [u8; 8] = [0, 1, 2, 4, 5, 3, 6, 7];
-const COLORS: [u32; 6] = [0x62d9c6, 0xffc561, 0x87bcff, 0xcda8ff, 0xff94a0, 0xa0dc72];
+pub const COLORS: [u32; 6] = [0x62d9c6, 0xffc561, 0x87bcff, 0xcda8ff, 0xff94a0, 0xa0dc72];
 const ICONS: [&str; 3] = ["sun", "contrast", "volume-2"];
 const PERIODS: [u32; 8] = [500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
 
@@ -109,6 +109,13 @@ impl App {
         let steps = if delta == 0 {
             0
         } else {
+            if !self.wheel_source[k]
+                .as_ref()
+                .is_some_and(|(source, targets)| *source == which && *targets == ids)
+            {
+                self.wheel_source[k] = Some((which, ids.clone()));
+                self.wheel_offset[k] = 0;
+            }
             let val = &mut self.wheel_offset[k];
             *val += delta.clamp(-2400, 2400) as i32;
             let count = *val / 120;
@@ -204,12 +211,8 @@ impl App {
                 }
             }
             _ => {
-                let mut ids = vec!["pointer".to_string(), "primary".into(), String::new()];
-                ids.extend(self.order().iter().map(|i| self.panels[*i].id.clone()));
-                ids.extend(c.groups.iter().map(|g| g.id.clone()));
-                let labels = ids.iter().map(|id| self.wheel_name(id)).collect::<Vec<_>>();
-                if let Some(i) = menu(self.hwnd, &labels) {
-                    v.target = ids[i].clone();
+                if let Some(id) = self.pick_target(&v.target, true) {
+                    v.target = id
                 } else {
                     return Ok(());
                 }
@@ -238,12 +241,21 @@ impl App {
         match col {
             0 => device.symbols[k] = !device.symbols[k],
             1 => {
-                let Some(i) = menu(self.hwnd, &COLORS.map(|color| format!("●    #{color:06X}")))
-                else {
+                let marked = COLORS.iter().position(|&rgb| rgb == s.ink(k));
+                let labels = COLORS.map(|color| format!("#{color:06X}"));
+                let Some(i) = dropdown::decorated(
+                    self.hwnd,
+                    &labels,
+                    &[],
+                    marked,
+                    dropdown::Decoration::Palette(&COLORS),
+                ) else {
                     return Ok(());
                 };
                 s.color = Some(COLORS[i]);
-                self.put(13, format!("#{:06X}", COLORS[i]));
+                if self.expanded == Some(k) {
+                    self.put(13, format!("#{:06X}", COLORS[i]));
+                }
             }
             2 => {
                 if self.expanded == Some(k) {
@@ -447,7 +459,8 @@ impl Scene {
             "",
             Plain,
             Act::Symbol(0, 5),
-        );
+        )
+        .enabled = a.cfg.devices.values().any(|d| d.symbols.contains(&true));
         self.hint((x + 21, y + 50, w - 42, 34), t("symbolHint"));
         self.x += 21;
         self.w -= 42;
@@ -474,9 +487,9 @@ impl Scene {
             ));
             self.button(
                 (r - 150, yy + 6, 83, 34),
-                format!("●  {}", t("symbolColor")),
+                t("symbolColor"),
                 "",
-                Plain,
+                Swatch(cfg.ink(i)),
                 Act::Symbol(i, 1),
             );
             self.button(

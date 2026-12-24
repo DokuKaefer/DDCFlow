@@ -33,8 +33,8 @@ try {
     py -3 scripts/privacy.py --package $exe
     if ($LASTEXITCODE) { throw 'EXE gesperrt.' }
     New-Item -ItemType Directory -Force -Path out | Out-Null
-    Copy-Item -LiteralPath $exe -Destination out/DDCFlow-Rust-0.3.3.exe
-    if ((Get-FileHash $exe).Hash -ne (Get-FileHash out/DDCFlow-Rust-0.3.3.exe).Hash) {
+    Copy-Item -LiteralPath $exe -Destination out/DDCFlow-Rust-0.3.4.exe
+    if ((Get-FileHash $exe).Hash -ne (Get-FileHash out/DDCFlow-Rust-0.3.4.exe).Hash) {
         throw 'Kopie stimmt nicht überein.'
     }
 } finally {

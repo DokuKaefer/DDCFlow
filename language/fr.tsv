@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.3.exe --profile "Laptop" ou DDCFlow-Rust-0.3.3.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.4.exe --profile "Laptop" ou DDCFlow-Rust-0.3.4.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -690,12 +690,12 @@ brand	DDCFlow
 simulation	Simulation
 readonly	Lecture seule
 real	Moniteurs Windows
-unlock	Autoriser le contrôle
-unlockHint	Les modifications affecteront les vrais écrans jusqu’à la fermeture.
-activeMode	Contrôle actif
+unlock	Autoriser les automatismes
+unlockHint	Autorisez aussi les horaires, règles, actions globales et commandes externes pour cette session.
+activeMode	Automatisation
 mode	Mode de fonctionnement
 inTray	Réduire
-firstStep	Lire les écrans Windows
+firstStep	Utiliser les écrans Windows
 notebook	Portable
 desktop	Bureau
 console	Console
@@ -717,7 +717,7 @@ news	Écrans, profils, entrées, contrôle, automatisation et diagnostic dans un
 sandboxHint	La simulation ne commande aucun écran réel.
 shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
 dismiss	Fermer
-modeNotice	Lecture seule. Les profils de test restent séparés.
+modeNotice	Commande directe disponible. Les profils de démo restent séparés.
 languageList	Deutsch · English · Français · Español
 toggleValues	Clic central
 backupInfo	Les règles, horaires et accès importés restent désactivés.
@@ -727,7 +727,7 @@ onlyToday	Aujourd’hui
 useActions	Contrôles avancés
 program	Application (.exe)
 pause	Suspendre
-realNotice	Lecture seule. Autoriser dans les paramètres.
+realNotice	Action bloquée. Vérifiez le mode dans les paramètres.
 miniHint	Défiler pour continuer
 settingsSafe	Réglages séparés pour simulation et écrans réels.
 globalHint	Ctrl + Alt + molette ou clic central
@@ -813,3 +813,35 @@ newsSymbol	L’aperçu affiche les mêmes chiffres et couleurs contrastées que 
 newsVcp	Le diagnostic indique le nom de la fonction et désactive la lecture des codes bloqués.
 newsSetupScale	Le programme d’installation utilise l’échelle de Windows au démarrage.
 newsValues	Lisez les quatre valeurs de base depuis le tableau. Les résultats restent disponibles quand vous changez d’écran dans le diagnostic.
+manualMode	Contrôle manuel
+manualEnable	Activer le contrôle manuel
+manualHint	Réglez les valeurs, entrées et profils dans l’application et la zone de notification.
+nextDay	Demain
+cityPick	Choisir une ville
+cityQuery	Rechercher une ville
+cityEmpty	Aucun résultat. Saisissez les coordonnées.
+cityInfo	Le lieu vaut pour tous les horaires solaires. Choisis une ville ou saisis les coordonnées. Calcul hors ligne en heure locale Windows.
+solarOffset	Décalage (min)
+clockHours	Heures
+clockMinutes	Minutes
+timePick	Choisir l’heure
+timeDone	Terminé
+nextPage	Autres villes
+previousPage	Villes précédentes
+dateFormat	AAAA-MM-JJ
+buildDay24	24 décembre 2026
+buildDay23	23 décembre 2026
+newsPlanner	Contrôle manuel et horaires
+newsManual	Au démarrage normal, contrôlez directement vos écrans Windows. Activez les automatismes dans les paramètres.
+newsClock	Choisissez l’heure et les jours ou une date unique. Réglez la transition des valeurs de l’écran.
+newsPlaces	Pour le lever ou le coucher du soleil, recherchez une ville hors ligne ou entrez des coordonnées.
+newsPlanPreview	L’aperçu indique le prochain horaire, la cible et les changements. Les groupes et les écrans sont séparés.
+newsTimeline	La chronologie met en avant la version installée. Ctrl+F recherche les changements, Échap rétablit la vue précédente.
+newsPalette	La palette des icônes affiche les couleurs et indique votre choix.
+newsWheel	La molette fonctionne sur toute la ligne du curseur. Le défilement fin reste propre à l’écran sélectionné.
+newsMargin	Les textes restent alignés quand vous affichez un numéro de série ou ouvrez une liste.
+automationOff	Verrouiller les automatismes
+partialPlan	Certains écrans ou réglages sont indisponibles. Seuls les réglages pris en charge changeront.
+newsPartial	Les horaires ignorent les réglages indisponibles et les signalent dans l’aperçu.
+newsSolar	L’aperçu et les horaires utilisent l’heure locale Windows. Les conflits sont détectés même si une transition passe minuit.
+newsReadOnly	Utilise --read-only pour bloquer les modifications des écrans Windows jusqu’à la fermeture.

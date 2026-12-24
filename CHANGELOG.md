@@ -4,6 +4,11 @@
 
 ### Added
 
+* Unter **Neuer Zeitplan** wählst du Stunden und Minuten, Wochentage oder einen einzelnen Termin. Lege ein Profil oder einzelne Monitorwerte mit Übergang fest.
+* Für Sonnenzeiten kannst du eine Stadt offline suchen oder eigene Koordinaten eingeben.
+* Die Vorschau zeigt den nächsten Termin, das Ziel und die Änderungen. Sie warnt bei fehlenden Werten und Überschneidungen. Die Zielliste trennt Gruppen von einzelnen Monitoren.
+* Mit `--read-only` startest du die Windows-Monitore für die gesamte Sitzung im Lesemodus.
+
 * Die vier Grundwerte der Diagnose lassen sich direkt aus der Tabelle abrufen. Mit der Eingabetaste liest du einen eingegebenen Code aus.
 * Beim Wechsel des Monitors in der geöffneten Diagnose bleiben die bisherigen Ergebnisse je Bildschirm verfügbar.
 * Unter **Diagnose** siehst du beim Eingeben eines VCP-Codes die zugehörige Funktion. Bei gesperrten Codes bleibt **Auslesen** deaktiviert.
@@ -18,7 +23,6 @@
 * Während der Diagnose siehst du den Fortschritt und anschließend die Anzahl der Antworten. `--check-ddc` prüft deine Monitore ohne Änderungen.
 * In den Einstellungen kannst du den Sprachordner und die Sicherungen direkt öffnen.
 
-* Unter **Einstellungen → Betriebsart** kannst du Windows-Monitore zunächst nur einlesen und die Steuerung für die laufende Sitzung freigeben.
 * Die Diagnose bietet eine Schnellprüfung, eine abbrechbare Abfrage gemeldeter Funktionen, Einzelabfragen und einen kopierbaren Bericht ohne Seriennummern und Gerätekennungen.
 * Du kannst Profile aus gemeinsamen Anschlüssen vorschlagen lassen, selbst bearbeiten, als Favoriten markieren und über Tastenkürzel oder Desktoplinks aufrufen.
 * Eigene Monitor- und Eingangsnamen sowie manuell ergänzte Anschlüsse lassen sich speichern. Simulation und Windows-Monitore haben getrennte Einstellungen.
@@ -32,6 +36,11 @@
 * Die lokale API hat ein eigenes Testfenster. Über das optionale Stream-Deck-Modul kannst du Profile auswählen und anfordern.
 
 ### Changed
+
+* Direkt nach dem normalen Start im Windows-Modus kannst du Regler, Eingänge und Profile bedienen. Unter **Einstellungen → Betriebsart** kannst du auf **Nur lesen** umschalten oder die Automatik für die Sitzung freigeben.
+* **Was ist neu?** hebt die installierte Version hervor und zeigt die Änderungen als Zeitleiste mit Datum und aufklappbaren Abschnitten.
+* Mit **Strg+F** suchst du in den Änderungen. Die Treffer sind markiert. **Esc** stellt die vorherige Ansicht wieder her.
+* Die Farbwahl für Taskleistensymbole zeigt Farbmuster und kennzeichnet die aktuelle Auswahl.
 
 * In schmalen Fenstern stehen die Regler unter der Eingangsauswahl. Die Aktionen für Profile und Zeitpläne sowie die Einstellungen der Mausradschritte bekommen bei Bedarf mehr Platz.
 * Die Diagnose erklärt vor der ersten Abfrage die Leseoptionen. Messkarten erscheinen, sobald die ausführliche Abfrage läuft oder entsprechende Messwerte vorliegen.
@@ -53,6 +62,11 @@
 
 ### Fixed
 
+* Das Mausrad funktioniert über der ganzen Reglerzeile, auch wenn ein anderes Feld den Fokus hat. Beim Monitorwechsel beginnen feine Scrollbewegungen wieder bei null.
+* Beim Anzeigen der Seriennummer oder Öffnen einer Auswahlliste behalten die Eingabefelder ihre Textposition.
+* Zeitpläne für Monitorwerte überspringen fehlende Funktionen, sodass verfügbare Werte weiter angepasst werden. Eingangsprofile erfordern weiterhin alle zugewiesenen Geräte.
+* Die Vorschau und die Ausführung berücksichtigen dieselbe Windows-Ortszeit. Die Konfliktprüfung erkennt auch Übergänge über Mitternacht.
+
 * Beim Wechsel der Anzeigeskalierung bleiben Schriften, Symbole und Fensterinhalte aufeinander abgestimmt. Auch auf kleinen Arbeitsflächen bleiben die Bedienelemente erreichbar.
 * Auswahlmenüs, Rückfragen und die angeheftete Schnellsteuerung berücksichtigen die verfügbare Fläche am Bildschirmrand. Die anklickbaren Zeilen stimmen auch bei Zwischengrößen mit der Anzeige überein.
 
@@ -61,7 +75,7 @@
 * Beim Start im Infobereich bleibt der Hinweis auf die neue Version bis zum Öffnen des Fensters erhalten.
 * Bereits belegte Stream-Deck-Tasten zeigen beim erneuten Einblenden wieder den Profilnamen, wenn die lokale API erreichbar ist.
 
-* Die Vorschau merkt sich deine Betriebsart. Im Windows-Modus erscheinen nach dem Neustart echte Geräte und Profile. Die Steuerung startet gesperrt. Schlägt die Abfrage fehl, kannst du sie erneut versuchen.
+* Die Vorschau merkt sich deine Betriebsart. Im Windows-Modus erscheinen nach dem Neustart echte Geräte und Profile. Schlägt die Abfrage fehl, kannst du sie erneut versuchen.
 * Bekannte Monitore starten schneller. DDCFlow fragt die aktuellen Werte beim Start und die vollständige Anschlussliste bei **Neu einlesen** ab.
 * Der Lesemodus erlaubt die Diagnose auch bei einer bereits laufenden Instanz. Erfolgreich gelesene Eingänge und Reglerwerte erscheinen auch in der Übersicht.
 * Das angeheftete Traymenü behält seine Einstellung nach einem Neustart.

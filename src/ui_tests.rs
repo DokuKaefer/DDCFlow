@@ -477,6 +477,36 @@ fn native_controls_and_messages_on_hidden_test_window() {
             SWP_NOACTIVATE | SWP_NOZORDER,
         );
         let slider = child(hwnd, id_for(Act::Slider(0)));
+        let wheel = |h| {
+            let mut r = RECT::default();
+            GetWindowRect(h, &mut r);
+            let xy = (r.left + 5) as u16 as usize | (((r.top + 5) as u16 as usize) << 16);
+            SendMessageW(hwnd, WM_MOUSEWHEEL, 120 << 16, xy as isize);
+        };
+        wheel(slider);
+        let mut m = MSG::default();
+        assert_ne!(PeekMessageW(&mut m, hwnd, WHEEL, WHEEL, PM_REMOVE), 0);
+        DispatchMessageW(&m);
+        let mut a = APP.take().unwrap();
+        wait(&mut a);
+        assert_eq!(a.current().brightness, Some(61));
+        APP.set(Some(a));
+        dispatch(Act::Nav(Page::Auto));
+        dispatch(Act::Edit(Dialog::Schedule(0)));
+        let plan = child(hwnd, id_for(Act::PlanSlider(0)));
+        wheel(plan);
+        APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().field(5), "55"));
+        SendMessageW(plan, TBM_SETPOS, 0, 72);
+        SendMessageW(hwnd, WM_HSCROLL, 8, plan as isize);
+        APP.with_borrow(|a| {
+            let a = a.as_ref().unwrap();
+            assert_eq!(a.field(5), "72");
+            assert_eq!(a.jobs, 0);
+            assert_eq!(a.current().brightness, Some(61));
+        });
+        dispatch(Act::Cancel);
+        dispatch(Act::Nav(Page::Home));
+        let slider = child(hwnd, id_for(Act::Slider(0)));
         SendMessageW(slider, TBM_SETPOS, 0, 39);
         SendMessageW(hwnd, WM_HSCROLL, 8, slider as isize);
         let mut a = APP.with_borrow_mut(Option::take).unwrap();
@@ -812,6 +842,15 @@ fn dpi_transitions_on_hidden_window() {
         SetWindowTextW(edit(), w!("Studio"));
         for dpi in levels {
             change(dpi, 750, 540);
+            let start = || {
+                let mut r = RECT::default();
+                GetWindowRect(edit(), &mut r);
+                assert_eq!(SendMessageW(edit(), EM_GETMARGINS, 0, 0), 0);
+                r.left + (SendMessageW(edit(), EM_POSFROMCHAR, 0, 0) as i16 as i32)
+            };
+            let x = start();
+            dispatch(Act::SourceSerial(0));
+            assert_eq!(start(), x);
             assert_eq!(content(edit()), "Studio");
             APP.with_borrow(|a| {
                 let a = a.as_ref().unwrap();
@@ -820,6 +859,44 @@ fn dpi_transitions_on_hidden_window() {
             });
         }
         dispatch(Act::SourceCancel(0));
+        dispatch(Act::Nav(Page::Auto));
+        dispatch(Act::Edit(Dialog::Schedule(0)));
+        for dpi in levels {
+            change(dpi, 920, 820);
+            let plan = child(
+                hwnd,
+                CURRENT.with_borrow(|s| {
+                    s.nodes
+                        .iter()
+                        .position(|n| n.action == Act::PlanSlider(0))
+                        .unwrap()
+                        + 1
+                }),
+            );
+            let mut rect = RECT::default();
+            GetClientRect(plan, &mut rect);
+            SendMessageW(plan, WM_LBUTTONDOWN, 1, (rect.right / 2) as isize);
+            SendMessageW(plan, WM_LBUTTONUP, 0, (rect.right / 2) as isize);
+            APP.with_borrow(|a| {
+                let a = a.as_ref().unwrap();
+                assert_eq!(a.field(5), "50");
+                assert_eq!(a.jobs, 0);
+            });
+            dispatch(Act::Plan(planner::Action::Clock(false)));
+            assert_eq!(
+                content(child(
+                    hwnd,
+                    CURRENT.with_borrow(|s| s
+                        .nodes
+                        .iter()
+                        .position(|n| n.action == Act::Field(1))
+                        .unwrap()
+                        + 1)
+                )),
+                "08:00"
+            );
+            dispatch(Act::Plan(planner::Action::Clock(false)));
+        }
         APP.take();
         assert_eq!(IsWindowVisible(hwnd), 0);
         DestroyWindow(hwnd);
@@ -882,4 +959,169 @@ fn diagnostics_require_a_read_and_validate_codes_before_submission() {
     a.panels[a.selected].blocked = true;
     assert!(!actions(&a).contains(&Act::Manual));
     assert!(!actions(&a).contains(&Act::Inspect(None, true)));
+}
+
+#[test]
+fn direct_control_and_background_access_are_independent() {
+    use engine::Job;
+    let mut a = simulated();
+    let (out, requests) = std::sync::mpsc::channel();
+    let (_responses, incoming) = std::sync::mpsc::channel();
+    a.worker.send = out;
+    a.worker.receive = incoming;
+    a.real = true;
+    a.store.sandbox = false;
+    a.cfg.api = false;
+    a.cfg.shortcuts = false;
+    a.read_only_start = true;
+    a.allow_manual();
+    assert!(a.set_level(0, 42).is_err());
+    assert!(a.wheel(1, 120).is_err());
+    a.read_only_start = false;
+    a.allow_manual();
+    assert!(a.can_write() && !a.can_automate());
+    assert!(a.cli(&["--profile-id".into(), "notebook".into()]).is_err());
+    assert!(requests.try_recv().is_err());
+    a.set_level(0, 42).unwrap();
+    assert!(
+        matches!(requests.try_recv(),Ok(Job::Apply(items)) if items.len()==1 && items[0].levels==[Some(42),None,None])
+    );
+    a.wheel(1, 60).unwrap();
+    assert!(requests.try_recv().is_err());
+    a.wheel(1, 60).unwrap();
+    assert!(
+        matches!(requests.try_recv(),Ok(Job::Adjust(ids,0,5,None)) if ids == [a.current().id.clone()])
+    );
+    assert!(requests.try_recv().is_err());
+}
+
+#[test]
+fn schedule_draft_preview_and_local_search_never_send_device_commands() {
+    use planner::Action::{Clock, Find, Hour, Minute, Period, Place, Profile, Value};
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Auto)).unwrap();
+    a.edit(Dialog::Schedule(0));
+    a.put(0, "Studio");
+    let (p, loc, _) = a.preview_plan(0).unwrap();
+    assert!(loc.is_none());
+    assert_eq!(p.days, 31);
+    assert_eq!(p.time, "08:00");
+    assert_eq!(p.levels, [Some(50), None, None]);
+    a.plan_action(Clock(false)).unwrap();
+    a.plan_action(Hour(17)).unwrap();
+    a.plan_action(Minute(20)).unwrap();
+    a.plan_clock(false, 120).unwrap();
+    check_page(&a);
+    a.plan_action(Clock(false)).unwrap();
+    a.plan_action(Period(96)).unwrap();
+    a.plan_action(Value(1)).unwrap();
+    a.plan_wheel(1, 60).unwrap();
+    a.plan_wheel(1, 60).unwrap();
+    let (p, _, _) = a.preview_plan(0).unwrap();
+    assert_eq!(
+        (p.time.as_str(), p.days, p.levels),
+        ("17:21", 96, [Some(50), Some(55), None])
+    );
+    a.plan_action(Period(0)).unwrap();
+    assert!(!a.preview_plan(0).unwrap().0.date.is_empty());
+    a.plan_action(Period(127)).unwrap();
+    a.plan_action(Profile(true)).unwrap();
+    assert_eq!(a.preview_plan(0).unwrap().0.profile, a.cfg.profiles[0].id);
+    a.plan_action(Profile(false)).unwrap();
+    a.put(10, -1);
+    assert_eq!(a.preview_plan(0).err(), Some("needLocation"));
+    a.plan_action(Find).unwrap();
+    a.plan_action(planner::Action::Page(true)).unwrap();
+    a.put(planner::FIND, "Muenchen");
+    check_page(&a);
+    let s = Scene::compose(&a, 1120, 950);
+    let city = s
+        .nodes
+        .iter()
+        .find(|n| matches!(n.action, Act::Plan(Place(_))))
+        .unwrap();
+    assert!(city.name.starts_with("München"));
+    a.action(city.action).unwrap();
+    let (p, loc, when) = a.preview_plan(0).unwrap();
+    assert!(loc.is_some() && !when.is_empty());
+    assert_eq!(p.time, "17:21");
+    assert!(a.cfg.location.is_none());
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.cfg.plans[0].sun, -1);
+    assert_eq!(a.cfg.location, loc);
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn fades_across_midnight_conflict_only_on_shared_values() {
+    let a = simulated();
+    let first = workspace::Schedule {
+        enabled: true,
+        time: "23:50".into(),
+        days: 127,
+        levels: [Some(25), None, None],
+        fade: 30,
+        ..Default::default()
+    };
+    let mut second = workspace::Schedule {
+        time: "00:05".into(),
+        fade: 0,
+        ..first.clone()
+    };
+    let hits =
+        |p: &workspace::Schedule| calendar::overlaps(&a, &first, p, None, ("2027-01-01", 60));
+    assert!(hits(&second));
+    second.levels = [None, Some(60), None];
+    assert!(!hits(&second));
+    second.levels = first.levels;
+    second.time = "00:21".into();
+    assert!(!hits(&second));
+}
+
+#[test]
+fn filtered_releases_keep_the_unfiltered_expansion_state() {
+    let mut a = simulated();
+    a.cfg.lang = "de".into();
+    a.action(Act::Nav(Page::News)).unwrap();
+    assert!(a.history_expanded(0));
+    a.action(Act::HistoryEntry(0)).unwrap();
+    a.put(0, "Farbmuster");
+    assert!(a.history_expanded(0));
+    let s = Scene::compose(&a, 1120, 756);
+    assert_eq!(
+        s.nodes
+            .iter()
+            .filter(|n| matches!(n.action, Act::HistoryEntry(_)))
+            .count(),
+        1
+    );
+    let joined = s
+        .shapes
+        .iter()
+        .filter_map(|s| match s {
+            view::Shape::Text(_, text, ..) => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(joined.contains("Farbmuster") && !joined.contains("Automatik gibst"));
+    assert!(!joined.contains("Sonnenaufgang"));
+    a.action(Act::HistoryEntry(0)).unwrap();
+    a.put(0, "Behoben");
+    assert!(a.history_expanded(0));
+    a.action(Act::ClearHistorySearch).unwrap();
+    assert!(!a.history_expanded(0));
+    assert_eq!(paint::match_spans("Ä Öö", "ö", 14, 400).len(), 2);
+    assert!(paint::match_spans("Ä Öö", "", 14, 400).is_empty());
+}
+#[test]
+fn fractional_wheel_movement_stays_with_its_device() {
+    let mut a = simulated();
+    a.wheel(1, 60).unwrap();
+    a.selected = 1;
+    a.wheel(1, 60).unwrap();
+    assert_eq!(a.jobs, 0);
+    a.wheel(1, 60).unwrap();
+    assert_eq!(a.jobs, 1);
+    wait(&mut a);
 }

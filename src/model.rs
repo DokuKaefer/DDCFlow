@@ -33,35 +33,14 @@ pub fn unique() -> String {
         .as_nanos();
     format!("{time}-{}", NEXT.fetch_add(1, Ordering::Relaxed))
 }
-pub fn today() -> (String, u16, u8, u16, i32) {
-    use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GetSystemTime};
-    fn date(t: SYSTEMTIME) -> (i32, u16) {
-        let year = t.wYear as i32;
-        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-        let day = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][t.wMonth as usize - 1]
-            + t.wDay
-            + u16::from(t.wMonth > 2 && leap);
-        let y = year - 1;
-        (
-            (365 * y + y / 4 - y / 100 + y / 400 + day as i32) * 1440
-                + t.wHour as i32 * 60
-                + t.wMinute as i32,
-            day,
-        )
-    }
+pub fn today() -> (String, u16) {
     let mut d = SYSTEMTIME::default();
-    let mut utc = SYSTEMTIME::default();
     unsafe {
-        GetLocalTime(&mut d);
-        GetSystemTime(&mut utc);
+        windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut d);
     }
-    let (n, day) = date(d);
     (
         format!("{:04}-{:02}-{:02}", d.wYear, d.wMonth, d.wDay),
         d.wHour * 60 + d.wMinute,
-        ((d.wDayOfWeek + 6) % 7) as u8,
-        day,
-        n - date(utc).0,
     )
 }
 pub struct App {
@@ -77,6 +56,8 @@ pub struct App {
     pub pending: Option<u8>,
     pub real: bool,
     pub unlocked: bool,
+    pub manual: bool,
+    pub read_only_start: bool,
     pub probe_layout: bool,
     pub layout_dirty: bool,
     pub refreshing: bool,
@@ -117,6 +98,7 @@ pub struct App {
     pub nav_dirty: bool,
     pub expanded: Option<usize>,
     pub wheel_offset: [i32; 3],
+    pub wheel_source: [Option<(usize, Vec<String>)>; 3],
 }
 impl App {
     pub fn new(hwnd: HWND, sandbox: bool) -> Self {
@@ -150,6 +132,8 @@ impl App {
             pending: (!real).then_some(15),
             real,
             unlocked: false,
+            manual: false,
+            read_only_start: false,
             probe_layout: false,
             layout_dirty: false,
             refreshing: false,
@@ -191,6 +175,7 @@ impl App {
             nav_dirty: false,
             expanded: None,
             wheel_offset: [0; 3],
+            wheel_source: Default::default(),
         };
         m.merge_ports();
         if locked {
@@ -345,6 +330,13 @@ impl App {
             .chain(&self.staged_groups)
             .find(|g| g.id == id)
             .map(|g| g.name.clone())
+            .or_else(|| {
+                self.cfg
+                    .devices
+                    .get(id)
+                    .filter(|m| !m.name.is_empty())
+                    .map(|m| format!("{} · {}", m.name, self.t("offline")))
+            })
             .unwrap_or(self.t("offline").into())
     }
     pub fn members(&self, id: &str) -> Vec<String> {
@@ -514,7 +506,28 @@ impl App {
     pub fn field(&self, i: usize) -> &str {
         self.fields.get(&i).map(String::as_str).unwrap_or("")
     }
+    pub fn history_key(&self, i: usize) -> usize {
+        if self.field(0).trim().is_empty() {
+            1 + i
+        } else {
+            100 + i
+        }
+    }
+    pub fn history_expanded(&self, i: usize) -> bool {
+        match self.field(self.history_key(i)) {
+            "1" => true,
+            "0" => false,
+            _ => i < 3 || !self.field(0).trim().is_empty(),
+        }
+    }
     pub fn put(&mut self, i: usize, value: impl ToString) {
+        if self.page == Page::News && self.dialog.is_none() && i == 0 {
+            self.fields.retain(|&key, _| key < 100);
+        }
+        if i == planner::FIND && matches!(self.dialog, Some(Dialog::Location | Dialog::Schedule(_)))
+        {
+            self.fields.remove(&36);
+        }
         self.fields.insert(i, value.to_string());
     }
     pub fn clear_reports(&mut self) {
@@ -578,8 +591,20 @@ impl App {
         };
         self.notice_at = Instant::now();
     }
+    pub fn allow_manual(&mut self) {
+        self.manual =
+            self.real && !self.store.sandbox && !self.read_only_start && !self.locked_save;
+    }
+    pub fn can_automate(&self) -> bool {
+        self.can_write() && (!self.real || self.unlocked)
+    }
     pub fn can_write(&self) -> bool {
-        (!self.real || self.unlocked && !self.offline() && !self.layout_dirty && !self.refreshing)
+        (!self.real
+            || !self.read_only_start
+                && (self.unlocked || self.manual)
+                && !self.offline()
+                && !self.layout_dirty
+                && !self.refreshing)
             && self.monitor_mode.is_none()
     }
     pub fn stop_batch(&self) {
@@ -670,6 +695,14 @@ impl App {
             .collect()
     }
     pub fn cli(&mut self, args: &[String]) -> Check<()> {
+        if self.real
+            && !self.can_automate()
+            && !args.is_empty()
+            && args != ["--tray"]
+            && args != ["--diagnose"]
+        {
+            return Err("realNotice");
+        }
         match args {
             [flag, id] if flag == "--profile-id" => self.activate(id),
             [flag, name] if flag == "--profile" => {
@@ -704,6 +737,7 @@ impl App {
                     if self.real && self.monitor_mode.is_none() {
                         self.layout_dirty = true;
                         self.unlocked = false;
+                        self.manual = false;
                         self.fading.clear();
                         self.keys();
                         self.update_api();
@@ -715,6 +749,7 @@ impl App {
                     self.monitor_mode = None;
                     self.start_args.clear();
                     self.unlocked = false;
+                    self.manual = false;
                     self.fading.clear();
                     if self.real {
                         self.panels = Self::waiting();
@@ -741,9 +776,11 @@ impl App {
                         self.locked_save = false;
                         self.last_minute.clear();
                         self.unlocked = false;
+                        self.manual = false;
                         self.single = false;
                         self.fading.clear();
                         self.active_rules.clear();
+                        self.allow_manual();
                         if self.page != Page::Diagnostics {
                             self.page = Page::Home;
                         }

@@ -58,6 +58,8 @@ pub enum Act {
     Set(&'static str, usize),
     Choice(&'static str),
     Slider(usize),
+    PlanSlider(usize),
+    Plan(planner::Action),
     Name,
     SourceMore(usize),
     SourceSerial(usize),
@@ -87,6 +89,7 @@ pub enum Act {
     Mode,
     ModeSettings,
     Unlock,
+    ManualMode,
     Test,
     ViewOne,
     Export,
@@ -122,6 +125,8 @@ pub enum Style {
     ErrorCard,
     Toggle(bool),
     CheckBox(bool),
+    Swatch(u32),
+    ClockPart,
     Section(bool),
     Device(bool),
     Position(bool),
@@ -135,6 +140,7 @@ pub enum Style {
     Link,
     Static,
     History(bool),
+    Release(bool, bool),
 }
 #[derive(Clone)]
 pub struct Node {
@@ -157,6 +163,7 @@ pub enum Shape {
     Number(Rect, Option<u8>, u32),
     Level(Rect, usize, bool),
     Dot(i32, i32, u32),
+    ColorDot(i32, i32, i32, u32),
 }
 #[derive(Clone, Copy)]
 pub struct Colors {
@@ -425,7 +432,13 @@ impl Scene {
         } else if a.real {
             v.button(
                 (14, height - 86, side - 29, 28),
-                t(if a.unlocked { "activeMode" } else { "readonly" }),
+                t(if a.unlocked {
+                    "activeMode"
+                } else if a.can_write() {
+                    "manualMode"
+                } else {
+                    "readonly"
+                }),
                 "",
                 Style::Flat,
                 Act::ModeSettings,
@@ -532,16 +545,7 @@ impl Scene {
             r.1 += inset;
         }
         for shape in &mut v.shapes[offset..] {
-            match shape {
-                Shape::Panel(r, ..)
-                | Shape::Text(r, ..)
-                | Shape::Glyph(r, ..)
-                | Shape::Grid(r)
-                | Shape::Level(r, ..)
-                | Shape::Number(r, ..)
-                | Shape::Mark(r) => r.1 -= distance,
-                Shape::Dot(_, y, _) => *y -= distance,
-            }
+            shape.shift(-distance);
         }
         for n in &mut v.nodes[fixed..] {
             n.rect.1 -= distance;
@@ -940,6 +944,21 @@ impl Scene {
         if d.blocked {
             self.words((x, self.bottom + 5, w, 32), t("inactive"), 14, 500, c.warn);
             self.bottom += 37;
+        }
+    }
+}
+
+impl Shape {
+    pub fn shift(&mut self, amount: i32) {
+        match self {
+            Shape::Panel(r, ..)
+            | Shape::Text(r, ..)
+            | Shape::Glyph(r, ..)
+            | Shape::Grid(r)
+            | Shape::Level(r, ..)
+            | Shape::Number(r, ..)
+            | Shape::Mark(r) => r.1 += amount,
+            Shape::ColorDot(_, y, ..) | Shape::Dot(_, y, _) => *y += amount,
         }
     }
 }

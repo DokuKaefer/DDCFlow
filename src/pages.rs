@@ -1432,7 +1432,7 @@ impl Scene {
             Act::Hide,
         );
         self.button((r - 161, 1601, 140, 36), t("appQuit"), "", Plain, Act::Quit);
-        self.panel((x, 1672, w, 191));
+        self.panel((x, 1672, w, if a.real { 260 } else { 191 }));
         self.heading(a, 1672, "mode");
         self.text(
             (x + 21, 1740, w - 296, 36),
@@ -1440,6 +1440,8 @@ impl Scene {
                 "sandboxHint"
             } else if a.unlocked {
                 "activeMode"
+            } else if a.can_write() {
+                "manualMode"
             } else {
                 "readonly"
             }),
@@ -1454,12 +1456,30 @@ impl Scene {
         if a.real {
             self.button(
                 (r - 281, 1794, 260, 36),
-                t(if a.unlocked { "readonly" } else { "unlock" }),
+                t(if a.can_write() {
+                    "readonly"
+                } else {
+                    "manualEnable"
+                }),
+                "",
+                Plain,
+                Act::ManualMode,
+            )
+            .enabled = !a.read_only_start;
+            self.hint((x + 21, 1785, w - 322, 55), t("manualHint"));
+            self.button(
+                (r - 281, 1864, 260, 36),
+                t(if a.unlocked {
+                    "automationOff"
+                } else {
+                    "unlock"
+                }),
                 "",
                 Plain,
                 Act::Unlock,
-            );
-            self.hint((x + 21, 1786, w - 322, 61), t("unlockHint"));
+            )
+            .enabled = !a.read_only_start;
+            self.hint((x + 21, 1850, w - 322, 68), t("unlockHint"));
         } else {
             self.button((r - 281, 1793, 260, 36), t("scenario"), "", Drop, Act::Test);
             self.button(
@@ -1470,7 +1490,7 @@ impl Scene {
                 Act::ViewOne,
             );
         }
-        self.bottom = 1863;
+        self.bottom = if a.real { 1932 } else { 1863 };
     }
     pub fn news(&mut self, a: &App) {
         let t = |k: &str| a.t(k);
@@ -1497,142 +1517,214 @@ impl Scene {
             .name = t("clearSearch").into();
         }
         let filter = a.field(0).trim().to_lowercase();
-        let mut y = self.row_start();
-        let left = x + 27;
-        let width = w - 27;
-        for (i, (version, title, labels)) in [
+        let mut y = self.row_start() + 2;
+        let first_y = y;
+        let left = x + 32;
+        let width = w - 32;
+        let mut dot = None;
+        let changed = if c.dark { 0xb2bfff } else { 0x464fa5 };
+        let fixed = if c.dark { 0xffbf89 } else { 0x91520a };
+        let groups = [
+            ("changesAdded", "plus", c.key),
+            ("changesChanged", "pencil-line", changed),
+            ("changesFixed", "wrench", fixed),
+        ];
+        type ReleaseNotes = (
+            &'static str,
+            &'static str,
+            &'static str,
+            [&'static [&'static str]; 3],
+        );
+        let versions: [ReleaseNotes; 6] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay24",
+                "newsPlanner",
+                [
+                    &[
+                        "newsManual",
+                        "newsClock",
+                        "newsPlaces",
+                        "newsPlanPreview",
+                        "newsReadOnly",
+                    ],
+                    &["newsTimeline", "newsPalette"],
+                    &["newsWheel", "newsMargin", "newsPartial", "newsSolar"],
+                ],
+            ),
+            (
+                "0.3.3",
+                "buildDay24",
                 "newsScale",
-                &[
-                    "newsDpi",
-                    "newsNarrow",
-                    "newsSlider",
-                    "newsSymbol",
-                    "newsVcp",
-                    "newsValues",
-                    "newsSetupScale",
-                ][..],
+                [
+                    &["newsVcp", "newsValues"],
+                    &["newsNarrow", "newsSlider", "newsSymbol", "newsSetupScale"],
+                    &["newsDpi"],
+                ],
             ),
             (
                 "0.3.2",
+                "buildDay24",
                 "newsInstaller",
-                &[
-                    "newsFrame",
-                    "newsAutorun",
-                    "newsSetup",
-                    "newsHotplug",
-                    "newsInputs",
-                    "newsStore",
-                    "newsProfiles",
-                    "newsPlugin",
-                ][..],
+                [
+                    &[
+                        "newsSetup",
+                        "newsHotplug",
+                        "newsInputs",
+                        "newsStore",
+                        "newsProfiles",
+                    ],
+                    &["newsPlugin"],
+                    &["newsFrame", "newsAutorun"],
+                ],
             ),
             (
                 "0.3.1",
+                "buildDay23",
                 "newsLocal",
-                &["newsWindow", "newsLayouts", "newsMigration", "newsMode"][..],
+                [
+                    &["newsMigration", "newsMode"],
+                    &["newsLayouts"],
+                    &["newsWindow"],
+                ],
             ),
             (
                 "0.3.0",
+                "buildDay23",
                 "newsTitle",
-                &[
-                    "newsLook",
-                    "newsTray",
-                    "newsRead",
-                    "newsInspect",
-                    "newsRules",
-                ][..],
+                [
+                    &["newsTray", "newsRead", "newsInspect", "newsRules"],
+                    &["newsLook"],
+                    &[],
+                ],
             ),
-            ("0.1.0", "newsStart", &["newsDemo"][..]),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+            (
+                "0.1.0",
+                "buildDay23",
+                "newsStart",
+                [&["newsDemo"], &[], &[]],
+            ),
+        ];
+        for (i, (version, date, title, sections)) in versions.into_iter().enumerate() {
             let headline = t("releaseVersion").replace("{version}", version);
-            if !filter.is_empty()
-                && !headline.to_lowercase().contains(&filter)
-                && !t(title).to_lowercase().contains(&filter)
-                && !labels.iter().any(|k| t(k).to_lowercase().contains(&filter))
-            {
+            let matches = |text: &str| text.to_lowercase().contains(&filter);
+            let whole = [headline.as_str(), t(date), t(title)]
+                .into_iter()
+                .any(matches);
+            let sections = groups
+                .into_iter()
+                .zip(sections)
+                .filter_map(|(group, items)| {
+                    let all = whole || matches(t(group.0));
+                    let visible = items
+                        .iter()
+                        .copied()
+                        .filter(|k| all || matches(t(k)))
+                        .collect::<Vec<_>>();
+                    (!visible.is_empty()).then_some((group, visible))
+                })
+                .collect::<Vec<_>>();
+            if !whole && sections.is_empty() {
                 continue;
             }
-            let expanded = !filter.is_empty() || (a.field(i + 1) == "1") != (i == 0);
-            let height = if expanded {
-                115 + labels.len() as i32 * 58 + if labels.len() > 2 { 70 } else { 34 }
-            } else {
-                83
-            };
-            self.shapes.push(Shape::Panel(
-                (x + 4, y + 29, 1, height + 16),
-                c.edge,
-                c.edge,
-                0,
-            ));
-            self.shapes.push(Shape::Dot(
-                x + 4,
-                y + 33,
-                if i == 0 { c.key } else { c.muted },
-            ));
-            self.panel((left, y, width, height));
-            self.words((left + 22, y + 13, 127, 28), headline, 13, 600, c.ink);
-            if i == 0 {
-                self.glyph((left + 145, y + 13, 21, 28), "check-check", c.key);
-                self.words(
-                    (left + 174, y + 13, 180, 28),
-                    t("installed"),
-                    13,
-                    600,
-                    c.key,
-                );
-            }
-            self.words(
-                (left + 22, y + 37, width - 94, 32),
-                t(title),
-                17,
-                600,
-                c.ink,
-            );
-            self.button(
-                (right - 54, y + 28, 37, 37),
-                "",
-                if expanded {
-                    "chevron-up"
-                } else {
-                    "chevron-down"
-                },
-                Icon,
-                Act::HistoryEntry(i),
-            )
-            .name = t(title).into();
+            let expanded = a.history_expanded(i);
+            let header = if i == 0 { 100 } else { 82 };
+            let mut row = y + header;
+            let order = self.shapes.len();
             if expanded {
-                self.line(left + 1, y + 93, width - 2);
-                let mut row = y + 106;
-                for (j, key) in labels.iter().enumerate() {
-                    if j == 0 || j == 2 {
-                        let improved = labels.len() > 2 && j == 0;
-                        self.glyph(
-                            (left + 20, row, 20, 29),
-                            if improved { "settings" } else { "plus" },
-                            c.key,
-                        );
-                        self.words(
-                            (left + 48, row, width - 80, 29),
-                            t(if improved { "newsFix" } else { "newsAdd" }),
-                            14,
-                            600,
-                            c.key,
-                        );
-                        row += 34;
+                self.line(left + 1, row, width - 2);
+                for ((name, icon, color), items) in sections {
+                    row += 14;
+                    if icon == "plus" {
+                        self.shapes.push(Shape::Panel(
+                            (left + 25, row + 6, 15, 15),
+                            c.panel,
+                            color,
+                            8,
+                        ));
                     }
-                    self.shapes.push(Shape::Dot(left + 34, row + 13, c.muted));
-                    self.text((left + 51, row, width - 77, 52), t(key));
-                    row += 58;
+                    self.shapes.push(Shape::Glyph(
+                        (left + 21, row, 23, 27),
+                        icon,
+                        if icon == "plus" { 12 } else { 16 },
+                        color,
+                    ));
+                    for (dx, span) in paint::match_spans(t(name), &filter, 14, 600) {
+                        self.shapes.push(Shape::Panel(
+                            (left + 47 + dx, row + 4, span + 2, 20),
+                            c.soft,
+                            c.soft,
+                            4,
+                        ));
+                    }
+                    self.words((left + 48, row, width - 73, 27), t(name), 14, 600, color);
+                    row += 29;
+                    for k in items {
+                        self.shapes
+                            .push(Shape::ColorDot(left + 33, row + 11, 2, c.muted));
+                        let space = width - 77;
+                        for line in paint::lines(t(k), space - 12) {
+                            for (dx, span) in paint::match_spans(&line, &filter, 14, 400) {
+                                self.shapes.push(Shape::Panel(
+                                    (left + 49 + dx, row + 1, span + 2, 19),
+                                    c.soft,
+                                    c.soft,
+                                    4,
+                                ));
+                            }
+                            self.text((left + 50, row, space, 21), line);
+                            row += 21;
+                        }
+                        row += 5;
+                    }
                 }
+                row += 16;
             }
-            y += height + 14;
+            let edge = if i == 0 {
+                paint::blend(c.edge, c.key, 0.36)
+            } else {
+                c.edge
+            };
+            self.shapes.insert(
+                order,
+                Shape::Panel((left, y, width, row - y), c.panel, edge, 14),
+            );
+            if let Some(prev) = dot {
+                self.shapes.push(Shape::Panel(
+                    (x + 8, prev + 10, 2, y + 24 - prev),
+                    c.edge,
+                    c.edge,
+                    1,
+                ));
+            }
+            dot = Some(y + 34);
+            for (size, ink) in if i == 0 {
+                [(10, c.soft), (6, c.key)]
+            } else {
+                [(6, c.muted), (4, c.bg)]
+            } {
+                self.shapes.push(Shape::ColorDot(x + 9, y + 34, size, ink));
+            }
+            let label = format!(
+                "{}\n{}\n{}\n{}",
+                headline,
+                t(date),
+                t(title),
+                t("installed")
+            );
+            let n = self.button(
+                (left, y, width, header),
+                label,
+                "",
+                Release(i == 0, expanded),
+                Act::HistoryEntry(i),
+            );
+            n.cue = filter.clone();
+            n.name = format!("{} · {} · {}", headline, t(title), t(date));
+            n.surface = c.bg;
+            y = row + 16;
         }
-        if y == 82 {
+        if y == first_y {
             self.panel((left, y, width, 120));
             self.sub((left + 22, y + 15, width - 42, 40), t("noChanges"));
             self.hint((left + 22, y + 56, width - 42, 34), t("searchAgain"));

@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.3.exe --profile "Laptop" o DDCFlow-Rust-0.3.3.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.4.exe --profile "Laptop" o DDCFlow-Rust-0.3.4.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -690,12 +690,12 @@ brand	DDCFlow
 simulation	Simulación
 readonly	Solo lectura
 real	Monitores de Windows
-unlock	Habilitar control
-unlockHint	Los cambios afectarán a los monitores reales hasta el cierre.
-activeMode	Control activo
+unlock	Activar automatización
+unlockHint	Permitir también horarios, reglas, entradas globales y comandos externos en esta sesión.
+activeMode	Automatización
 mode	Modo de uso
 inTray	Minimizar
-firstStep	Leer monitores de Windows
+firstStep	Usar monitores de Windows
 notebook	Portátil
 desktop	Escritorio
 console	Consola
@@ -717,7 +717,7 @@ news	Monitores, perfiles, entradas, controles, automatización y diagnóstico en
 sandboxHint	La simulación no controla monitores reales.
 shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
 dismiss	Cerrar
-modeNotice	Solo lectura. Los perfiles de prueba se guardan por separado.
+modeNotice	Control directo disponible. Los perfiles de prueba se mantienen separados.
 languageList	Deutsch · English · Français · Español
 toggleValues	Clic central
 backupInfo	Las reglas, horarios y accesos importados quedan desactivados.
@@ -727,7 +727,7 @@ onlyToday	Hoy
 useActions	Controles avanzados
 program	Aplicación (.exe)
 pause	Pausar
-realNotice	Solo lectura. Habilitar en Ajustes.
+realNotice	Acción bloqueada. Comprueba el modo en Ajustes.
 miniHint	Desplazar para ver más
 settingsSafe	Ajustes separados para simulación y monitores reales.
 globalHint	Ctrl + Alt + rueda o clic central
@@ -813,3 +813,35 @@ newsSymbol	La vista previa muestra los mismos números y colores de contraste qu
 newsVcp	El diagnóstico muestra el nombre de la función y desactiva la lectura de códigos restringidos.
 newsSetupScale	El instalador usa la escala de Windows al iniciarse.
 newsValues	Consulta los cuatro valores básicos desde la tabla. Los resultados se conservan al cambiar de monitor dentro del diagnóstico.
+manualMode	Control manual
+manualEnable	Activar control manual
+manualHint	Usa controles, entradas y perfiles en la aplicación y el área de notificación.
+nextDay	Mañana
+cityPick	Elegir ciudad
+cityQuery	Buscar ciudad
+cityEmpty	Sin resultados. Introduce las coordenadas.
+cityInfo	La ubicación se usa para todos los horarios solares. Elige una ciudad o escribe las coordenadas. Cálculo sin conexión en hora local de Windows.
+solarOffset	Ajuste (min)
+clockHours	Horas
+clockMinutes	Minutos
+timePick	Elegir hora
+timeDone	Listo
+nextPage	Más ciudades
+previousPage	Ciudades anteriores
+dateFormat	AAAA-MM-DD
+buildDay24	24 de diciembre de 2026
+buildDay23	23 de diciembre de 2026
+newsPlanner	Control manual y horarios
+newsManual	Al iniciar normalmente puedes controlar tus monitores de Windows. Activa la automatización aparte en Ajustes.
+newsClock	Elige hora y días o programa una sola fecha. Ajusta la transición gradual de los valores.
+newsPlaces	Para el amanecer y el atardecer, busca una ciudad sin conexión o introduce coordenadas.
+newsPlanPreview	La vista previa indica la próxima ejecución, el destino y los cambios. Los grupos y monitores se muestran por separado.
+newsTimeline	La cronología destaca la versión instalada. Usa Ctrl+F para buscar cambios y Esc para volver a la vista anterior.
+newsPalette	La paleta de los iconos muestra los colores y marca tu selección.
+newsWheel	La rueda funciona en toda la fila del control. El desplazamiento fino solo afecta al monitor seleccionado.
+newsMargin	El texto mantiene su posición al mostrar el número de serie o abrir una lista.
+automationOff	Bloquear automatización
+partialPlan	Algunos monitores o valores no están disponibles. Solo se cambiarán los valores compatibles.
+newsPartial	Los horarios omiten los ajustes no disponibles y avisan en la vista previa.
+newsSolar	La vista previa y los horarios usan la hora local de Windows. Se detectan conflictos incluso al cruzar la medianoche.
+newsReadOnly	Usa --read-only para impedir cambios en los monitores de Windows hasta cerrar la aplicación.

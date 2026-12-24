@@ -207,6 +207,52 @@ impl Layer {
             GdipDeletePath(path);
         }
     }
+    pub fn update_art(&self, x: i32, y: i32, c: view::Colors) {
+        if self.g.is_null() {
+            return;
+        }
+        unsafe {
+            let mut state = 0;
+            if GdipSaveGraphics(self.g, &mut state) != 0 {
+                return;
+            }
+            GdipTranslateWorldTransform(self.g, x as f32, y as f32, MatrixOrderPrepend);
+            GdipRotateWorldTransform(self.g, -8., MatrixOrderPrepend);
+            let ink = if c.dark { 0x459e97 } else { 0x57aba4 };
+            self.rounded((-27, -30, 70, 50), 8, Some(c.soft), Some(ink), None);
+            self.rounded((-35, -22, 70, 51), 8, Some(c.panel), Some(c.key), None);
+            for (i, len) in [37, 45, 36, 26].into_iter().enumerate() {
+                self.rounded((-24, -12 + 9 * i as i32, len, 3), 2, Some(ink), None, None);
+            }
+            GdipRestoreGraphics(self.g, state);
+        }
+        self.circle((x + 34) as f32, (y + 18) as f32, 16., c.panel);
+        self.circle((x + 34) as f32, (y + 18) as f32, 13.5, c.key);
+        self.icon((x + 24, y + 8, 20, 20), "check", 17, c.on);
+        for (dx, dy, size) in [(-49, 17, 6), (58, -23, 9)] {
+            let mut brush = null_mut();
+            unsafe {
+                if GdipCreateSolidFill(rgb(c.key), &mut brush) == 0 {
+                    let points = [
+                        (0, -size),
+                        (2, -2),
+                        (size, 0),
+                        (2, 2),
+                        (0, size),
+                        (-2, 2),
+                        (-size, 0),
+                        (-2, -2),
+                    ]
+                    .map(|(i, j)| PointF {
+                        X: (x + dx + i) as f32,
+                        Y: (y + dy + j) as f32,
+                    });
+                    GdipFillPolygon(self.g, brush.cast(), points.as_ptr(), 8, FillModeWinding);
+                    GdipDeleteBrush(brush.cast());
+                }
+            }
+        }
+    }
     pub fn circle(&self, x: f32, y: f32, r: f32, c: u32) {
         unsafe {
             let mut brush = null_mut();

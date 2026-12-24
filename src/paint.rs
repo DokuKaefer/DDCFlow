@@ -3,8 +3,69 @@ use view::*;
 type Box2 = Rect;
 // Match the unscaled Segoe UI text used by the layout at 96 DPI.
 pub fn label_width(text: &str, size: i32, weight: i32) -> i32 {
+    measure_font(size, weight, |dc| measure_text(dc, text))
+}
+fn measure_text(dc: HDC, text: &str) -> i32 {
     let utf = wide(text);
     let mut bounds = SIZE::default();
+    unsafe {
+        GetTextExtentPoint32W(dc, utf.as_ptr(), (utf.len() - 1) as i32, &mut bounds);
+    }
+    bounds.cx
+}
+// Map lower-case matches back to original UTF-8 boundaries before measuring.
+pub fn match_spans(text: &str, needle: &str, size: i32, weight: i32) -> Vec<(i32, i32)> {
+    if needle.is_empty() {
+        return vec![];
+    }
+    let mut lower = String::new();
+    let mut edges = Vec::new();
+    for (offset, ch) in text.char_indices() {
+        edges.push((lower.len(), offset));
+        lower.extend(ch.to_lowercase());
+    }
+    edges.push((lower.len(), text.len()));
+    let boundary = |offset| {
+        edges
+            .binary_search_by_key(&offset, |v| v.0)
+            .ok()
+            .map(|pos| edges[pos].1)
+    };
+    lower
+        .match_indices(needle)
+        .filter_map(|(i, _)| {
+            let x = label_width(&text[..boundary(i)?], size, weight);
+            let right = label_width(&text[..boundary(i + needle.len())?], size, weight);
+            Some((x, right - x))
+        })
+        .collect()
+}
+pub fn lines(text: &str, width: i32) -> Vec<String> {
+    measure_font(14, 400, |dc| {
+        let mut result = Vec::new();
+        let mut rest = text.trim();
+        while !rest.is_empty() {
+            if measure_text(dc, rest) <= width {
+                result.push(rest.to_owned());
+                break;
+            }
+            let mut last = 0;
+            for (at, _) in rest.match_indices(' ') {
+                if measure_text(dc, &rest[..at]) > width {
+                    break;
+                }
+                last = at;
+            }
+            if last == 0 {
+                last = rest.find(' ').unwrap_or(rest.len());
+            }
+            result.push(rest[..last].into());
+            rest = rest[last..].trim_start();
+        }
+        result
+    })
+}
+fn measure_font<T>(size: i32, weight: i32, measure: impl FnOnce(HDC) -> T) -> T {
     // SAFETY: the memory DC is private, with its previous font restored before deletion.
     unsafe {
         let dc = CreateCompatibleDC(null_mut());
@@ -30,12 +91,12 @@ pub fn label_width(text: &str, size: i32, weight: i32) -> i32 {
             },
         );
         let prev = SelectObject(dc, font);
-        GetTextExtentPoint32W(dc, utf.as_ptr(), (utf.len() - 1) as i32, &mut bounds);
+        let result = measure(dc);
         SelectObject(dc, prev);
         DeleteObject(font);
         DeleteDC(dc);
+        result
     }
-    bounds.cx
 }
 fn dimensions(hwnd: HWND) -> (i32, i32, i32) {
     unsafe {
@@ -47,7 +108,7 @@ fn dimensions(hwnd: HWND) -> (i32, i32, i32) {
 pub fn bgr(c: u32) -> u32 {
     (c & 255) << 16 | (c & 0xff00) | c >> 16
 }
-fn blend(a: u32, b: u32, t: f32) -> u32 {
+pub fn blend(a: u32, b: u32, t: f32) -> u32 {
     let t = t.clamp(0., 1.);
     let part = |shift: u32| {
         (((a >> shift) & 255) as f32 * (1. - t) + ((b >> shift) & 255) as f32 * t) as u32
@@ -181,6 +242,7 @@ impl Canvas {
                     self.text(*r, label, *size, *color, *weight, *align)
                 }
                 Shape::Glyph(r, ch, size, color) => self.glyph(*r, ch, *size, *color),
+                Shape::ColorDot(x, y, r, color) => self.dot(*x, *y, *r, *color),
                 Shape::Dot(x, y, color) => self.dot(*x, *y, 3, *color),
                 Shape::Grid((x, y, w, h)) => {
                     self.rect((*x, *y, *w, *h), 14, c.side, c.edge);
@@ -192,7 +254,11 @@ impl Canvas {
                 }
                 Shape::Level(b, k, percent) => {
                     let number = s.nodes.iter().find_map(|n| match n.style {
-                        Style::Slider(v) if n.action == Act::Slider(*k) => v,
+                        Style::Slider(v)
+                            if n.action == Act::Slider(*k) || n.action == Act::PlanSlider(*k) =>
+                        {
+                            v
+                        }
                         _ => None,
                     });
                     let label = number.map_or_else(
@@ -447,9 +513,23 @@ impl Canvas {
             Slider(v) => {
                 let x = 8.5 + (w - 17) as f32 * v.unwrap_or_default() as f32 / 100.;
                 let mid = h / 2;
-                let color = if v.is_some() { c.key } else { c.muted };
+                let color = if v.is_none() {
+                    blend(c.key, c.panel, 0.65)
+                } else {
+                    c.key
+                };
                 let l = self.layer();
-                l.rounded((0, mid - 2, w, 5), 3, Some(c.edge), None, None);
+                l.rounded(
+                    (0, mid - 2, w, 5),
+                    3,
+                    Some(if v.is_some() {
+                        c.edge
+                    } else {
+                        blend(c.edge, c.panel, 0.65)
+                    }),
+                    None,
+                    None,
+                );
                 l.rounded((0, mid - 2, x.ceil() as i32, 5), 3, Some(color), None, None);
                 for (r, ink) in [(8.5, c.edge), (7.5, c.panel), (5.5, color)] {
                     l.circle(x, mid as f32 + 0.5, r, ink);
@@ -478,6 +558,34 @@ impl Canvas {
                     if on { 4 } else { 3 },
                     if on { c.key } else { c.muted },
                 );
+            }
+            Swatch(color) => {
+                let open = dropdown::opened(hwnd);
+                self.rect(
+                    full,
+                    8,
+                    if open || hover { c.soft } else { c.panel },
+                    if open || hover { c.key } else { c.edge },
+                );
+                self.dot(18, h / 2, 8, color);
+                self.text(
+                    (32, 0, w - 36, h),
+                    &n.value,
+                    13,
+                    if open { c.key } else { c.ink },
+                    600,
+                    DT_LEFT,
+                );
+            }
+            ClockPart => {
+                self.rect(
+                    full,
+                    8,
+                    if hover { c.soft } else { c.side },
+                    if hover { c.key } else { c.edge },
+                );
+                self.text((8, 0, w - 34, h), &n.value, 14, c.ink, 600, DT_CENTER);
+                self.glyph((w - 26, 0, 20, h), "clock", 15, c.key);
             }
             CheckBox(on) => {
                 self.rect(
@@ -526,6 +634,87 @@ impl Canvas {
             Link => {
                 self.glyph((0, 0, 20, h), n.icon, 15, c.key);
                 self.text((24, 0, w - 25, h), &n.value, 12, c.key, 600, DT_LEFT);
+            }
+            Release(installed, expanded) => {
+                let mut lines = n.value.lines();
+                let version = lines.next().unwrap_or_default();
+                let date = lines.next().unwrap_or_default();
+                let title = lines.next().unwrap_or_default();
+                let label = lines.next().unwrap_or_default();
+                let accent = if installed {
+                    blend(c.edge, c.key, 0.36)
+                } else {
+                    c.edge
+                };
+                let start = if hover {
+                    blend(c.panel, c.ink, 0.045)
+                } else {
+                    c.panel
+                };
+                self.layer().rounded(
+                    (0, 0, w, if expanded { h + 15 } else { h }),
+                    14,
+                    Some(start),
+                    Some(accent),
+                    installed.then_some(c.soft),
+                );
+                let y = if installed { 21 } else { 15 };
+                let vw = label_width(version, 13, 600) + 4;
+                let highlight = |x, top, text: &str, size, weight| {
+                    for (dx, span) in match_spans(text, &n.cue, size, weight) {
+                        self.fill(
+                            (x + dx - 1, top, span + 2, size + 6),
+                            3,
+                            blend(c.panel, c.key, 0.28),
+                        );
+                    }
+                };
+                highlight(23, y + 1, version, 13, 600);
+                self.text((23, y, vw, 22), version, 13, c.ink, 600, DT_LEFT);
+                let mut x = 28 + vw;
+                if installed {
+                    let width = label_width(label, 12, 600) + 33;
+                    self.fill(
+                        (x, y, width, 21),
+                        11,
+                        if c.dark { 0x154644 } else { 0xd3f4ea },
+                    );
+                    self.glyph((x + 5, y, 17, 21), "check", 13, c.key);
+                    self.text((x + 25, y, width - 26, 21), label, 12, c.key, 600, DT_LEFT);
+                    x += width + 12;
+                }
+                let art = installed && w >= 735;
+                let end = if art { w - 211 } else { w - 60 };
+                highlight(x, y + 2, date, 12, 400);
+                highlight(
+                    23,
+                    y + if installed { 27 } else { 29 },
+                    title,
+                    if installed { 20 } else { 16 },
+                    600,
+                );
+                self.text((x, y, end - x, 22), date, 12, c.muted, 400, DT_LEFT);
+                self.text(
+                    (23, y + 24, end - 24, 33),
+                    title,
+                    if installed { 20 } else { 16 },
+                    c.ink,
+                    600,
+                    DT_LEFT,
+                );
+                if art {
+                    self.layer().update_art(w - 149, h / 2, c);
+                }
+                self.glyph(
+                    (w - 48, 0, 29, h),
+                    if expanded {
+                        "chevron-up"
+                    } else {
+                        "chevron-down"
+                    },
+                    16,
+                    c.muted,
+                );
             }
             History(active) => {
                 if active || hover {
@@ -582,6 +771,10 @@ impl Canvas {
                         (base, base, if c.dark { 0xff9191 } else { 0x9b2828 })
                     }
                     Muted => (base, base, c.muted),
+                    Primary if !n.enabled => {
+                        let tone = blend(c.key, c.panel, 0.54);
+                        (tone, tone, c.on)
+                    }
                     Primary => (c.key, c.key, c.on),
                     Star(true) => (c.panel, c.panel, 0xe6af4a),
                     Icon | Star(false) => (c.panel, c.panel, c.muted),
@@ -930,6 +1123,7 @@ fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
                 continue;
             }
             SetViewportOrgEx(dc, x, y, null_mut());
+            IntersectClipRect(dc, 0, 0, w, h);
             let control = Canvas { dc, w, h, dpi: 96 };
             if n.style == Style::Edit {
                 let empty = n.value.is_empty();
@@ -981,6 +1175,24 @@ fn render_synthetic_views() {
         a.cfg.tray_wheel = true;
         a.cfg.devices.entry("demo-1".into()).or_default().symbols[2] = true;
         snapshot(&dropdown::preview(&a), 280, &format!("{lang}-dropdown"));
+        snapshot(
+            &dropdown::decorated_preview(&a, true),
+            164,
+            &format!("{lang}-palette"),
+        );
+        snapshot(
+            &dropdown::decorated_preview(&a, false),
+            340,
+            &format!("{lang}-targets"),
+        );
+        a.action(Act::Nav(Page::News)).unwrap();
+        a.put(0, if lang == "de" { "Zeit" } else { "time" });
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-search"),
+        );
+        a.action(Act::ClearHistorySearch).unwrap();
         let mut empty = App::new(null_mut(), true);
         empty.cfg.lang = a.cfg.lang.clone();
         empty.cfg.theme = a.cfg.theme.clone();
@@ -1081,6 +1293,30 @@ fn render_synthetic_views() {
             1120,
             &format!("{lang}-api"),
         );
+        a.action(Act::Nav(Page::Auto)).unwrap();
+        a.edit(Dialog::Schedule(a.cfg.plans.len()));
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-new-plan"),
+        );
+        a.plan_action(planner::Action::Clock(false)).unwrap();
+        snapshot(
+            &Scene::compose(&a, 1120, 930),
+            1120,
+            &format!("{lang}-time"),
+        );
+        a.put(planner::PICKER, "");
+        a.put(10, -1);
+        snapshot(&Scene::compose(&a, 1120, 900), 1120, &format!("{lang}-sun"));
+        a.plan_action(planner::Action::Find).unwrap();
+        a.put(31, "Mün");
+        snapshot(
+            &Scene::compose(&a, 1120, 960),
+            1120,
+            &format!("{lang}-cities"),
+        );
+        a.reset();
         for (page, d, name) in [
             (Page::Profiles, Dialog::Profile(2), "editor"),
             (Page::Controls, Dialog::Group(0), "group"),

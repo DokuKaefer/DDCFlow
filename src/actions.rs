@@ -175,6 +175,7 @@ impl App {
                     self.languages = lang::Languages::load(&self.store, false).unwrap_or_default();
                     if load {
                         self.unlocked = false;
+                        self.manual = false;
                         self.fading.clear();
                         self.active_rules.clear();
                         self.keys();
@@ -366,7 +367,8 @@ impl App {
                 self.scroll = 0;
             }
             ConfirmRemove => self.delete()?,
-            Field(_) | Name | Slider(_) => {}
+            Field(_) | Name | Slider(_) | PlanSlider(_) => {}
+            Plan(step) => self.plan_action(step)?,
             Toggle(k) => self.flag(k)?,
             Set(k, i) => {
                 let mut c = self.cfg.clone();
@@ -436,8 +438,10 @@ impl App {
                 self.scroll = 0;
             }
             HistoryEntry(i) => {
-                let open = self.field(i + 1) == "1";
-                self.put(i + 1, if open { "0" } else { "1" });
+                self.put(
+                    self.history_key(i),
+                    if self.history_expanded(i) { "0" } else { "1" },
+                );
             }
             StopBatch => self.stop_batch(),
             Reveal => self.reveal = !self.reveal,
@@ -486,8 +490,31 @@ impl App {
                 self.fading.clear();
                 self.api.stop();
             }
+            ManualMode => {
+                if self.read_only_start {
+                    return Err("unavailable");
+                }
+                if !self.real
+                    || self.store.sandbox
+                    || self.jobs > 0
+                    || self.layout_dirty
+                    || self.offline()
+                {
+                    return Err("busyError");
+                }
+                if self.can_write() {
+                    self.manual = false;
+                    self.unlocked = false;
+                    self.fading.clear();
+                    self.active_rules.clear();
+                    self.keys();
+                    self.update_api();
+                } else {
+                    self.manual = true;
+                }
+            }
             Unlock => {
-                if !self.real || self.store.sandbox {
+                if !self.real || self.store.sandbox || self.read_only_start {
                     return Err("unavailable");
                 }
                 if self.jobs != 0 {
@@ -503,6 +530,8 @@ impl App {
                     )
                 {
                     self.unlocked = !self.unlocked;
+                    self.manual = true;
+                    self.active_rules.clear();
                     self.fading.clear();
                     self.keys();
                     self.update_api();
@@ -563,7 +592,22 @@ impl App {
                     if !p.enabled && !self.schedule_ready(p) {
                         return Err("missingTarget");
                     }
-                    p.enabled = !p.enabled
+                    p.enabled = !p.enabled;
+                    if p.enabled {
+                        let (date, minute) = today();
+                        if c.plans.iter().enumerate().any(|(j, q)| {
+                            i != j
+                                && calendar::overlaps(
+                                    self,
+                                    &c.plans[i],
+                                    q,
+                                    c.location,
+                                    (&date, minute),
+                                )
+                        }) {
+                            return Err("scheduleOverlap");
+                        }
+                    }
                 } else {
                     p.skip = !p.skip
                 }

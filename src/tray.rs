@@ -294,7 +294,7 @@ pub fn update(a: &mut App) {
             }
         }
     });
-    GLOBAL.set(!a.store.sandbox && a.can_write() && a.cfg.global);
+    GLOBAL.set(!a.store.sandbox && a.can_automate() && a.cfg.global);
     let enabled = !a.store.sandbox && a.can_write();
     OVER.set(enabled && (a.cfg.tray_wheel || LIST.with_borrow(|v| v.len() > 1)));
     MASK.set(std::array::from_fn(|i| {

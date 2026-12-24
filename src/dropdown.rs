@@ -14,7 +14,14 @@ pub fn opened(h: HWND) -> bool {
 }
 const ROW: i32 = 34;
 const INSET: i32 = 6;
+#[derive(Clone, Copy)]
+pub enum Decoration {
+    Plain,
+    Palette(&'static [u32]),
+    Headings,
+}
 struct Choices<'a> {
+    decoration: Decoration,
     items: &'a [String],
     blocked: &'a [usize],
     marked: Option<usize>,
@@ -85,6 +92,30 @@ impl Choices<'_> {
             .take(self.rows)
         {
             let y = INSET + (i - self.first) as i32 * ROW;
+            if matches!(self.decoration, Decoration::Headings) && self.blocked.contains(&i) {
+                s.shapes
+                    .push(Shape::Panel((7, y + 1, w - 14, ROW - 2), c.side, c.side, 5));
+                s.glyph(
+                    (13, y, 22, ROW),
+                    if self.blocked.first() == Some(&i) && self.blocked.len() > 1 {
+                        "layers"
+                    } else {
+                        "monitor"
+                    },
+                    c.key,
+                );
+                s.words((41, y, w - 52, ROW), text, 12, 600, c.key);
+                continue;
+            }
+            let start = match self.decoration {
+                Decoration::Palette(palette) => {
+                    s.shapes
+                        .push(Shape::ColorDot(26, y + ROW / 2, 9, palette[i]));
+                    46
+                }
+                Decoration::Headings if self.blocked.first().is_some_and(|j| i > *j) => 26,
+                _ => 16,
+            };
             let checked = Some(i) == self.marked;
             let ink = if self.blocked.contains(&i) {
                 c.muted
@@ -103,9 +134,13 @@ impl Choices<'_> {
                 };
                 s.shapes
                     .push(Shape::Panel((6, y, w - 12, ROW), fill, fill, 6));
+                if let Decoration::Palette(palette) = self.decoration {
+                    s.shapes
+                        .push(Shape::ColorDot(26, y + ROW / 2, 9, palette[i]));
+                }
             }
             s.words(
-                (16, y, w - 49, ROW),
+                (start, y, w - start - 33, ROW),
                 text,
                 13,
                 if checked { 600 } else { 400 },
@@ -153,6 +188,15 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
     }
 }
 pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
+    decorated(main, labels, blocked, None, Decoration::Plain)
+}
+pub fn decorated(
+    main: HWND,
+    labels: &[String],
+    blocked: &[usize],
+    marked: Option<usize>,
+    decoration: Decoration,
+) -> Option<usize> {
     if labels.is_empty() || main.is_null() {
         return None;
     }
@@ -165,7 +209,11 @@ pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
         } else {
             node(id)
         };
-        let marked = current.and_then(|n| labels.iter().position(|v| *v == n.value));
+        let marked = if matches!(decoration, Decoration::Plain) {
+            current.and_then(|n| labels.iter().position(|v| *v == n.value))
+        } else {
+            marked
+        };
         let mut anchor = RECT::default();
         if GetParent(field) != parent || GetWindowRect(field, &mut anchor) == 0 {
             field = null_mut();
@@ -195,10 +243,18 @@ pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
         let width = scale::logical(anchor.right - anchor.left, dpi);
         let longest = labels
             .iter()
-            .map(|t| paint::label_width(t, 13, 400) + 50)
+            .map(|t| {
+                paint::label_width(t, 13, 400)
+                    + if matches!(decoration, Decoration::Palette(_)) {
+                        85
+                    } else {
+                        58
+                    }
+            })
             .max()
             .unwrap_or(0);
         let mut values = Choices {
+            decoration,
             items: labels,
             blocked,
             marked,
@@ -360,6 +416,7 @@ pub fn pick(main: HWND, labels: &[String], blocked: &[usize]) -> Option<usize> {
 fn keyboard_skips_reserved_entries() {
     let items = vec![String::new(); 13];
     let mut v = Choices {
+        decoration: Decoration::Plain,
         items: &items,
         marked: Some(0),
         focus: None,
@@ -386,6 +443,7 @@ pub fn preview(a: &App) -> Scene {
         .map(|n| a.describe(0, n, true))
         .collect();
     Choices {
+        decoration: Decoration::Plain,
         items: &labels,
         blocked: &[],
         marked: Some(0),
@@ -398,10 +456,45 @@ pub fn preview(a: &App) -> Scene {
     .scene()
 }
 
+#[cfg(test)]
+pub fn decorated_preview(a: &App, palette: bool) -> Scene {
+    let labels = if palette {
+        controls::COLORS
+            .map(|color| format!("#{color:06X}"))
+            .to_vec()
+    } else {
+        vec![
+            a.t("allScreens").into(),
+            a.t("groups").into(),
+            "Studio".into(),
+            a.t("overview").into(),
+            a.name(0),
+            a.name(1),
+        ]
+    };
+    let menu = Choices {
+        decoration: if palette {
+            Decoration::Palette(&controls::COLORS)
+        } else {
+            Decoration::Headings
+        },
+        items: &labels,
+        blocked: if palette { &[] } else { &[1, 3] },
+        marked: Some(if palette { 1 } else { 2 }),
+        focus: Some(4),
+        first: 0,
+        rows: labels.len(),
+        width: if palette { 164 } else { 340 },
+        colors: Colors::new(a.dark()),
+    };
+    menu.scene()
+}
+
 #[test]
 fn scaled_picker_uses_the_same_edges_for_paint_and_hit_testing() {
     let items = vec![String::new(); 9];
     let menu = Choices {
+        decoration: Decoration::Plain,
         items: &items,
         blocked: &[4],
         marked: None,

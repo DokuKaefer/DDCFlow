@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.3.exe --profile "Laptop" or DDCFlow-Rust-0.3.3.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.4.exe --profile "Laptop" or DDCFlow-Rust-0.3.4.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -690,12 +690,12 @@ brand	DDCFlow
 simulation	Simulation
 readonly	Read only
 real	Windows monitors
-unlock	Enable controls
-unlockHint	Changes affect real monitors. Access lasts until exit.
-activeMode	Hardware control enabled
+unlock	Enable automation
+unlockHint	Also allow schedules, rules, global input and external commands for this session.
+activeMode	Automation on
 mode	Operating mode
 inTray	Hide to tray
-firstStep	Read Windows monitors only
+firstStep	Use Windows monitors
 notebook	Laptop
 desktop	Desktop
 console	Console
@@ -717,7 +717,7 @@ news	Monitor overview, profiles, inputs, controls, automation and diagnostics in
 sandboxHint	The simulator does not control real monitors.
 shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
 dismiss	Close
-modeNotice	Read only. Test profiles are stored separately.
+modeNotice	Direct control available. Demo profiles stay separate.
 languageList	Deutsch · English · Français · Español
 toggleValues	Middle click
 backupInfo	Imported rules, schedules and external access stay disabled.
@@ -727,7 +727,7 @@ onlyToday	Today
 useActions	Advanced controls
 program	Application (.exe)
 pause	Pause
-realNotice	Locked in read-only mode. Enable in Settings.
+realNotice	Action locked. Check Settings → Operating mode.
 miniHint	Scroll for more
 settingsSafe	Separate settings for simulation and physical monitors.
 globalHint	Ctrl + Alt + wheel or middle click
@@ -813,3 +813,35 @@ newsSymbol	The preview shows the same numbers and contrast colors as the notific
 newsVcp	Diagnostics previews the feature name and disables the read button for restricted codes.
 newsSetupScale	Setup uses the Windows scale at startup.
 newsValues	Read the four basic values individually from the table. Results stay available when you switch monitors within Diagnostics.
+manualMode	Manual control
+manualEnable	Enable manual control
+manualHint	Use sliders, inputs and profiles in the app and notification area.
+nextDay	Tomorrow
+cityPick	Select a city
+cityQuery	Search cities
+cityEmpty	No matches. Enter coordinates directly.
+cityInfo	All solar times share this location. Choose a city or enter coordinates. Times are calculated offline in Windows local time.
+solarOffset	Offset (min)
+clockHours	Hours
+clockMinutes	Minutes
+timePick	Pick a time
+timeDone	Done
+nextPage	More cities
+previousPage	Previous cities
+dateFormat	YYYY-MM-DD
+buildDay24	December 24, 2026
+buildDay23	December 23, 2026
+newsPlanner	Manual control and schedules
+newsManual	On normal startup you can control your Windows displays directly. Enable automation separately in Settings.
+newsClock	Pick a time and weekdays or schedule a single date. Set a gradual transition for display values.
+newsPlaces	For sunrise and sunset, find a city offline or enter coordinates.
+newsPlanPreview	Preview the next occurrence, target and changes. Groups and individual displays are listed separately.
+newsTimeline	The timeline highlights the installed version. Press Ctrl+F to search the changes and Esc to restore the previous view.
+newsPalette	The tray icon palette shows color swatches and marks your selection.
+newsWheel	The wheel works across the entire slider row. Fine scrolling stays with the selected monitor.
+newsMargin	Field text stays aligned when you reveal a serial number or open a list.
+automationOff	Lock automation
+partialPlan	Some monitors or values are unavailable. Only supported values will change.
+newsPartial	Monitor schedules skip unavailable controls and show a warning in the preview.
+newsSolar	Previews and schedules share Windows local time. Checks include transitions across midnight.
+newsReadOnly	Start with --read-only to keep changes to Windows monitors locked until you quit.

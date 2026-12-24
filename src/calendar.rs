@@ -1,0 +1,228 @@
+//! Use Windows local calendar rules for future occurrences, including daylight saving.
+use super::*;
+use windows_sys::Win32::System::Time::*;
+use workspace::Schedule;
+const MINUTE: u64 = 600_000_000;
+pub type Location = Option<(f64, f64)>;
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Day(i32);
+fn stamp(t: &SYSTEMTIME) -> Option<i64> {
+    let mut f = FILETIME::default();
+    // SAFETY: both structures live through the synchronous conversion.
+    (unsafe { SystemTimeToFileTime(t, &mut f) } != 0)
+        .then_some((((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64) / MINUTE) as i64)
+}
+impl Day {
+    pub fn from(s: &str) -> Option<Self> {
+        if !workspace::valid_date(s) {
+            return None;
+        }
+        let mut v = s.split('-').map(|s| s.parse::<u16>().ok());
+        let t = SYSTEMTIME {
+            wYear: v.next()??,
+            wMonth: v.next()??,
+            wDay: v.next()??,
+            ..Default::default()
+        };
+        Some(Self((stamp(&t)? / 1440) as i32))
+    }
+    pub fn add(self, n: i32) -> Self {
+        Self(self.0 + n)
+    }
+    fn fields(self) -> SYSTEMTIME {
+        let n = self.0 as u64 * 1440 * MINUTE;
+        let f = FILETIME {
+            dwLowDateTime: n as u32,
+            dwHighDateTime: (n >> 32) as u32,
+        };
+        let mut t = SYSTEMTIME::default();
+        unsafe {
+            FileTimeToSystemTime(&f, &mut t);
+        }
+        t
+    }
+    pub fn iso(self) -> String {
+        let t = self.fields();
+        format!("{:04}-{:02}-{:02}", t.wYear, t.wMonth, t.wDay)
+    }
+    fn zone(self, minute: u16) -> Option<i32> {
+        let local = SYSTEMTIME {
+            wHour: minute / 60,
+            wMinute: minute % 60,
+            ..self.fields()
+        };
+        let mut utc = SYSTEMTIME::default();
+        let mut check = SYSTEMTIME::default();
+        // Round-trip so that a missing spring hour cannot become a different event.
+        unsafe {
+            if TzSpecificLocalTimeToSystemTime(null(), &local, &mut utc) == 0
+                || SystemTimeToTzSpecificLocalTime(null(), &utc, &mut check) == 0
+                || stamp(&check)? != stamp(&local)?
+            {
+                return None;
+            }
+        }
+        Some((stamp(&local)? - stamp(&utc)?) as i32)
+    }
+    pub fn at(self, p: &Schedule, loc: Location) -> Option<u16> {
+        if if p.date.is_empty() {
+            p.days & (1 << self.0.rem_euclid(7)) == 0
+        } else {
+            self.iso() != p.date
+        } {
+            return None;
+        }
+        if p.sun == 0 {
+            let at = workspace::clock_time(&p.time)?;
+            self.zone(at)?;
+            return Some(at);
+        }
+        let jan = SYSTEMTIME {
+            wMonth: 1,
+            wDay: 1,
+            ..self.fields()
+        };
+        let day = (self.0 as i64 - stamp(&jan)? / 1440 + 1) as u16;
+        let zone = self.zone(720)?;
+        let at = workspace::solar(day, loc?, p.sun, zone)?;
+        let actual_zone = self.zone(at).unwrap_or(zone);
+        Some((at as i32 + actual_zone - zone + p.offset as i32).rem_euclid(1440) as u16)
+    }
+}
+
+pub fn next(
+    p: &Schedule,
+    loc: Location,
+    now: (&str, u16),
+    cfg: Option<&Config>,
+) -> Option<(Day, u16)> {
+    let start = Day::from(now.0)?;
+    let once = !p.date.is_empty();
+    let mut day = if once { Day::from(&p.date)? } else { start };
+    let mut skip = p.skip && cfg.is_some();
+    for _ in 0..=370 {
+        let key = day.iso();
+        if key.as_str() >= now.0
+            && key > p.fired
+            && let Some(at) = day.at(p, loc)
+            && (day > start || at > now.1)
+        {
+            let paused =
+                cfg.is_some_and(|c| c.pause == key || c.vacation[0] <= key && c.vacation[1] >= key);
+            if !paused && !skip {
+                return Some((day, at));
+            }
+            skip = false;
+        }
+        if once {
+            break;
+        }
+        day = day.add(1);
+    }
+    None
+}
+pub fn label(a: &App, date: &str, day: Day, at: u16) -> String {
+    let offset = day.0 - Day::from(date).map_or(0, |v| v.0);
+    let when = match offset {
+        0 => a.t("today").to_string(),
+        1 => a.t("nextDay").to_string(),
+        2..=6 => a
+            .t(["mon", "tue", "wed", "thu", "fri", "sat", "sun"][day.0.rem_euclid(7) as usize])
+            .to_string(),
+        _ => day.iso(),
+    };
+    format!("{} · {:02}:{:02}", when, at / 60, at % 60)
+}
+
+fn shared(a: &App, p: &Schedule, q: &Schedule) -> bool {
+    if p.profile.is_empty() != q.profile.is_empty() {
+        return false;
+    }
+    if p.profile.is_empty() {
+        if !p
+            .levels
+            .iter()
+            .zip(q.levels)
+            .any(|(l, r)| l.is_some() && r.is_some())
+        {
+            return false;
+        }
+        if p.target.is_empty() || q.target.is_empty() {
+            return true;
+        }
+    } else if p.ask && q.ask {
+        return true;
+    }
+    let devices = |s: &Schedule| {
+        if s.profile.is_empty() {
+            a.members(&s.target)
+        } else {
+            a.cfg
+                .profiles
+                .iter()
+                .filter(|v| v.id == s.profile)
+                .flat_map(|v| {
+                    v.inputs
+                        .iter()
+                        .filter_map(|(id, port)| port.map(|_| id.clone()))
+                })
+                .collect()
+        }
+    };
+    let other = devices(q);
+    devices(p).iter().any(|id| other.contains(id))
+}
+pub fn overlaps(a: &App, p: &Schedule, q: &Schedule, loc: Location, now: (&str, u16)) -> bool {
+    if !p.enabled || !q.enabled || !shared(a, p, q) {
+        return false;
+    }
+    let Some(start) = Day::from(now.0) else {
+        return false;
+    };
+    let specific = Day::from(&p.date).or_else(|| Day::from(&q.date));
+    let anchor = specific.unwrap_or(start);
+    let duration = |s: &Schedule| {
+        if s.profile.is_empty() {
+            s.fade as i32
+        } else {
+            0
+        }
+    };
+    for d in -1..if specific.is_some() { 2 } else { 15 } {
+        let day = anchor.add(d);
+        let Some(left) = day.at(p, loc) else { continue };
+        for shift in -1..=1 {
+            let Some(right) = day.add(shift).at(q, loc) else {
+                continue;
+            };
+            let x = left as i32;
+            let y = right as i32 + 1440 * shift;
+            if (day.0 - start.0) * 1440 + x.max(y) > now.1 as i32
+                && x <= y + duration(q)
+                && y <= x + duration(p)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+#[test]
+fn calendar_boundaries_and_daily_skip() {
+    assert_eq!(Day::from("2028-02-28").unwrap().add(1).iso(), "2028-02-29");
+    let p = Schedule {
+        time: "08:00".into(),
+        days: 31,
+        skip: true,
+        ..Default::default()
+    };
+    let when = ("2027-12-31", 7 * 60);
+    assert_eq!(next(&p, None, when, None).unwrap().0.iso(), "2027-12-31");
+    assert_eq!(
+        next(&p, None, when, Some(&Config::default()))
+            .unwrap()
+            .0
+            .iso(),
+        "2028-01-03"
+    );
+}
