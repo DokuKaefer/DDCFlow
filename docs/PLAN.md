@@ -22,8 +22,36 @@ Die Windows-App hat eine native Rust-Oberfläche. Anthrazit, türkise Akzente, d
 4. Tastatur, Infobereich, Skalen, Bildschirmhinweise, Zeitpläne, Import und Schnittstellen einzeln prüfen. Den Teststand und offene Punkte in [INTERNAL.md](INTERNAL.md) festhalten.
 5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung sind Geräte- und Kompatibilitätstests, Paketprüfung, Barrierefreiheit und vollständige Lizenzunterlagen erforderlich.
 
+## Übergabe nach 0.3.10
+
+Der lokale Anwendungsstand ist `a5e63cf`. Ziel bleibt die Übereinstimmung mit der Referenz bei Gestaltung und Bedienung. Der vollständige Abgleich steht noch aus. Die folgenden Aufgaben sind ein Vorschlag für 0.3.11. Vor Beginn den aktuellen Git-Stand und [die technischen Hinweise](INTERNAL.md#stand-und-einstiegspunkte) prüfen.
+
+### Was erhalten bleiben soll
+
+* Die räumliche Monitoransicht, Profile und Favoriten, Eingänge, Gruppen, Helligkeitsabgleich, Taskleistensymbole, Bildschirmanzeige, Zeitpläne und Programmregeln sind vorhanden. Gleiches gilt für die lokale API, den API-Test, das Stream-Deck-Modul, Setup und Deinstallation. Die Übernahme vorhandener Einstellungen und Profile ist abgeschlossen. Keine erneute Übernahme oder Änderung der Originaldaten ohne Auftrag.
+* Beim visuellen Vergleich das native Design mit dünnem blauem Aktivrahmen, dunkler Titelleiste im dunklen Design, eigenen Menüs und Dialogen sowie den Symbolen beibehalten. Die Farbauswahl darf im Dropdown bleiben. Uhrzeitauswahl, lokale Ortssuche, Zielgruppen, Zeitplanvorschau, Monatskalender im Urlaubsmodus und Suche nach laufenden Programmen erhalten.
+* Die Diagnose bietet eine Sammelaktion **Werte auslesen** und weiterhin **Code lesen** für einzelne Werte. Die früheren zwei Sammelaktionen entfallen auf Wunsch. Eingabegrenzen und sichtbare Gründe für gesperrtes Speichern beibehalten.
+* Die Freigabe der Automatik bleibt von manueller Bedienung getrennt und gilt nur für die Sitzung. Die Möglichkeit zur Direktsteuerung in der App erteilt keine Erlaubnis für physische Schreibtests. Für Tests am Gerät ausschließlich `--check-ddc` oder `--read-only` verwenden. Für alle Bedien- und Schreibtests die isolierte Simulation verwenden.
+
+### Offene Funktionen und Entscheidungen
+
+- [ ] **Fensterzustand zuerst.** Position, normale Größe und Maximierung lokal sichern und beim Neustart wiederherstellen. Schließen in den Infobereich, Beenden über das Traymenü und Neustart aus maximierter Ansicht prüfen. Bei anderer Skalierung oder fehlendem Bildschirm das Fenster auf einer verfügbaren Arbeitsfläche sichtbar halten. Ohne gültige Daten zentriert starten.
+- [ ] **Stream Deck.** Profilauswahl per Dropdown und Schaltfläche zum Aktualisieren ergänzen. Gespeicherte Zuordnung beim Aktualisieren erhalten und entfernte Profile erkennbar machen. Kurzes Drücken und Halten weiter prüfen.
+- [ ] **Befehlszeile.** Die Monitorauswahl um die Seriennummer ergänzen. Nur eindeutige Treffer zulassen. Fehlende und doppelte Kennungen mit erfundenen Daten testen. Keine Kennungen in Ausgaben oder Protokolle übernehmen.
+- [ ] **Portables ZIP.** Entscheiden, ob das frisch entpackte App-Archiv mit `.portable` starten soll. Erststart, vorhandene Zieldaten und schreibgeschützte Ordner getrennt prüfen. Reguläre Installation und bestehende Nutzerdaten schützen.
+- [ ] **Desktopverknüpfungen.** Beim Start ohne laufende App blockiert die gesperrte Automatik den Profilaufruf. Eine verständliche Rückmeldung oder eine ausdrücklich bestätigte Einmalaktion vorsehen. Keine stillschweigende Automatikfreigabe. Die Schreibsperre muss uneingeschränkt gelten.
+
+### Noch ausstehende Prüfungen
+
+- [ ] Alle Seiten, Unterseiten, Dialoge, Dropdowns, Traymenüs und das Setup mit der Referenz vergleichen. Insbesondere Textpositionen bei Fokuswechsel, Mausrad, Regler, Farben, Changelog und kompakte Fenster in beiden Designs prüfen. Deutsch und Englisch durchgehen, Französisch und Spanisch auf abgeschnittene Texte prüfen.
+- [ ] Die Diagnose der 0.3.10 an Windows-Monitoren nur lesend prüfen. Erste Grundwerte, anschließende Zusatzwerte, Abbruch, Einzelabfrage und Dauer bis zur ersten Anzeige und zum Abschluss getrennt beurteilen. Keine fremde Instanz beenden.
+- [ ] Echte Wechsel zwischen unterschiedlich skalierten Bildschirmen, geänderte Monitoranordnung und Wiedererkennung nach dem Anstecken prüfen. Die simulierten Skalierungen von 100 bis 400 Prozent decken den physischen Wechsel nur teilweise ab.
+- [ ] Anmeldung, Abmeldung, Neustart, globale Kürzel, Mausrad und Stream Deck einschließlich Mobile in einer geeigneten Testumgebung prüfen. Keine echten Anmeldeoptionen ändern oder physische Wechsel auslösen.
+- [ ] Tastaturbedienung und Windows-Sprachausgabe durchgängig prüfen. Windows 10, weitere Grafiktreiber und Dockingstationen bleiben offen.
+
 ## Prüfliste für die nächste Sitzung
 
+* Build- und Testdateien auf dem Projektlaufwerk halten. Keine Auslagerung auf das Systemlaufwerk.
 * Nur synthetische Daten in Ansichten, Tests, Beispielen und Git. Seriendaten, Beschriftungen aus Nutzerprofilen und lokale Pfade dürfen auch in Commitnachrichten und Paketmetadaten nicht vorkommen.
 * Für die lokale Vorschau werden die EXE, das App-Archiv, das separate Zusatzmodul und der vollständige Inhalt von Setup und Deinstaller mit dem Paketprüfer kontrolliert. Prüfsummen, lokale Bilder und Binärdateien liegen ausschließlich im ignorierten Ausgabeordner.
 * Die genehmigte Geräteprüfung umfasst ausschließlich das Auslesen. Keine Kennungen oder Messwerte in Berichte, Screenshots oder Git übernehmen. Die Freigabe zum lokalen Commit umfasst weder Geräteschreibtests noch eine externe Sicherung.
