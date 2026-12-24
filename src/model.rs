@@ -79,6 +79,7 @@ pub struct App {
     pub more: bool,
     pub reveal: bool,
     pub progress: Option<usize>,
+    pub finding_ports: bool,
     pub scroll: i32,
     pub error: bool,
     pub notice: String,
@@ -108,6 +109,15 @@ pub struct App {
     pub expanded: Option<usize>,
     pub wheel_offset: [i32; 3],
     pub wheel_source: [Option<(usize, Vec<String>)>; 3],
+}
+fn same_displays(previous: &[ddc::Display], current: &[ddc::Display]) -> bool {
+    let key = |d: &ddc::Display| (d.x, d.y, d.width, d.height, d.blocked);
+    previous.len() == current.len()
+        && previous.iter().all(|d| {
+            current
+                .iter()
+                .any(|other| other.id == d.id && other.number == d.number && key(other) == key(d))
+        })
 }
 impl App {
     pub fn new(hwnd: HWND, sandbox: bool) -> Self {
@@ -163,6 +173,7 @@ impl App {
             more: false,
             reveal: false,
             progress: None,
+            finding_ports: false,
             scroll: 0,
             error: false,
             notice: String::new(),
@@ -229,13 +240,14 @@ impl App {
         let d = &self.panels[i];
         if let Some(p) = self.cfg.devices.get(&d.id)
             && !p.name.is_empty()
+            && !p.automatic
         {
             return p.name.clone();
         }
         let key = if !self.real {
             ["middle", "top", "left", "right"].get(i).copied()
         } else {
-            let row: Vec<_> = self
+            let mut row: Vec<_> = self
                 .order()
                 .into_iter()
                 .filter(|&j| {
@@ -243,6 +255,7 @@ impl App {
                         > self.panels.iter().map(|m| m.y).max().unwrap_or_default() + 80
                 })
                 .collect();
+            row.sort_by_key(|&j| self.panels[j].x);
             if row.len() + 1 == self.panels.len() && !row.contains(&i) {
                 Some("top")
             } else if (2..=3).contains(&row.len()) && row.contains(&i) {
@@ -257,13 +270,29 @@ impl App {
                 None
             }
         };
-        if let Some(k) = key {
-            self.t(k).into()
-        } else {
-            format!("{} {}", self.t("monitor"), d.number)
+        let mut label = key.map_or_else(
+            || self.t("genericDevice").replace("{number}", &d.number),
+            |k| self.t(k).to_string(),
+        );
+        let taken = |label: &str| {
+            self.cfg.devices.iter().any(|(id, device)| {
+                id != &d.id
+                    && (!device.automatic || !self.panels.iter().any(|p| &p.id == id))
+                    && device.name.eq_ignore_ascii_case(label)
+            })
+        };
+        if taken(&label) {
+            label.push_str(&format!(" · {}", d.number));
+            while taken(&label) && label.chars().count() < 64 {
+                label.push('·');
+            }
         }
+        label
     }
     pub fn order(&self) -> Vec<usize> {
+        if self.offline() {
+            return vec![];
+        }
         let mut ids = (0..self.panels.len()).collect::<Vec<_>>();
         ids.sort_by_key(|&i| (self.panels[i].y, self.panels[i].x));
         ids
@@ -381,18 +410,34 @@ impl App {
         }
         vec![id.to_string()]
     }
-    pub fn merge_ports(&mut self) {
+    pub fn merge_ports(&mut self) -> bool {
         if self.offline() {
-            return;
+            return false;
         }
+        let mut changed = false;
         for i in 0..self.panels.len() {
             let ports = self.ports(i);
-            self.cfg
+            let name = self.name(i);
+            let device = self
+                .cfg
                 .devices
                 .entry(self.panels[i].id.clone())
-                .or_default()
-                .ports = ports;
+                .or_default();
+            if self.real
+                && (device.name.is_empty() || device.automatic)
+                && workspace::clean(&name, 64)
+                && device.name != name
+            {
+                device.name = name;
+                device.automatic = true;
+                changed = true;
+            }
+            if device.ports != ports {
+                device.ports = ports;
+                changed = true;
+            }
         }
+        changed
     }
     pub fn feature(&self, n: u8) -> String {
         let key = match n {
@@ -563,6 +608,9 @@ impl App {
         self.fields.insert(i, value.to_string());
     }
     pub fn clear_reports(&mut self) {
+        if self.progress.take().is_some() {
+            self.stop_batch();
+        }
         self.accept_readings = false;
         self.info = Diagnostics::default();
         self.report_open = false;
@@ -603,7 +651,7 @@ impl App {
         self.sync_fields = None;
         self.preview = Default::default();
         self.pending_config = None;
-        if self.page == Page::Inputs {
+        if self.page == Page::Inputs && !self.offline() {
             for i in 0..self.panels.len() {
                 self.reset_source(i);
             }
@@ -659,6 +707,18 @@ impl App {
                 && !self.refreshing)
             && self.monitor_mode.is_none()
     }
+    pub fn reading_status(&self) -> &str {
+        self.t(if self.finding_ports {
+            "portsLoading"
+        } else if self.progress == Some(0) {
+            "batchWaiting"
+        } else {
+            "reading"
+        })
+    }
+    pub fn inspecting(&self) -> bool {
+        self.accept_readings
+    }
     pub fn stop_batch(&self) {
         self.worker
             .stop
@@ -676,12 +736,15 @@ impl App {
         {
             return Err("realNotice");
         }
-        if self.jobs > 20 {
+        if self.jobs > 20 || (self.accept_readings && !matches!(job, Job::Inspect(..))) {
             return Err("busyError");
         }
         if matches!(job, Job::Inspect(..)) {
-            if self.jobs > 0 {
+            if self.jobs > 0 || self.layout_dirty {
                 return Err("busyError");
+            }
+            if self.current().blocked {
+                return Err("monitorMissing");
             }
             self.accept_readings = true;
             self.worker
@@ -703,7 +766,13 @@ impl App {
             job,
             Job::Scan(_) | Job::Startup(_) | Job::Inspect(..) | Job::Test(..)
         );
-        self.worker.send.send(job).map_err(|_| "platformError")?;
+        if self.worker.send.send(job).is_err() {
+            self.accept_readings = false;
+            self.busy = false;
+            self.progress = None;
+            self.finding_ports = false;
+            return Err("platformError");
+        }
         self.job_runs.push_back(Vec::new());
         self.jobs += 1;
         Ok(())
@@ -803,6 +872,12 @@ impl App {
             }
             [flag] if flag == "--tray" => self.action(Act::Hide),
             [flag] if flag == "--diagnose" => {
+                if self.offline() || self.current().blocked {
+                    return Err("monitorMissing");
+                }
+                if self.jobs > 0 || self.dialog.is_some() || self.nav_dirty {
+                    return Err("busyError");
+                }
                 self.page = Page::Diagnostics;
                 self.reset();
                 self.send(Job::Inspect(self.current().id.clone(), None, true))
@@ -827,11 +902,13 @@ impl App {
                         self.update_api();
                     }
                 }
+                Reply::FindingPorts => self.finding_ports = true,
                 Reply::ScanFailed => {
                     self.refreshing = false;
                     self.layout_dirty = false;
                     self.monitor_mode = None;
                     self.start_args.clear();
+                    self.run_login = false;
                     self.unlocked = false;
                     self.manual = false;
                     self.interrupt_fades(&[], None, "interrupted");
@@ -841,11 +918,13 @@ impl App {
                         self.pending = None;
                         self.clear_reports();
                         self.problems.clear();
-                        self.page = Page::Home;
-                        self.reset();
+                        if self.dialog.is_none() && !self.nav_dirty {
+                            self.reset();
+                        }
                     }
                 }
                 Reply::Panels(list) => {
+                    let switching = self.monitor_mode.is_some();
                     if let Some((new, cfg)) = self.monitor_mode.take()
                         && list
                             .first()
@@ -875,6 +954,19 @@ impl App {
                     }
                     let id = self.current().id.clone();
                     let prev = self.current().input;
+                    if self.refreshing
+                        && self.real
+                        && !self.offline()
+                        && !switching
+                        && !same_displays(&self.panels, &list)
+                    {
+                        self.unlocked = false;
+                        self.manual = false;
+                        self.active_rules.clear();
+                        self.interrupt_fades(&[], None, "interrupted");
+                        self.keys();
+                        self.update_api();
+                    }
                     self.panels = list;
                     self.selected = self
                         .panels
@@ -885,13 +977,37 @@ impl App {
                     if self.current().id != id || self.current().input != prev {
                         self.pending = self.current().input.and_then(|n| n.try_into().ok());
                     }
-                    self.merge_ports();
+                    let discovery = self.refreshing || id.is_empty() || switching;
+                    if self.merge_ports()
+                        && discovery
+                        && self.real
+                        && !self.read_only_start
+                        && !self.locked_save
+                        && self.panels.iter().all(|d| d.id.starts_with("panel-"))
+                        && self.store.save(&self.cfg, true).is_err()
+                    {
+                        self.notify("storageWriteError", true);
+                    }
                     if self.refreshing {
                         self.refreshing = false;
                         self.clear_reports();
                         self.reveal = false;
-                        self.problems
-                            .retain(|(id, _, _)| self.panels.iter().any(|d| d.id == *id));
+                        self.problems.retain(|(id, failure, _)| {
+                            let Some(d) = self.panels.iter().find(|m| &m.id == id) else {
+                                return false;
+                            };
+                            let ddc::DdcFailure::Read { code, .. } = failure else {
+                                return true;
+                            };
+                            d.blocked
+                                || match code {
+                                    0x10 => d.brightness.is_none(),
+                                    0x12 => d.contrast.is_none(),
+                                    0x62 => d.volume.is_none(),
+                                    0x60 => !matches!(d.input, Some(1..=255)),
+                                    _ => true,
+                                }
+                        });
                         if self.page == Page::Inputs {
                             self.reset();
                         }
@@ -908,6 +1024,12 @@ impl App {
                 }
                 Reply::Report(data) => {
                     if self.accept_readings && self.current().id == data.id {
+                        self.problems.retain(|(id, issue, _)| {
+                            let ddc::DdcFailure::Read { code, .. } = issue else {
+                                return true;
+                            };
+                            *id != data.id || !data.usable(*code)
+                        });
                         self.info.merge(data);
                     }
                 }
@@ -943,6 +1065,10 @@ impl App {
                     }
                 }
                 Reply::Notice(k) => {
+                    self.finding_ports = false;
+                    if self.real && self.accept_readings && k == "monitorMissing" {
+                        self.probe_layout = true;
+                    }
                     self.complete_runs(k);
                     if k == "batchStopped" && self.accept_readings && self.progress.is_some() {
                         self.info.stopped = true;

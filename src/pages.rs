@@ -16,7 +16,8 @@ impl Scene {
             "plus",
             Primary,
             Act::Edit(Dialog::Profile(a.cfg.profiles.len())),
-        );
+        )
+        .enabled = a.panels.iter().any(|d| !d.blocked);
         self.button(
             (r - 282 - if wrap { 0 } else { 132 }, self.top(), 282, 36),
             t("importButton"),
@@ -56,7 +57,7 @@ impl Scene {
                     .and_then(|d| d.labels.get(&n))
                     .cloned()
                     .unwrap_or_else(|| a.standard(n));
-                labels.push((label.to_string(), name));
+                labels.push((format!("{} · {}", label, t("offline")), name));
             }
             let mut rows = Vec::new();
             let (mut dx, mut dy) = (0, 0);
@@ -193,9 +194,12 @@ impl Scene {
                 t("create"),
                 "plus",
                 Plain,
-                Act::Edit(Dialog::Profile(0)),
+                Act::CaptureProfile,
             )
-            .enabled = a.panels.iter().any(|m| !m.blocked && m.input.is_some());
+            .enabled = a
+                .panels
+                .iter()
+                .any(|m| !m.blocked && m.input.is_some() && !m.input_requested);
             y += 200;
         }
         self.bottom = y + 50;
@@ -457,6 +461,12 @@ impl Scene {
                             .into_iter()
                             .filter(|&j| g.members.contains(&a.panels[j].id))
                             .map(|j| a.name(j))
+                            .chain(
+                                g.members
+                                    .iter()
+                                    .filter(|id| !a.panels.iter().any(|m| &m.id == *id))
+                                    .map(|id| a.target_name(id)),
+                            )
                             .collect::<Vec<_>>()
                             .join(" · "),
                     );
@@ -473,6 +483,7 @@ impl Scene {
                     self.hint((x, y, w, 45), t("noGroups"))
                 }
             }
+            2 if a.offline() => y = self.no_displays(a, y),
             2 => y = self.symbol_page(a, y),
             _ => y = self.osd_page(a, y),
         }
@@ -1029,10 +1040,17 @@ impl Scene {
                 && metric
                     .iter()
                     .any(|&(_, n)| n != 96 && info.values.contains_key(&n));
-        let extra = active
-            && [182, 204, 214, 172]
-                .iter()
-                .any(|k| info.values.contains_key(k));
+        let details = [
+            ("vcpB6", 182),
+            ("osdLang", 204),
+            ("powerMode", 214),
+            ("hFrequency", 172),
+        ];
+        let details = details
+            .into_iter()
+            .filter(|&(_, n)| active && info.usable(n))
+            .collect::<Vec<_>>();
+        let extra = !details.is_empty();
         let metric_cols = if narrow { 3 } else { 5 };
         let metric_height = if metrics {
             if narrow { 156 } else { 78 }
@@ -1042,7 +1060,9 @@ impl Scene {
         let count = info.basics();
         let failures = info.values.values().filter(|v| v.is_none()).count();
         let loaded = active && info.loaded;
-        let hint = if !loaded || a.progress.is_some() || d.blocked {
+        let interrupted = active && info.stopped && a.progress.is_none();
+        let incomplete = ![16, 18, 96, 98].iter().all(|n| info.values.contains_key(n));
+        let hint = if !loaded || a.progress.is_some() || d.blocked || interrupted {
             None
         } else if count == 0 {
             Some("inactive")
@@ -1055,7 +1075,7 @@ impl Scene {
         } else {
             None
         };
-        let stopped = active && info.stopped && a.progress.is_none();
+        let stopped = interrupted;
         let status_base = if active && !narrow { 44 } else { 68 };
         let show_failures = active && (failures > 0 || stopped);
         let feedback = if show_failures { 26 } else { 0 };
@@ -1067,40 +1087,65 @@ impl Scene {
                 0
             };
         let actions_y = 282 + delta + status_height + metric_height;
-        let height = actions_y - 131 + if extra { 46 } else { 8 };
+        let problem = a
+            .problems
+            .iter()
+            .find(|(id, ..)| id == &d.id)
+            .map(|(_, failure, _)| {
+                let code = failure.code();
+                format!("{} · 0x{code:02X}", a.t(failure.message()))
+            });
+        let problem_height = if problem.is_some() { 62 } else { 0 };
+        let height = actions_y - 131 + if extra { 46 } else { 8 } + problem_height;
         self.panel((x, 131, w, height));
         self.glyph((x + 20, 147, 21, 30), "monitor", c.key);
-        self.sub((x + 49, 147, w - 350, 28), &d.model);
+        let single = a.progress.is_some() || d.blocked;
+        let action_w = (paint::label_width(t("readAllVcp"), 13, 600) + 51).max(131);
+        let quick_w = (paint::label_width(t("quickVcp"), 13, 600) + 25).max(116);
+        let text_w = w - 76 - if single { 160 } else { action_w + quick_w + 9 };
+        self.sub((x + 49, 147, text_w, 28), &d.model);
         self.copy_last();
         self.hint(
-            (x + 49, 173, w - 332, 26),
+            (x + 49, 173, text_w, 26),
             t("monitorOrigin")
                 .replace("{width}", &d.width.to_string())
                 .replace("{height}", &d.height.to_string()),
         );
-        for (i, key) in ["quickVcp", "readAllVcp"].iter().enumerate() {
+        self.copy_last();
+        if a.progress.is_some() {
             self.button(
-                (r - 295 + i as i32 * 140, 153, 131, 38),
-                if i == 1 && a.progress.is_some() {
-                    t("cancel")
-                } else {
-                    t(key)
-                },
-                if i == 0 {
-                    "activity"
-                } else if a.progress.is_some() {
-                    "x"
-                } else {
-                    "list-checks"
-                },
-                if i == 0 { Plain } else { Primary },
-                if i == 1 && a.progress.is_some() {
-                    Act::StopBatch
-                } else {
-                    Act::Inspect(None, i == 1)
-                },
+                (r - 151, 153, 131, 38),
+                t("cancel"),
+                "x",
+                Plain,
+                Act::StopBatch,
+            );
+        } else if d.blocked {
+            self.button(
+                (r - 180, 153, 160, 38),
+                t("refresh"),
+                "refresh-cw",
+                Plain,
+                Act::Refresh,
             )
-            .enabled = (!a.busy && !d.blocked) || (i == 1 && a.progress.is_some());
+            .enabled = !a.busy;
+        } else {
+            self.button(
+                (r - 29 - action_w - quick_w, 153, quick_w, 38),
+                t("quickVcp"),
+                "",
+                Plain,
+                Act::Inspect(None, false),
+            )
+            .enabled = !a.busy;
+            self.button(
+                (r - 20 - action_w, 153, action_w, 38),
+                t("readAllVcp"),
+                "list-checks",
+                Primary,
+                Act::Inspect(None, true),
+            )
+            .enabled = !a.busy;
         }
         self.line(x + 20, 210, w - 40);
         let val = |v: Option<String>, demo: &str| {
@@ -1159,7 +1204,7 @@ impl Scene {
                 if !a.reveal {
                     "••••••••".into()
                 } else if !a.real {
-                    "DEMO-01".into()
+                    format!("DEMO-{:0>4}", d.number)
                 } else if d.unit_code.is_empty() {
                     "—".into()
                 } else {
@@ -1237,14 +1282,19 @@ impl Scene {
         } else {
             let valid = info.values.values().flatten().count();
             let reachable = if loaded { count > 0 } else { valid > 0 };
-            let ready = t(if reachable { "ddcReady" } else { "unavailable" });
+            let pending = incomplete && (a.progress.is_some() || interrupted);
+            let ready = if pending {
+                ""
+            } else {
+                t(if reachable { "ddcReady" } else { "unavailable" })
+            };
             let available = if info.codes.is_empty() {
                 "—".into()
             } else {
                 info.codes.len().to_string()
             };
             let caption = format!(
-                "{heading}   ·   {ready}      {}  {count}/4      {}  {available}",
+                "{heading}    {ready}     {} · {count} / 4     {} · {available}",
                 t("basics"),
                 t("advertised")
             );
@@ -1258,7 +1308,7 @@ impl Scene {
                 caption,
                 13,
                 500,
-                if reachable { c.key } else { c.warn },
+                if reachable || pending { c.key } else { c.warn },
             );
             let (left, top) = if narrow {
                 (x + 21, status + 30)
@@ -1365,18 +1415,22 @@ impl Scene {
                 Act::More,
             );
         }
+        if let Some(text) = problem {
+            let by = 131 + height - problem_height;
+            self.shapes.push(Shape::Panel(
+                (x + 20, by, w - 40, 49),
+                paint::blend(c.panel, c.warn, 0.07),
+                paint::blend(c.edge, c.warn, 0.18),
+                8,
+            ));
+            self.glyph((x + 29, by + 5, 23, 39), "triangle-alert", c.warn);
+            self.words((x + 61, by + 2, w - 94, 45), text, 13, 400, c.ink);
+            self.copy_last();
+        }
         if extra && a.more {
-            let height = 75 + delta;
+            let height = 75 + if narrow && details.len() > 2 { 52 } else { 0 };
             self.panel((x, y, w, height));
-            for (i, (label, n)) in [
-                ("vcpB6", 182),
-                ("osdLang", 204),
-                ("powerMode", 214),
-                ("hFrequency", 172),
-            ]
-            .into_iter()
-            .enumerate()
-            {
+            for (i, (label, n)) in details.into_iter().enumerate() {
                 let bx = x + 21 + (i as i32 % cols) * col;
                 let top = y + 9 + (i as i32 / cols) * 52;
                 self.hint((bx, top, col - 4, 23), t(label));
@@ -1423,8 +1477,17 @@ impl Scene {
             Act::Manual,
         )
         .enabled = !a.busy && entered.is_some() && restricted.is_none();
+        self.glyph(
+            (x + 19, y + 60, 21, if narrow { 38 } else { 27 }),
+            "shield-check",
+            if restricted.is_some() {
+                c.warn
+            } else {
+                c.muted
+            },
+        );
         self.words(
-            (x + 22, y + 60, w - 44, if narrow { 38 } else { 27 }),
+            (x + 46, y + 60, w - 68, if narrow { 38 } else { 27 }),
             hint,
             13,
             400,
@@ -1464,16 +1527,22 @@ impl Scene {
             self.copy_last();
             self.text((x + 88, y, advertised - 94, 38), a.feature(n));
             self.copy_last();
-            self.hint(
+            let listed = active && info.codes.contains(&n);
+            self.words(
                 (x + advertised, y, output - advertised - 4, 38),
-                if active && info.codes.contains(&n) {
-                    t("listed")
-                } else {
-                    "—"
-                },
+                if listed { t("listed") } else { "—" },
+                13,
+                400,
+                if listed { c.key } else { c.muted },
             );
             if let Some(reason) = commands::restriction(n) {
-                self.hint((x + output, y, w - output - 20, 38), t(reason));
+                self.shapes.push(Shape::Glyph(
+                    (x + output, y, 16, 38),
+                    "lock-keyhole",
+                    13,
+                    c.muted,
+                ));
+                self.hint((x + output + 22, y, w - output - 42, 38), t(reason));
             } else {
                 let value = a.vcp_result(n);
                 let failed = active && matches!(info.values.get(&n), Some(None));
@@ -1887,9 +1956,19 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 9] = [
+        let versions: [ReleaseNotes; 10] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay24",
+                "newsDiagnosticsProfiles",
+                [
+                    &["newsOfflinePages", "newsDiagnosticErrors"],
+                    &["newsReadQueue", "newsConnections", "newsReadStatus"],
+                    &["newsCapture", "newsPlacementNames", "newsRefreshLock"],
+                ],
+            ),
+            (
+                "0.3.7",
                 "buildDay24",
                 "newsControlHistory",
                 [

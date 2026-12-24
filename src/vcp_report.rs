@@ -3,6 +3,31 @@ use super::*;
 use engine::Diagnostics;
 use std::collections::BTreeMap;
 
+impl ddc::DdcFailure {
+    pub fn code(&self) -> u8 {
+        match self {
+            Self::Read { code, .. } | Self::Write { code, .. } => *code,
+        }
+    }
+    pub fn message(&self) -> &'static str {
+        match self {
+            Self::Read { code, .. } => match code {
+                16 => "readBrightness",
+                18 => "readContrast",
+                98 => "readVolume",
+                _ => "readError",
+            },
+            Self::Write { code, .. } => match code {
+                16 => "writeBrightness",
+                18 => "writeContrast",
+                98 => "writeVolume",
+                96 => "writeInput",
+                _ => "writeError",
+            },
+        }
+    }
+}
+
 impl Diagnostics {
     pub fn record(&mut self, code: u8, result: Result<(u32, u32), u32>) {
         if let Err(e) = result {
@@ -21,10 +46,20 @@ impl Diagnostics {
         self.errors.append(&mut data.errors);
         self.values.append(&mut data.values);
     }
+    pub fn usable(&self, n: u8) -> bool {
+        let Some(Some((v, max))) = self.values.get(&n).copied() else {
+            return false;
+        };
+        match n {
+            0x60 => (1..=255).contains(&v),
+            0x10 | 0x12 | 0x62 => (1..=65535).contains(&max) && v <= max,
+            _ => true,
+        }
+    }
     pub fn basics(&self) -> usize {
         [16, 18, 96, 98]
             .into_iter()
-            .filter(|n| self.values.get(n).is_some_and(Option::is_some))
+            .filter(|n| self.usable(*n))
             .count()
     }
     fn reportable(n: u8) -> bool {
@@ -100,7 +135,14 @@ impl App {
             },
             Some(Some((v, _))) => {
                 let text = self.reading(n);
-                if matches!(n, 96 | 182 | 204 | 214) && text != "—" && *v <= 255 {
+                let named = match n {
+                    96 => (1..=255).contains(v),
+                    182 => (1..=9).contains(&(v & 255)),
+                    204 => (1..=37).contains(v),
+                    214 => (1..=4).contains(v),
+                    _ => false,
+                };
+                if named && text != "—" {
                     format!("{text} · 0x{v:02X}")
                 } else {
                     text

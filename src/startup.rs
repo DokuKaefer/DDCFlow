@@ -42,13 +42,16 @@ fn check_ddc(cfg: Config) -> Check<String> {
         .send
         .send(Job::startup(&cfg))
         .map_err(|_| "scanFailed")?;
-    let panels = match next()? {
-        Reply::Panels(list)
-            if !list.is_empty() && list.iter().all(|d| d.id.starts_with("panel-")) =>
-        {
-            list
+    let panels = loop {
+        match next()? {
+            Reply::FindingPorts => continue,
+            Reply::Panels(list)
+                if !list.is_empty() && list.iter().all(|d| d.id.starts_with("panel-")) =>
+            {
+                break list;
+            }
+            _ => return Err("scanFailed"),
         }
-        _ => return Err("scanFailed"),
     };
     if !matches!(next()?, Reply::Notice("")) {
         return Err("scanFailed");
@@ -67,35 +70,80 @@ fn check_ddc(cfg: Config) -> Check<String> {
                 .all(|(id, n)| n.is_none() || panels.iter().any(|d| &d.id == id && !d.blocked))
         })
         .count();
-    let mut replies = 0;
-    let mut attempted = 0;
-    let mut responding = 0;
+    let mut totals = CheckTotals::default();
     for panel in panels.iter().filter(|p| !p.blocked) {
         worker
             .send
             .send(Job::Inspect(panel.id.clone(), None, true))
             .map_err(|_| "readError")?;
+        let mut report = None;
         loop {
             match next()? {
-                Reply::Report(data) if data.id == panel.id => {
-                    let count = data.values.values().flatten().count();
-                    replies += count;
-                    attempted += data.values.len();
-                    responding += usize::from(count > 0);
+                Reply::Report(data) if data.id == panel.id => report = Some(data),
+                Reply::Notice(status) => {
+                    totals.include(report.as_ref(), status);
+                    break;
                 }
-                Reply::Notice(_) => break,
                 _ => {}
             }
         }
     }
+    let CheckTotals {
+        responding,
+        attempted,
+        replies,
+        basics,
+        failed,
+    } = totals;
+    let eligible = panels.iter().filter(|m| !m.blocked).count();
     let count = panels.len();
     let total_ms = start.elapsed().as_millis();
     let summary = format!(
-        "monitors={count} matched={matched} profiles={profiles} responding={responding} readings={replies} attempted={attempted} scan_ms={scan_ms} total_ms={total_ms}"
+        "monitors={count} matched={matched} profiles={profiles} eligible={eligible} responding={responding} failed={failed} basics={basics} readings={replies} attempted={attempted} scan_ms={scan_ms} total_ms={total_ms}"
     );
-    if responding == 0 {
+    if responding == 0 || failed > 0 {
         let _ = writeln!(std::io::stdout(), "{summary}");
         return Err("readError");
     }
     Ok(summary)
+}
+
+#[derive(Default)]
+struct CheckTotals {
+    responding: usize,
+    attempted: usize,
+    replies: usize,
+    basics: usize,
+    failed: usize,
+}
+impl CheckTotals {
+    fn include(&mut self, data: Option<&engine::Diagnostics>, status: &str) {
+        let Some(report) = data.filter(|_| status.is_empty()) else {
+            self.failed += 1;
+            return;
+        };
+        let count = report.values.values().flatten().count();
+        self.attempted += report.values.len();
+        self.replies += count;
+        self.basics += report.basics();
+        if count > 0 {
+            self.responding += 1;
+        } else {
+            self.failed += 1;
+        }
+    }
+}
+
+#[test]
+fn check_distinguishes_partial_reads_and_missing_reports() {
+    let mut stats = CheckTotals::default();
+    let mut report = engine::Diagnostics::default();
+    report.record(0x10, Err(31));
+    stats.include(Some(&report), "");
+    report.record(0x12, Ok((40, 100)));
+    stats.include(Some(&report), "");
+    stats.include(None, "monitorMissing");
+    stats.include(Some(&report), "batchStopped");
+    assert_eq!((stats.attempted, stats.replies, stats.basics), (3, 1, 1));
+    assert_eq!((stats.responding, stats.failed), (1, 3));
 }

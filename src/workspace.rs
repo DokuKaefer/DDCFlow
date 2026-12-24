@@ -46,6 +46,7 @@ pub type Check<T> = Result<T, &'static str>;
 #[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Personalize {
+    pub automatic: bool,
     pub extra: Vec<u8>,
     pub options: [Symbol; 3],
     pub name: String,

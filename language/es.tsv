@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.7.exe --profile "Laptop" o DDCFlow-Rust-0.3.7.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.8.exe --profile "Laptop" o DDCFlow-Rust-0.3.8.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -918,3 +918,12 @@ newsRunStatus	Automatización → Historial muestra la hora, la acción y el res
 newsCopyValue	Haz clic derecho para copiar valores de diagnóstico visibles o notas de cambios. Ctrl+A selecciona todo el texto de un campo.
 newsLinkLock	Con la automatización bloqueada, el control de brillo solo modifica el monitor seleccionado. Desactivar la sincronización conserva el origen y el grupo.
 newsFadeOverlap	Cuando ajustas un valor manualmente, las transiciones independientes continúan.
+newsDiagnosticsProfiles	Diagnóstico y perfiles de monitores desconectados
+newsOfflinePages	Si Windows no detecta monitores, puedes seguir editando perfiles guardados, revisando reglas y abriendo los ajustes.
+newsReadQueue	Leer todo muestra el progreso desde los cuatro primeros valores. Si cancelas, las respuestas recibidas siguen visibles en Diagnóstico.
+newsConnections	Actualizar reutiliza las listas de entradas conocidas. En Entradas puedes volver a detectar todas las conexiones.
+newsDiagnosticErrors	Si se produce un error, Diagnóstico indica la función afectada. En Monitores, despliega los detalles y haz clic derecho para copiarlos.
+newsCapture	En Perfiles, los nuevos perfiles empiezan sin asignaciones. El cambio rápido permite usar las entradas confirmadas de los monitores conectados.
+newsPlacementNames	Los nombres automáticos Izquierda y Derecha siguen la disposición de Windows aunque los monitores estén algo desalineados. Se conservan los nombres personalizados.
+newsReadStatus	Diagnóstico distingue las consultas incompletas de las respuestas ausentes. Un candado indica las funciones bloqueadas en el explorador VCP.
+newsRefreshLock	Si al actualizar cambia la disposición de los monitores, DDCFlow pasa a solo lectura. Comprueba las asignaciones antes de reactivar el control.

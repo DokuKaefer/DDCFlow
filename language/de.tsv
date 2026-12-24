@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.7.exe --profile "Notebook" und DDCFlow-Rust-0.3.7.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.8.exe --profile "Notebook" und DDCFlow-Rust-0.3.8.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -918,3 +918,12 @@ newsRunStatus	Unter „Automatisierung → Verlauf“ siehst du Zeitpunkt, Aktio
 newsCopyValue	Kopiere sichtbare Diagnosewerte oder einzelne Changelog-Einträge mit Rechtsklick. Mit Strg+A markierst du den gesamten Text eines Eingabefelds.
 newsLinkLock	Bei gesperrter Automatik ändert der Helligkeitsregler nur noch den ausgewählten Monitor. Die Auswahl der Quelle und Gruppe bleibt beim Ausschalten des Abgleichs erhalten.
 newsFadeOverlap	Änderst du einen Wert von Hand, laufen unabhängige Übergänge weiter.
+newsDiagnosticsProfiles	Diagnose und Profile bei getrennten Monitoren
+newsOfflinePages	Wenn Windows keinen Monitor meldet, kannst du weiterhin gespeicherte Profile bearbeiten, Regeln prüfen und die Einstellungen öffnen.
+newsReadQueue	„Alle auslesen“ zeigt den Fortschritt schon bei den ersten vier Werten. Nach einem Abbruch bleiben die bisherigen Antworten in der Diagnose sichtbar.
+newsConnections	„Neu einlesen“ verwendet bekannte Anschlusslisten. Unter „Eingänge“ kannst du die Anschlüsse vollständig neu ermitteln lassen.
+newsDiagnosticErrors	Bei einem Fehler zeigt die Diagnose die betroffene Monitorfunktion. Im Hinweis auf der Monitorseite kannst du die Details aufklappen und per Rechtsklick kopieren.
+newsCapture	Unter „Profile“ beginnt ein neues Profil ohne Zuordnungen. Im Schnellwechsel kannst du die bestätigten Eingänge der verbundenen Monitore übernehmen.
+newsPlacementNames	Die automatischen Namen Links und Rechts folgen auch bei leicht versetzten Monitoren der Windows-Anordnung. Eigene Namen bleiben erhalten.
+newsReadStatus	Die Diagnose unterscheidet unvollständige Abfragen von fehlenden Antworten. Gesperrte Funktionen sind im VCP-Explorer mit einem Schloss markiert.
+newsRefreshLock	Erkennt „Neu einlesen“ eine andere Monitoranordnung, wechselt DDCFlow auf „Nur lesen“. Prüfe die Zuordnung vor der erneuten Freigabe.

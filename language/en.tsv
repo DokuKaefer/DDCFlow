@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.7.exe --profile "Laptop" or DDCFlow-Rust-0.3.7.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.8.exe --profile "Laptop" or DDCFlow-Rust-0.3.8.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -918,3 +918,12 @@ newsRunStatus	Automation → History shows the time, action and result. An actio
 newsCopyValue	Right-click to copy a visible diagnostic value or changelog item. Press Ctrl+A to select all text in an input field.
 newsLinkLock	With automation locked, the brightness slider changes only the selected monitor. Turning off sync preserves your source and group.
 newsFadeOverlap	When you adjust a value manually, independent transitions keep running.
+newsDiagnosticsProfiles	Diagnostics and profiles for disconnected displays
+newsOfflinePages	When Windows detects no displays, you can still edit saved profiles, review rules and open settings.
+newsReadQueue	Read all shows progress from the first four values. If you cancel, the readings received so far stay visible in Diagnostics.
+newsConnections	Refresh reuses known input lists. Use Inputs to scan all connections again.
+newsDiagnosticErrors	If an error occurs, Diagnostics shows the affected feature. On the Monitors page, expand the error details and right-click to copy them.
+newsCapture	New profiles on the Profiles page start with no assignments. Quick switch lets you capture confirmed inputs from connected displays.
+newsPlacementNames	Automatic Left and Right labels follow the Windows layout even when displays are slightly staggered. Custom names are preserved.
+newsReadStatus	Diagnostics distinguishes incomplete checks from missing replies. A lock marks restricted features in the VCP explorer.
+newsRefreshLock	If Refresh detects a different display layout, DDCFlow switches to read-only mode. Check assignments before enabling control again.

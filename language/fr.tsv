@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.7.exe --profile "Laptop" ou DDCFlow-Rust-0.3.7.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.8.exe --profile "Laptop" ou DDCFlow-Rust-0.3.8.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -918,3 +918,12 @@ newsRunStatus	Automatisation → Historique affiche l’heure, l’action et le 
 newsCopyValue	Faites un clic droit pour copier une valeur de diagnostic visible ou une note de version. Ctrl+A sélectionne tout le texte du champ.
 newsLinkLock	Si l’automatisation est verrouillée, le curseur de luminosité modifie uniquement l’écran sélectionné. La désactivation de la synchronisation conserve la source et le groupe.
 newsFadeOverlap	Lorsque vous réglez une valeur à la main, les transitions indépendantes se poursuivent.
+newsDiagnosticsProfiles	Diagnostic et profils des écrans déconnectés
+newsOfflinePages	Si Windows ne détecte aucun écran, vous pouvez toujours modifier les profils enregistrés, vérifier les règles et ouvrir les paramètres.
+newsReadQueue	Tout lire affiche la progression dès les quatre premières valeurs. Si vous annulez, les mesures déjà reçues restent visibles dans le diagnostic.
+newsConnections	L’actualisation réutilise les listes de connexions connues. Dans Entrées, vous pouvez rechercher à nouveau toutes les connexions.
+newsDiagnosticErrors	En cas d’erreur, le diagnostic indique la fonction concernée. Dans Écrans, développez les détails puis faites un clic droit pour les copier.
+newsCapture	Dans Profils, un nouveau profil ne contient aucune affectation. Le changement rapide permet de reprendre les entrées confirmées des écrans connectés.
+newsPlacementNames	Les noms automatiques Gauche et Droite suivent la disposition Windows même si les écrans sont décalés. Vos noms sont conservés.
+newsReadStatus	Le diagnostic distingue les lectures incomplètes des réponses manquantes. Un cadenas indique les fonctions bloquées dans l’explorateur VCP.
+newsRefreshLock	Si l’actualisation détecte une nouvelle disposition, DDCFlow passe en lecture seule. Vérifiez les affectations avant de réactiver les commandes.

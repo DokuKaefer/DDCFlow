@@ -453,11 +453,13 @@ impl Canvas {
         self.fill(full, 0, base);
         match n.style {
             ErrorCard => {
-                self.rect(full, 12, c.panel, c.edge);
+                let red = if c.dark { 0xff94a0 } else { 0xb42942 };
+                self.rect(full, 12, c.panel, blend(c.edge, red, 0.30));
                 let mut lines = n.value.lines();
-                self.glyph((12, 10, 26, 26), "triangle-alert", 21, c.warn);
+                self.fill((15, 15, 32, 32), 9, blend(c.panel, red, 0.12));
+                self.glyph((21, 21, 20, 20), "triangle-alert", 18, red);
                 self.text(
-                    (47, 8, w - 92, 26),
+                    (58, 11, w - 98, 24),
                     lines.next().unwrap_or(""),
                     14,
                     c.ink,
@@ -465,7 +467,7 @@ impl Canvas {
                     DT_LEFT,
                 );
                 self.text(
-                    (47, 35, w - 84, 42),
+                    (58, 34, w - 76, 42),
                     lines.next().unwrap_or(""),
                     13,
                     c.muted,
@@ -473,17 +475,17 @@ impl Canvas {
                     DT_LEFT,
                 );
                 self.glyph(
-                    (44, 75, 18, 24),
+                    (54, 75, 18, 24),
                     if h > 108 {
-                        "chevron-up"
-                    } else {
                         "chevron-down"
+                    } else {
+                        "chevron-right"
                     },
                     14,
                     c.key,
                 );
                 self.text(
-                    (65, 75, w - 74, 24),
+                    (75, 75, w - 90, 24),
                     lines.next().unwrap_or(""),
                     12,
                     c.key,
@@ -491,14 +493,11 @@ impl Canvas {
                     DT_LEFT,
                 );
                 for (i, line) in lines.enumerate() {
-                    self.text(
-                        (48, 101 + i as i32 * 22, w - 66, 22),
-                        line,
-                        12,
-                        c.ink,
-                        500,
-                        DT_LEFT,
-                    );
+                    if let Some((key, value)) = line.split_once("   ") {
+                        let y = 100 + i as i32 * 22;
+                        self.text((58, y, 155, 22), key, 12, c.muted, 400, DT_LEFT);
+                        self.text((216, y, w - 228, 22), value, 12, c.ink, 600, DT_LEFT);
+                    }
                 }
             }
             Follower => {
@@ -1274,7 +1273,33 @@ fn render_synthetic_views() {
             1120,
             &format!("{lang}-error"),
         );
+        a.page = Page::Diagnostics;
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-diagnostic-error"),
+        );
+        a.page = Page::Home;
         a.problems.clear();
+        let mut offline = App::new(null_mut(), true);
+        offline.cfg = a.cfg.clone();
+        for (i, p) in a.panels.iter().enumerate() {
+            offline.cfg.devices.entry(p.id.clone()).or_default().name = a.name(i);
+        }
+        offline.real = true;
+        offline.panels = App::waiting();
+        offline.selected = 0;
+        for (page, key) in [
+            (Page::Home, "offline"),
+            (Page::Profiles, "offline-profiles"),
+        ] {
+            offline.page = page;
+            snapshot(
+                &Scene::compose(&offline, 1120, 756),
+                1120,
+                &format!("{lang}-{key}"),
+            );
+        }
         let question = prompt::scene(
             &a,
             a.t("unlock"),
@@ -1541,11 +1566,31 @@ fn render_synthetic_views() {
             a.receive();
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
+        let full = a.info.clone();
+        a.progress = Some(a.info.values.len());
+        a.info
+            .values
+            .retain(|n, _| matches!(*n, 16 | 18 | 96 | 98 | 192 | 174));
+        a.busy = true;
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-progress"),
+        );
+        a.info = full;
+        a.progress = None;
+        a.busy = false;
         a.more = true;
         snapshot(
             &Scene::compose(&a, 1120, 900),
             1120,
             &format!("{lang}-readings"),
+        );
+        a.scroll = 670;
+        snapshot(
+            &Scene::compose(&a, 1120, 756),
+            1120,
+            &format!("{lang}-codes"),
         );
         a.action(Act::Report).unwrap();
         a.scroll = Scene::compose(&a, 1120, 756).bottom - 718;

@@ -164,6 +164,7 @@ fn changed_layout_relocks_before_refresh_and_selects_the_primary_display() {
     a.timer().unwrap();
     assert!(matches!(requests.try_recv(), Ok(Job::Startup(_))));
     assert!(a.refreshing);
+    a.store.sandbox = true;
     let mut panels = engine::demo();
     panels.remove(0);
     panels[1].x = 0;
@@ -652,13 +653,17 @@ fn windows_wait_screen_never_contains_demo_devices_or_enables_writes() {
     assert!(!a.can_write());
     assert!(a.cli(&["--diagnose".into()]).is_err());
     assert!(a.action(Act::Unlock).is_err());
+    assert!(a.action(Act::Run(0)).is_err());
+    a.busy = true;
+    let loading = Scene::compose(&a, 1120, 756);
+    assert!(loading.nodes.iter().all(|n| !n.enabled));
+    a.busy = false;
     let scene = Scene::compose(&a, 1120, 756);
-    assert!(
-        scene
-            .nodes
-            .iter()
-            .all(|n| !n.enabled || matches!(n.action, Act::Refresh | Act::Mode))
-    );
+    assert!(scene.nodes.iter().all(|n| !n.enabled
+        || matches!(
+            n.action,
+            Act::Refresh | Act::Mode | Act::Nav(_) | Act::ModeSettings
+        )));
     assert_eq!(a.jobs, 0);
 }
 
@@ -1716,7 +1721,7 @@ fn copy_menu_respects_masks_scrolling_and_dialogs() {
     a.action(Act::Reveal).unwrap();
     let scene = Scene::compose(&a, 1120, 756);
     let (x, y) = find(&scene, "DEMO-").unwrap();
-    assert_eq!(scene.copy_at(x, y).as_deref(), Some("DEMO-01"));
+    assert_eq!(scene.copy_at(x, y).as_deref(), Some("DEMO-0001"));
     a.action(Act::Reveal).unwrap();
     assert!(Scene::compose(&a, 1120, 756).copy_at(x, y).is_none());
     a.action(Act::Nav(Page::Inputs)).unwrap();
@@ -1736,5 +1741,267 @@ fn copy_menu_respects_masks_scrolling_and_dialogs() {
     assert_eq!(scrolled.copy_at(x, y - 81).as_deref(), Some(text));
     a.dialog = Some(Dialog::Templates);
     assert!(Scene::compose(&a, 1120, 620).copy_at(x, y - 81).is_none());
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn disconnected_pages_keep_saved_profiles_and_exclude_the_placeholder() {
+    let mut a = simulated();
+    let mut cfg = a.cfg.clone();
+    cfg.devices.get_mut("demo-1").unwrap().name = "Station".into();
+    a.cfg = cfg.clone();
+    a.real = true;
+    a.panels = App::waiting();
+    a.selected = 0;
+    a.manual = false;
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        for (page, _, _) in view::PAGES {
+            a.action(Act::Nav(page)).unwrap();
+            let tabs = match page {
+                Page::Auto => 3,
+                Page::Controls => 4,
+                _ => 1,
+            };
+            for tab in 0..tabs {
+                a.action(Act::Tab(tab)).unwrap();
+                check_page(&a);
+                let scene = Scene::compose(&a, 750, 540);
+                assert!(
+                    scene
+                        .nodes
+                        .iter()
+                        .all(|n| !n.enabled || a.offline_available(n.action))
+                );
+            }
+        }
+        a.action(Act::Nav(Page::Profiles)).unwrap();
+        assert!(
+            a.action(Act::Edit(Dialog::Profile(a.cfg.profiles.len())))
+                .is_err()
+        );
+        a.action(Act::Edit(Dialog::Profile(0))).unwrap();
+        check_page(&a);
+        a.put(0, "Studio");
+        a.action(Act::Save).unwrap();
+        assert_eq!(a.cfg.profiles[0].inputs, cfg.profiles[0].inputs);
+        assert!(a.action(Act::Identify).is_err());
+        assert!(a.action(Act::Inspect(None, true)).is_err());
+        assert!(!a.can_write() && !a.can_automate());
+        assert_eq!(a.jobs, 0);
+    }
+    assert_eq!(a.cfg.devices, cfg.devices);
+}
+
+#[test]
+fn refresh_keeps_known_inputs_except_on_the_inputs_page() {
+    use engine::{Job, Reply};
+    let mut a = simulated();
+    a.real = true;
+    a.read_only_start = true;
+    let (to_worker, jobs) = std::sync::mpsc::channel();
+    let (from_worker, replies) = std::sync::mpsc::channel();
+    a.worker.send = to_worker;
+    a.worker.receive = replies;
+    a.cfg.devices.get_mut("demo-2").unwrap().ports.clear();
+    a.action(Act::Refresh).unwrap();
+    assert!(
+        matches!(jobs.try_recv(),Ok(Job::Startup(ids)) if ids.contains(&"demo-1".into()) && !ids.contains(&"demo-2".into()))
+    );
+    from_worker.send(Reply::FindingPorts).unwrap();
+    a.receive();
+    assert_eq!(a.reading_status(), a.t("portsLoading"));
+    from_worker.send(Reply::Panels(a.panels.clone())).unwrap();
+    from_worker.send(Reply::Notice("")).unwrap();
+    a.receive();
+    assert!(!a.finding_ports && !a.busy);
+    a.action(Act::Nav(Page::Inputs)).unwrap();
+    a.action(Act::Refresh).unwrap();
+    assert!(matches!(jobs.try_recv(), Ok(Job::Scan(true))));
+    from_worker.send(Reply::ScanFailed).unwrap();
+    from_worker.send(Reply::Notice("scanFailed")).unwrap();
+    a.receive();
+    assert!(a.offline());
+    assert_eq!(a.page, Page::Inputs);
+    assert!(!a.can_write());
+    assert!(jobs.try_recv().is_err());
+}
+
+#[test]
+fn partial_report_preserves_the_cancelled_read_and_locks_display_selection() {
+    use engine::{Diagnostics, Reply};
+    let mut a = simulated();
+    let (to_worker, jobs) = std::sync::mpsc::channel();
+    let (from_worker, replies) = std::sync::mpsc::channel();
+    a.worker.send = to_worker;
+    a.worker.receive = replies;
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    let id = a.current().id.clone();
+    a.action(Act::Inspect(None, true)).unwrap();
+    assert!(matches!(
+        jobs.try_recv(),
+        Ok(engine::Job::Inspect(_, None, true))
+    ));
+    assert!(a.action(Act::Select(2)).is_err());
+    let mut data = Diagnostics {
+        id: id.clone(),
+        loaded: true,
+        codes: vec![0x10, 0x12, 0xc0],
+        ..Default::default()
+    };
+    data.record(0x10, Ok((68, 100)));
+    from_worker.send(Reply::Progress(data, 5)).unwrap();
+    a.receive();
+    let scene = Scene::compose(&a, 1120, 756);
+    assert!(
+        scene
+            .nodes
+            .iter()
+            .any(|n| n.action == Act::StopBatch && n.enabled)
+    );
+    assert!(
+        scene
+            .nodes
+            .iter()
+            .all(|n| !matches!(n.action, Act::Select(_) | Act::Inspect(..)) || !n.enabled)
+    );
+    a.action(Act::StopBatch).unwrap();
+    assert!(a.worker.stop.load(std::sync::atomic::Ordering::Acquire));
+    from_worker.send(Reply::Notice("batchStopped")).unwrap();
+    a.receive();
+    assert!(a.info.stopped);
+    assert_eq!(a.info.basics(), 1);
+    assert!(a.report_text().unwrap().contains("0x10"));
+    a.action(Act::Select(2)).unwrap();
+    a.action(Act::Select(0)).unwrap();
+    assert!(a.info.stopped);
+    a.action(Act::ModeSettings).unwrap();
+    assert!(a.report_text().is_none());
+    assert!(jobs.try_recv().is_err());
+}
+
+#[test]
+fn diagnostic_read_errors_clear_only_after_a_valid_read_of_the_same_feature() {
+    use ddc::{DdcFailure, ReadFailure};
+    let mut a = simulated();
+    let id = a.current().id.clone();
+    let issue = DdcFailure::Read {
+        code: 0x10,
+        attempts: 3,
+        reason: ReadFailure::Invalid {
+            current: 150,
+            max: 100,
+        },
+    };
+    a.problems.push((id.clone(), issue, true));
+    let scene = Scene::compose(&a, 1120, 756);
+    let pos = scene
+        .nodes
+        .iter()
+        .find(|n| n.style == Style::ErrorCard)
+        .unwrap()
+        .rect;
+    assert!(
+        scene
+            .copy_at(pos.0 + 62, pos.1 + 119)
+            .unwrap()
+            .contains("0x10")
+    );
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    let mut sample = engine::Diagnostics::default();
+    sample.record(0x10, Ok((150, 100)));
+    assert_eq!(sample.basics(), 0);
+    a.action(Act::Inspect(Some(0x12), false)).unwrap();
+    wait(&mut a);
+    assert_eq!(a.problems.len(), 1);
+    a.action(Act::Inspect(Some(0x10), false)).unwrap();
+    wait(&mut a);
+    assert!(a.problems.is_empty());
+    a.problems.push((
+        id,
+        DdcFailure::Write {
+            code: 16,
+            windows: 31,
+        },
+        false,
+    ));
+    a.action(Act::Inspect(None, false)).unwrap();
+    wait(&mut a);
+    assert_eq!(a.problems.len(), 1);
+    a.panels[0].blocked = true;
+    let scene = Scene::compose(&a, 750, 540);
+    assert!(scene.nodes.iter().any(|n| n.action == Act::Refresh));
+    assert!(
+        !scene
+            .nodes
+            .iter()
+            .any(|n| matches!(n.action, Act::Inspect(..)))
+    );
+}
+
+#[test]
+fn profiles_start_blank_or_capture_only_confirmed_sources() {
+    let mut a = simulated();
+    a.panels[0].input_requested = true;
+    a.panels[1].blocked = true;
+    let original = a.cfg.clone();
+    a.action(Act::CaptureProfile).unwrap();
+    assert_eq!(a.field(1), "0");
+    assert_eq!(a.field(2), "0");
+    assert_eq!(a.field(3), "15");
+    assert_eq!(a.field(4), "17");
+    a.action(Act::Cancel).unwrap();
+    a.action(Act::Nav(Page::Profiles)).unwrap();
+    a.action(Act::Edit(Dialog::Profile(a.cfg.profiles.len())))
+        .unwrap();
+    for j in 1..=4 {
+        assert_eq!(a.field(j), "0");
+    }
+    assert_eq!(a.cfg, original);
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn named_devices_survive_layout_language_and_disconnect() {
+    let mut a = simulated();
+    a.real = true;
+    a.cfg.lang = "de".into();
+    a.cfg.devices.get_mut("demo-1").unwrap().name = "Rechts".into();
+    a.panels[3].y -= 17;
+    assert!(a.merge_ports());
+    assert_eq!(a.name(0), "Rechts");
+    assert_eq!(a.name(3), "Rechts · 4");
+    assert!(a.cfg.devices["demo-4"].automatic);
+    assert!(!a.cfg.devices["demo-1"].automatic);
+    a.cfg.lang = "en".into();
+    assert_eq!(a.name(0), "Rechts");
+    assert_eq!(a.name(3), "Right");
+    a.merge_ports();
+    a.action(Act::Nav(Page::Inputs)).unwrap();
+    a.put(3 * SOURCE_FIELDS, "Studio");
+    a.action(Act::CommitInputs(3)).unwrap();
+    assert!(!a.cfg.devices["demo-4"].automatic);
+    a.panels.remove(3);
+    assert!(a.target_name("demo-4").contains("Studio"));
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn refresh_relocks_when_a_display_disappears_even_without_a_windows_event() {
+    use engine::Reply;
+    let mut a = simulated();
+    a.real = true;
+    a.manual = true;
+    a.unlocked = true;
+    a.refreshing = true;
+    let (from_worker, replies) = std::sync::mpsc::channel();
+    a.worker.receive = replies;
+    let mut displays = a.panels.clone();
+    displays.pop();
+    from_worker.send(Reply::Panels(displays)).unwrap();
+    from_worker.send(Reply::Notice("")).unwrap();
+    a.receive();
+    assert!(!a.can_write() && !a.can_automate());
+    assert_eq!(a.mode_label(), "readonly");
     assert_eq!(a.jobs, 0);
 }

@@ -48,6 +48,7 @@ pub enum Act {
     Switch,
     Run(usize),
     Edit(Dialog),
+    CaptureProfile,
     Favorite(usize),
     Cancel,
     Save,
@@ -269,7 +270,17 @@ impl Scene {
     pub fn copy_at(&self, x: i32, y: i32) -> Option<String> {
         let inside =
             |(left, top, w, h): Rect| (left..left + w).contains(&x) && (top..top + h).contains(&y);
-        if self.nodes.iter().any(|n| inside(n.rect)) {
+        if let Some(node) = self.nodes.iter().rev().find(|n| inside(n.rect)) {
+            if node.style == Style::ErrorCard {
+                let top = y - node.rect.1;
+                return match top {
+                    0..=74 => Some(node.value.lines().take(2).collect::<Vec<_>>().join("\r\n")),
+                    100.. if node.rect.3 > 108 => {
+                        Some(node.value.lines().skip(3).collect::<Vec<_>>().join("\r\n"))
+                    }
+                    _ => None,
+                };
+            }
             return None;
         }
         self.shapes.iter().rev().find_map(|s| match s {
@@ -401,7 +412,8 @@ impl Scene {
                 "",
                 Style::Device(i == a.selected),
                 Act::Select(i),
-            );
+            )
+            .enabled = !a.inspecting();
         }
     }
     pub fn compose(a: &App, width: i32, height: i32) -> Self {
@@ -455,7 +467,13 @@ impl Scene {
         v.shapes.push(Shape::Dot(
             27,
             foot + 26,
-            if a.real { c.key } else { 0x20bb90 },
+            if a.offline() {
+                c.muted
+            } else if a.real {
+                c.key
+            } else {
+                0x20bb90
+            },
         ));
         v.hint(
             (37, foot + 11, side - 48, 29),
@@ -513,42 +531,21 @@ impl Scene {
             let wrapped = a.page == Page::Profiles && v.wrap_profile_actions(a);
             let y = v.top() + if wrapped { 22 } else { -1 };
             v.words((x, y, w, 38), t(title), 27, 650, c.ink);
-            if a.offline() {
-                v.panel((x, 90, w, 142));
-                v.sub(
-                    (x + 22, 108, w - 44, 32),
-                    t(if a.busy { "reading" } else { "scanFailed" }),
-                );
-                if !a.busy {
-                    v.button(
-                        (x + 22, 165, 160, 36),
-                        t("refresh"),
-                        "refresh-cw",
-                        Style::Primary,
-                        Act::Refresh,
-                    );
-                    v.button(
-                        (x + 200, 165, 152, 36),
-                        t("simulation"),
-                        "",
-                        Style::Plain,
-                        Act::Mode,
-                    );
+            if a.offline()
+                && (a.busy || matches!(a.page, Page::Home | Page::Inputs | Page::Diagnostics))
+            {
+                v.no_displays(a, v.row_start());
+            } else {
+                match a.page {
+                    Page::Home => v.home(a),
+                    Page::Profiles => v.profiles(a),
+                    Page::Inputs => v.inputs(a),
+                    Page::Controls => v.controls(a),
+                    Page::Auto => v.automation(a),
+                    Page::Diagnostics => v.diagnostics(a),
+                    Page::Settings => v.settings(a),
+                    Page::News => v.news(a),
                 }
-                for n in &mut v.nodes {
-                    n.enabled = matches!(n.action, Act::Refresh | Act::Mode)
-                }
-                return v;
-            }
-            match a.page {
-                Page::Home => v.home(a),
-                Page::Profiles => v.profiles(a),
-                Page::Inputs => v.inputs(a),
-                Page::Controls => v.controls(a),
-                Page::Auto => v.automation(a),
-                Page::Diagnostics => v.diagnostics(a),
-                Page::Settings => v.settings(a),
-                Page::News => v.news(a),
             }
         }
         if let Some(d) = a.dialog {
@@ -567,6 +564,15 @@ impl Scene {
                 v.test_page(a, client);
             } else {
                 v.dialog(a, d);
+            }
+        }
+        if a.offline() {
+            for n in &mut v.nodes {
+                n.enabled &= a.offline_available(n.action);
+            }
+        } else if a.refreshing || a.monitor_mode.is_some() {
+            for n in &mut v.nodes {
+                n.enabled = false;
             }
         }
         let inset = if a.dialog.is_none() && matches!(a.page, Page::Diagnostics | Page::Settings) {
@@ -597,8 +603,14 @@ impl Scene {
                 2,
             ));
         }
-        if !a.notice.is_empty() || a.busy {
-            let text = if a.busy { t("reading") } else { &a.notice };
+        if (!a.notice.is_empty() || a.busy)
+            && !(a.offline() && a.busy || a.page == Page::Diagnostics && a.progress.is_some())
+        {
+            let text = if a.busy {
+                a.reading_status()
+            } else {
+                &a.notice
+            };
             let x = if a.dialog.is_some() { 20 } else { x };
             let w = if a.dialog.is_some() { width - 40 } else { w };
             v.shapes
@@ -618,55 +630,34 @@ impl Scene {
                 let Some(j) = a.panels.iter().position(|m| m.id == *id) else {
                     continue;
                 };
-                let (code, attempts, extra, read) = match issue {
-                    ddc::DdcFailure::Write { code, windows } => (
-                        *code,
-                        String::new(),
-                        format!("{}   {windows}", t("ddcWindows")),
-                        false,
-                    ),
-                    ddc::DdcFailure::Read {
-                        code,
-                        attempts,
-                        reason,
-                    } => {
-                        let reason = match reason {
-                            ddc::ReadFailure::System { windows } => {
-                                format!("{}   {windows}", t("ddcWindows"))
-                            }
-                            ddc::ReadFailure::Invalid { current, max } => {
-                                format!("{}   {current} / {max}", t("ddcInvalid"))
-                            }
-                        };
-                        (
-                            *code,
-                            format!("{}   {attempts}", t("ddcAttempts")),
-                            reason,
-                            true,
-                        )
-                    }
-                };
-                let k = match (code, read) {
-                    (16, true) => "readBrightness",
-                    (18, true) => "readContrast",
-                    (98, true) => "readVolume",
-                    (16, false) => "writeBrightness",
-                    (18, false) => "writeContrast",
-                    (98, false) => "writeVolume",
-                    (96, false) => "writeInput",
-                    _ => "readError",
-                };
                 let mut lines = vec![
                     t("ddcMonitor").replace("{name}", &a.name(j)),
-                    t(k).to_string(),
+                    t(issue.message()).to_string(),
                     t("ddcDetails").to_string(),
                 ];
                 if *show {
-                    lines.push(format!("{}   0x{code:02X}", t("ddcCode")));
-                    if !attempts.is_empty() {
-                        lines.push(attempts);
+                    lines.push(format!("{}   0x{:02X}", t("ddcCode"), issue.code()));
+                    if let ddc::DdcFailure::Read { attempts, .. } = issue {
+                        lines.push(format!("{}   {attempts}", t("ddcAttempts")));
                     }
-                    lines.push(extra);
+                    match issue {
+                        ddc::DdcFailure::Read {
+                            reason: ddc::ReadFailure::Invalid { current, max },
+                            ..
+                        } => {
+                            let value = t("ddcRange")
+                                .replace("{value}", &current.to_string())
+                                .replace("{max}", &max.to_string());
+                            lines.push(format!("{}   {value}", t("ddcInvalid")));
+                        }
+                        ddc::DdcFailure::Read {
+                            reason: ddc::ReadFailure::System { windows },
+                            ..
+                        }
+                        | ddc::DdcFailure::Write { windows, .. } => {
+                            lines.push(format!("{}   {windows}", t("ddcWindows")));
+                        }
+                    }
                 }
                 let h = 107 + 22 * (lines.len() - 3) as i32;
                 if top + h > height - 34 {
@@ -686,12 +677,62 @@ impl Scene {
                     Style::Icon,
                     Act::Problem(i, true),
                 );
-                close.name = t("close").into();
+                close.name = format!("{} · {}", t("close"), lines[0]);
                 close.surface = c.panel;
                 top += h + 9;
             }
         }
         v
+    }
+    pub fn no_displays(&mut self, a: &App, y: i32) -> i32 {
+        let (x, w, c) = (self.x, self.w, self.colors);
+        let height = if a.busy { 172 } else { 237 };
+        self.panel((x, y, w, height));
+        self.shapes.push(Shape::Glyph(
+            (x + w / 2 - 22, y + 26, 44, 44),
+            if a.busy { "refresh-cw" } else { "monitor-cog" },
+            34,
+            c.key,
+        ));
+        self.shapes.push(Shape::Text(
+            (x + 18, y + 77, w - 36, 35),
+            if a.busy {
+                a.reading_status()
+            } else {
+                a.t("notFound")
+            }
+            .into(),
+            18,
+            600,
+            c.ink,
+            DT_CENTER,
+        ));
+        if !a.busy {
+            self.shapes.push(Shape::Text(
+                (x + 24, y + 111, w - 48, 52),
+                a.t("inactive").into(),
+                13,
+                400,
+                c.muted,
+                DT_CENTER,
+            ));
+            self.button(
+                (x + w / 2 - 166, y + 175, 160, 36),
+                a.t("refresh"),
+                "refresh-cw",
+                Style::Primary,
+                Act::Refresh,
+            );
+            self.button(
+                (x + w / 2 + 6, y + 175, 160, 36),
+                a.t("simulation"),
+                "laptop",
+                Style::Plain,
+                Act::Mode,
+            );
+        }
+        self.bottom = y + height;
+        self.bottom
     }
     pub fn top(&self) -> i32 {
         if self.w <= 810 && self.x == 190 {
@@ -730,8 +771,9 @@ impl Scene {
             t("addProfile"),
             "plus",
             Style::Flat,
-            Act::Edit(Dialog::Profile(a.cfg.profiles.len())),
-        );
+            Act::CaptureProfile,
+        )
+        .enabled = a.panels.iter().any(|d| !d.blocked);
         let (mut bx, mut y) = (x, quick + 38);
         for (i, p) in a.cfg.profiles.iter().enumerate() {
             let name = a.profile_name(p);

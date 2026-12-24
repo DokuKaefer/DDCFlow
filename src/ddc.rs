@@ -163,29 +163,20 @@ impl Physical {
         }
         String::from_utf8_lossy(&data).into_owned()
     }
-    fn query(mut self, mode: Mode) -> Display {
-        if mode == Mode::Brightness {
-            if !self.info.blocked {
+    fn query(&mut self, mode: Mode) {
+        if self.info.blocked {
+            return;
+        }
+        match mode {
+            Mode::Brightness => self.info.brightness = self.percent(0x10),
+            Mode::Quick => {
+                self.info.input = self.read(0x60).ok().map(|p| p.0);
                 self.info.brightness = self.percent(0x10);
+                self.info.contrast = self.percent(0x12);
+                self.info.volume = self.percent(0x62);
             }
-            return std::mem::take(&mut self.info);
+            Mode::Ports => self.info.ports = inputs(&self.capabilities_text()),
         }
-        if !self.info.blocked && mode != Mode::Ports {
-            self.info.input = self.read(0x60).ok().map(|p| p.0);
-            self.info.brightness = self.percent(0x10);
-            self.info.contrast = self.percent(0x12);
-            self.info.volume = self.percent(0x62);
-        }
-        if !self.info.blocked && mode != Mode::Quick {
-            self.info.ports = inputs(&self.capabilities_text());
-        }
-        if mode != Mode::Ports
-            && let Some(i @ 1..=255) = self.info.input
-            && !self.info.ports.contains(&(i as u8))
-        {
-            self.info.ports.push(i as u8);
-        }
-        std::mem::take(&mut self.info)
     }
     fn apply(&self, change: &Change) -> Result<(), DdcFailure> {
         let mut writes = vec![];
@@ -266,13 +257,6 @@ fn vcp_list(caps: &str) -> Vec<u8> {
     list.into_iter().collect()
 }
 
-pub type Reading = (u8, Result<(u32, u32), u32>);
-#[derive(Serialize)]
-pub struct Inspection {
-    pub advertised: Vec<u8>,
-    pub readings: Vec<Reading>,
-}
-
 pub struct Reader(Physical);
 impl Reader {
     pub fn open(id: &str) -> Result<Self, String> {
@@ -282,17 +266,11 @@ impl Reader {
             .map(Self)
             .ok_or_else(|| "disconnected".into())
     }
-    pub fn inspect(&self, code: Option<u8>) -> Inspection {
-        let advertised = if code.is_none() {
-            vcp_list(&self.0.capabilities_text())
-        } else {
-            vec![]
-        };
-        let codes = code.map_or_else(|| vec![0x10, 0x12, 0x60, 0x62], |n| vec![n]);
-        Inspection {
-            advertised,
-            readings: codes.into_iter().map(|n| (n, self.0.read(n))).collect(),
-        }
+    pub fn features(&self) -> Vec<u8> {
+        vcp_list(&self.0.capabilities_text())
+    }
+    pub fn read(&self, code: u8) -> Result<(u32, u32), u32> {
+        self.0.read(code)
     }
 }
 
@@ -680,34 +658,58 @@ fn enumerate() -> Result<Vec<Physical>, String> {
     panels.sort_by_key(|p| (p.info.y, p.info.x));
     Ok(panels)
 }
-#[derive(Clone, Copy, PartialEq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Mode {
+#[derive(Clone, Copy)]
+enum Mode {
     Brightness,
     Quick,
     Ports,
-    Full,
 }
-pub fn scan(mode: Mode) -> Result<Vec<Display>, String> {
-    scan_cached(mode, &[])
+fn query_parallel(
+    monitors: &mut [Physical],
+    mode: Mode,
+    select: impl Fn(&Display) -> bool,
+) -> Result<(), String> {
+    std::thread::scope(|scope| {
+        let jobs = monitors
+            .iter_mut()
+            .filter(|m| !m.info.blocked && select(&m.info))
+            .map(|m| scope.spawn(move || m.query(mode)))
+            .collect::<Vec<_>>();
+        let mut ok = true;
+        for job in jobs {
+            ok &= job.join().is_ok();
+        }
+        ok.then_some(()).ok_or_else(|| "DDC/CI".to_string())
+    })
 }
-pub fn scan_cached(mode: Mode, known: &[String]) -> Result<Vec<Display>, String> {
-    let jobs = enumerate()?
+fn displays(monitors: Vec<Physical>) -> Vec<Display> {
+    monitors
         .into_iter()
-        .map(|m| {
-            let mode = if !known.is_empty()
-                && known.contains(&monitor_core::migration::private_key(&m.info.id))
-            {
-                Mode::Quick
-            } else {
-                mode
-            };
-            std::thread::spawn(move || m.query(mode))
-        })
-        .collect::<Vec<_>>();
-    jobs.into_iter()
-        .map(|t| t.join().map_err(|_| "DDC/CI".to_string()))
+        .map(|mut p| std::mem::take(&mut p.info))
         .collect()
+}
+pub fn scan_brightness() -> Result<Vec<Display>, String> {
+    let mut monitors = enumerate()?;
+    query_parallel(&mut monitors, Mode::Brightness, |_| true)?;
+    Ok(displays(monitors))
+}
+pub fn scan_cached(known: &[String], finding_ports: impl FnOnce()) -> Result<Vec<Display>, String> {
+    let mut monitors = enumerate()?;
+    query_parallel(&mut monitors, Mode::Quick, |_| true)?;
+    let needed =
+        |d: &Display| !d.blocked && !known.contains(&monitor_core::migration::private_key(&d.id));
+    if monitors.iter().any(|m| needed(&m.info)) {
+        finding_ports();
+        query_parallel(&mut monitors, Mode::Ports, needed)?;
+    }
+    for m in &mut monitors {
+        if let Some(i @ 1..=255) = m.info.input
+            && !m.info.ports.contains(&(i as u8))
+        {
+            m.info.ports.push(i as u8);
+        }
+    }
+    Ok(displays(monitors))
 }
 
 #[derive(Clone, Deserialize, Default)]

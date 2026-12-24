@@ -61,13 +61,9 @@ impl App {
                 }
                 for j in 0..self.panels.len() {
                     let m = &self.panels[j];
-                    let n = if let Some(p) = &p {
-                        p.inputs.get(&m.id).copied().flatten()
-                    } else {
-                        m.input
-                            .filter(|_| !m.blocked)
-                            .and_then(|n| n.try_into().ok())
-                    };
+                    let n = p
+                        .as_ref()
+                        .and_then(|p| p.inputs.get(&m.id).copied().flatten());
                     self.put(j + 1, n.unwrap_or(0));
                 }
             }
@@ -561,6 +557,7 @@ impl App {
                 let d = cfg.devices.entry(id.clone()).or_default();
                 if name != self.name(i) {
                     d.name = name.into();
+                    d.automatic = false;
                 }
                 let ports = self.draft_ports(i);
                 for n in self.ports(i) {

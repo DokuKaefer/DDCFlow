@@ -52,6 +52,7 @@ pub struct Diagnostics {
 pub enum Reply {
     Panels(Vec<ddc::Display>),
     LayoutChanged,
+    FindingPorts,
     ScanFailed,
     Adjusted(bool),
     Synced(String, workspace::Check<Option<bool>>),
@@ -59,6 +60,45 @@ pub enum Reply {
     Report(Diagnostics),
     Progress(Diagnostics, usize),
     Notice(&'static str),
+}
+const BASICS: [u8; 4] = [0x10, 0x12, 0x60, 0x62];
+fn inspect_values(
+    info: &mut Diagnostics,
+    code: Option<u8>,
+    all: bool,
+    mut read: impl FnMut(u8) -> Result<(u32, u32), u32>,
+    mut progress: impl FnMut(&Diagnostics, usize) -> bool,
+) -> workspace::Check<()> {
+    if let Some(n) = code {
+        if let Some(reason) = restriction(n) {
+            return Err(reason);
+        }
+        info.record(n, read(n));
+        return Ok(());
+    }
+    let mut todo = BASICS.to_vec();
+    if all {
+        for n in [0xc0, 0xae, 0xc9, 0xdf]
+            .into_iter()
+            .chain(info.codes.iter().copied())
+        {
+            if info.codes.contains(&n)
+                && BATCH.contains(&n)
+                && restriction(n).is_none()
+                && !todo.contains(&n)
+            {
+                todo.push(n);
+            }
+        }
+    }
+    for &n in &todo {
+        // Check before every transaction, including the first four values.
+        if all && !progress(info, todo.len()) {
+            return Err("batchStopped");
+        }
+        info.record(n, read(n));
+    }
+    Ok(())
 }
 pub fn levels(m: &ddc::Display) -> [Option<u8>; 3] {
     [m.brightness, m.contrast, m.volume]
@@ -110,7 +150,12 @@ impl Session {
             last_sync: None,
         }
     }
-    fn scan(&mut self, real: bool, known: &[String]) -> Result<(), &'static str> {
+    fn scan(
+        &mut self,
+        real: bool,
+        known: &[String],
+        finding_ports: impl FnOnce(),
+    ) -> Result<(), &'static str> {
         if !real {
             if self.real {
                 *self = Self::new();
@@ -118,7 +163,7 @@ impl Session {
             return Ok(());
         }
         let before = ddc::layout_key();
-        let mut list = ddc::scan_cached(ddc::Mode::Full, known).map_err(|_| "scanFailed")?;
+        let mut list = ddc::scan_cached(known, finding_ports).map_err(|_| "scanFailed")?;
         if before != ddc::layout_key() || list.is_empty() {
             return Err("scanFailed");
         }
@@ -131,6 +176,9 @@ impl Session {
             {
                 return Err("duplicateMonitor");
             }
+        }
+        if self.layout != before || self.keys != keys {
+            self.last_sync = None;
         }
         self.keys = keys;
         self.layout = before;
@@ -284,7 +332,7 @@ impl Session {
             if self.layout != ddc::layout_key() {
                 return Err("monitorMissing");
             }
-            let sample = ddc::scan(ddc::Mode::Brightness).map_err(|_| "readError")?;
+            let sample = ddc::scan_brightness().map_err(|_| "readError")?;
             if self.layout != ddc::layout_key() {
                 return Err("monitorMissing");
             }
@@ -378,39 +426,16 @@ impl Session {
             ..Default::default()
         };
         if self.real {
-            let reader = ddc::Reader::open(&key).map_err(|_| "readError")?;
-            let first = reader.inspect(code);
-            info.codes = first.advertised;
-            for (n, result) in first.readings {
-                info.record(n, result);
+            if self.layout != ddc::layout_key() {
+                return Err("monitorMissing");
             }
-            if all {
-                let mut todo: Vec<_> = info
-                    .codes
-                    .iter()
-                    .copied()
-                    .filter(|n| {
-                        BATCH.contains(n)
-                            && restriction(*n).is_none()
-                            && !info.values.contains_key(n)
-                    })
-                    .collect();
-                todo.sort_by_key(|v| {
-                    [192, 174, 201, 223]
-                        .iter()
-                        .position(|k| k == v)
-                        .unwrap_or(4)
-                });
-                let total = todo.len() + info.values.len();
-                for n in todo {
-                    if !progress(&info, total) {
-                        return Err("batchStopped");
-                    }
-                    let more = reader.inspect(Some(n));
-                    for (k, result) in more.readings {
-                        info.record(k, result);
-                    }
-                }
+            let reader = ddc::Reader::open(&key).map_err(|_| "readError")?;
+            if code.is_none() {
+                info.codes = reader.features();
+            }
+            inspect_values(&mut info, code, all, |n| reader.read(n), &mut progress)?;
+            if self.layout != ddc::layout_key() {
+                return Err("monitorMissing");
             }
         } else {
             let d = self
@@ -418,47 +443,44 @@ impl Session {
                 .iter()
                 .find(|d| d.id == id)
                 .ok_or("missingTarget")?;
+            let samples: &[(u8, Option<u32>, u32)] = &[
+                (16, d.brightness.map(u32::from), 100),
+                (18, d.contrast.map(u32::from), 100),
+                (96, d.input, 255),
+                (98, d.volume.map(u32::from), 100),
+                (172, Some(23464), 1),
+                (174, Some(5990), 0),
+                (192, Some(1234), 0),
+                (201, Some(260), 0),
+                (223, Some(514), 0),
+                (214, Some(1), 5),
+                (182, Some(3), 7),
+                (204, Some(2), 12),
+                (2, Some(1), 2),
+                (11, Some(50), 100),
+                (12, Some(50), 100),
+                (20, Some(5), 12),
+                (22, Some(70), 100),
+                (24, Some(75), 100),
+                (26, Some(60), 100),
+            ];
             if code.is_none() {
-                info.codes = vec![
-                    2, 4, 5, 8, 11, 12, 16, 18, 20, 22, 24, 26, 96, 98, 172, 174, 182, 192, 201,
-                    204, 214, 223,
-                ];
+                info.codes = samples.iter().map(|&(n, ..)| n).chain([4, 5, 8]).collect();
+                info.codes.sort_unstable();
             }
-            for (n, v, max) in [
-                (16, d.brightness.unwrap_or(0) as u32, 100),
-                (18, d.contrast.unwrap_or(0) as u32, 100),
-                (96, d.input.unwrap_or(0), 255),
-                (98, d.volume.unwrap_or(0) as u32, 100),
-                (172, 23464, 1),
-                (174, 5990, 0),
-                (192, 1234, 0),
-                (201, 260, 0),
-                (223, 514, 0),
-                (214, 1, 5),
-                (182, 3, 7),
-                (204, 2, 12),
-                (2, 1, 2),
-                (11, 50, 100),
-                (12, 50, 100),
-                (20, 5, 12),
-                (22, 70, 100),
-                (24, 75, 100),
-                (26, 60, 100),
-            ] {
-                if code == Some(n) || code.is_none() && (all || [16, 18, 96, 98].contains(&n)) {
-                    let absent = match n {
-                        16 => d.brightness.is_none(),
-                        18 => d.contrast.is_none(),
-                        96 => d.input.is_none(),
-                        98 => d.volume.is_none(),
-                        _ => false,
-                    };
-                    info.values.insert(n, (!absent).then_some((v, max)));
-                }
-            }
-            if let Some(n) = code {
-                info.values.entry(n).or_insert(None);
-            }
+            inspect_values(
+                &mut info,
+                code,
+                all,
+                |n| {
+                    samples
+                        .iter()
+                        .find(|entry| entry.0 == n)
+                        .and_then(|&(_, v, m)| v.map(|value| (value, m)))
+                        .ok_or(31)
+                },
+                &mut progress,
+            )?;
         }
         Ok(info)
     }
@@ -515,6 +537,10 @@ impl Worker {
             for job in jobs {
                 let adjusting = matches!(job, Job::Adjust(..));
                 let scanning = matches!(job, Job::Scan(_) | Job::Startup(_));
+                let finding_ports = || {
+                    let _ = results.send(Reply::FindingPorts);
+                    wake();
+                };
                 let status = match job {
                     Job::CheckLayout => {
                         // Comparing Windows paths doesn't open physical monitors.
@@ -526,8 +552,8 @@ impl Worker {
                         }
                         continue;
                     }
-                    Job::Scan(real) => session.scan(real, &[]).map(|_| ""),
-                    Job::Startup(ids) => session.scan(true, &ids).map(|_| ""),
+                    Job::Scan(real) => session.scan(real, &[], finding_ports).map(|_| ""),
+                    Job::Startup(ids) => session.scan(true, &ids, finding_ports).map(|_| ""),
                     Job::Apply(ops) => session.change(ops).map(|_| "sent"),
                     Job::Adjust(ids, i, d, t) => session.adjust(ids, i, d, t).map(|_| ""),
                     Job::Sync {
@@ -545,6 +571,9 @@ impl Worker {
                         }
                         let _ = results.send(Reply::Synced(group, result));
                         result.map(|_| "")
+                    }
+                    Job::Inspect(_, _, true) if cancelled.load(Ordering::Acquire) => {
+                        Err("batchStopped")
                     }
                     Job::Inspect(id, n, all) => session
                         .inspect(id, n, all, |data, total| {
@@ -686,4 +715,53 @@ mod tests {
         assert_eq!(data.values[&192], Some((1234, 0)));
         assert!(!data.values.contains_key(&4));
     }
+}
+
+#[test]
+fn batch_limits_requests_and_checks_cancellation_before_every_read() {
+    let run = |stop_after: usize| {
+        let mut info = Diagnostics {
+            codes: vec![
+                0x10, 0x02, 0xc0, 0x52, 0xc0, 0x04, 0x73, 0xde, 0xff, 0x03, 0xae,
+            ],
+            ..Default::default()
+        };
+        let mut requests = vec![];
+        let result = inspect_values(
+            &mut info,
+            None,
+            true,
+            |code| {
+                requests.push(code);
+                if code == 0x12 { Err(31) } else { Ok((1, 100)) }
+            },
+            |snapshot, total| {
+                assert_eq!(total, 7);
+                snapshot.values.len() < stop_after
+            },
+        );
+        (requests, info, result)
+    };
+    let expected = [0x10, 0x12, 0x60, 0x62, 0xc0, 0xae, 0x02];
+    for index in 0..=expected.len() {
+        let (actual, info, status) = run(index);
+        assert_eq!(actual, &expected[..index]);
+        assert_eq!(info.values.len(), index);
+        assert_eq!(
+            status,
+            if index < expected.len() {
+                Err("batchStopped")
+            } else {
+                Ok(())
+            }
+        );
+        if index >= 2 {
+            assert_eq!(info.errors[&0x12], 31);
+        }
+    }
+    let mut info = Diagnostics::default();
+    assert_eq!(
+        inspect_values(&mut info, Some(0x04), false, |_| panic!(), |_, _| panic!()),
+        Err("vcpWriteOnly")
+    );
 }

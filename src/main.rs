@@ -686,7 +686,12 @@ fn frame_color(hwnd: HWND, active: bool) -> bool {
 unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
-            WM_CONTEXTMENU if lp != -1 && wp as HWND == hwnd => {
+            WM_CONTEXTMENU
+                if lp != -1
+                    && (wp as HWND == hwnd
+                        || node(GetDlgCtrlID(wp as HWND) as usize)
+                            .is_some_and(|n| n.style == Style::ErrorCard)) =>
+            {
                 let at = POINT {
                     x: lp as i16 as i32,
                     y: (lp >> 16) as i16 as i32,
@@ -731,6 +736,9 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 APP.with_borrow_mut(|app| {
                     if let Some(a) = app {
                         a.probe_layout = true;
+                        if msg == WM_DISPLAYCHANGE && a.real && a.progress.is_some() {
+                            a.stop_batch();
+                        }
                     }
                 });
                 return 0;

@@ -4,6 +4,9 @@
 
 ### Added
 
+* Sind keine Monitore erreichbar, kannst du gespeicherte Profile bearbeiten, Regeln und Verlauf prüfen sowie Einstellungen und Changelog öffnen. Die Seite **Monitore** bietet eine erneute Suche und den Wechsel in die Simulation an.
+* Die Diagnose zeigt Fehler der betroffenen Monitorfunktion mit dem VCP-Code an. In der Monitorübersicht kannst du die Meldung und ihre aufgeklappten Details per Rechtsklick kopieren.
+
 * Unter **Automatisierung → Verlauf** siehst du die letzten 100 Vorgänge mit Zeitpunkt, Aktion und Ergebnis. Auch während eines Übergangs erkennst du, welche Aufträge noch laufen.
 * Mit einem Rechtsklick kopierst du einzelne Diagnosewerte, sichtbare Seriennummern, Anschlusscodes oder Changelog-Einträge. In Eingabefeldern markiert Strg+A den gesamten Text.
 
@@ -51,6 +54,11 @@
 
 ### Changed
 
+* **Neu einlesen** aktualisiert die Werte und verwendet bekannte Anschlusslisten. Für eine vollständige Suche wähle **Eingänge → Eingänge neu erkennen**.
+* **Alle auslesen** zeigt den Fortschritt schon bei den ersten vier Werten. Beim Abbrechen bleibt das bisherige Ergebnis erhalten. Wenn ein Monitor gesperrt ist, kannst du die Erkennung direkt in der Diagnose wiederholen.
+* Im VCP-Explorer erkennst du gesperrte Funktionen am Schloss. Die weiteren Monitordaten zeigen nur beantwortete Funktionen.
+* Die Leseprüfung mit `--check-ddc` meldet auch, ob ein erreichbares Gerät gar keine Antwort geliefert hat. Der Rückgabewert ist dann ungleich null.
+
 * Klicke in der Seitenleiste auf die Betriebsart. Unter **Einstellungen** siehst du, was die Monitore ändern darf, welche Freigaben nur für diese Sitzung gelten und wann die Direktsteuerung wieder aktiv ist.
 * Unter **Automatisierung → Regeln** kannst du Programmregeln direkt ein- und ausschalten, bearbeiten oder nach Rückfrage löschen.
 * Der Helligkeitsabgleich merkt sich Quelle und Gruppe beim Ausschalten. Wenn ein Gerät fehlt, kannst du die Zuordnung vor dem Aktivieren überprüfen.
@@ -90,6 +98,11 @@
 * Auswahllisten, Menüsymbole und die Monitorübersicht folgen dem gewählten Farbschema. Die Listen unterstützen Tastatur und Mausrad.
 
 ### Fixed
+
+* Unter **Profile → Neues Profil** ist anfangs kein Eingang zugewiesen. Im **Schnellwechsel** übernimmt ein neues Profil die bestätigten Eingänge der verbundenen Monitore.
+* Bei leicht versetzten Monitoren folgen die automatischen Namen Links und Rechts der tatsächlichen Reihenfolge. Eigene Namen bleiben erhalten. Getrennte Geräte behalten ihre zuletzt gespeicherte Beschriftung.
+* Erkennt **Neu einlesen** einen geänderten Aufbau, bleibt die Monitorsteuerung bis zur erneuten Freigabe gesperrt.
+* Die Diagnose zählt ungültige Grundwerte nicht mehr als verwendbar. Nach einer erfolgreichen Abfrage verschwindet der Lesefehler für genau diese Funktion. Meldungen über fehlgeschlagene Schreibbefehle bleiben sichtbar.
 
 * Bei gesperrter Automatik ändert der Helligkeitsregler nur den ausgewählten Monitor, auch wenn du einen Helligkeitsabgleich eingerichtet hast.
 * Bei aktiviertem Abgleich bleibt eine manuelle Änderung am Zielmonitor erhalten, bis sich die Helligkeit an der Quelle wieder ändert oder du den Abgleich neu startest.

@@ -252,12 +252,48 @@ impl App {
         }
         self.persist(c)
     }
+    // Keep saved configuration accessible if enumeration fails. Never treat
+    // the empty display used during startup as an editable destination.
+    pub fn offline_available(&self, act: Act) -> bool {
+        use Act::*;
+        if matches!(act, Quit | Hide | Open) {
+            return true;
+        }
+        if self.busy || self.refreshing || self.monitor_mode.is_some() {
+            return false;
+        }
+        match act {
+            Edit(Dialog::Profile(i)) => i < self.cfg.profiles.len(),
+            CaptureProfile => false,
+            Edit(Dialog::Group(_) | Dialog::Templates | Dialog::Sync)
+            | NewSyncGroup
+            | ManualMode
+            | Unlock
+            | Identify
+            | Select(_)
+            | Choose
+            | Switch
+            | Run(_)
+            | Inspect(..)
+            | Manual
+            | Reveal
+            | CommitInputs(_)
+            | Symbol(..)
+            | Slider(_)
+            | Osd
+            | Import
+            | Xml
+            | LaunchApi => false,
+            Set(k, _) => k == "theme",
+            _ => true,
+        }
+    }
     pub fn action(&mut self, act: Act) -> Check<()> {
         use Act::*;
         if self.delete_pending && !matches!(act, Cancel | ConfirmRemove | Quit | Hide | Open) {
             return Err("invalidChange");
         }
-        if self.offline() && !matches!(act, Quit | Hide | Open | Mode | Refresh) {
+        if self.offline() && !self.offline_available(act) {
             return Err("scanFailed");
         }
         if (self.monitor_mode.is_some() || self.refreshing) && !matches!(act, Quit | Hide | Open) {
@@ -265,13 +301,24 @@ impl App {
         }
         if matches!(
             act,
-            Nav(_) | ModeSettings | Mode | Tab(_) | Select(_) | Edit(_) | Refresh | Quit
+            Nav(_)
+                | ModeSettings
+                | Mode
+                | Tab(_)
+                | Select(_)
+                | Edit(_)
+                | CaptureProfile
+                | Refresh
+                | Quit
         ) && !self.permit_leave()
         {
             return Ok(());
         }
         match act {
             ModeSettings => {
+                if self.page == Page::Diagnostics {
+                    self.clear_reports();
+                }
                 self.page = Page::Settings;
                 self.tab = 0;
                 self.reset();
@@ -292,6 +339,9 @@ impl App {
                 self.reset();
             }
             Select(i) => {
+                if self.inspecting() {
+                    return Err("busyError");
+                }
                 if i >= self.panels.len() {
                     return Err("monitorMissing");
                 }
@@ -307,7 +357,12 @@ impl App {
                     return Err("busyError");
                 }
                 self.reset();
-                self.send(Job::Scan(self.real))?;
+                let job = if self.real && self.page != Page::Inputs {
+                    Job::startup(&self.cfg)
+                } else {
+                    Job::Scan(self.real)
+                };
+                self.send(job)?;
                 self.refreshing = true;
                 self.layout_dirty = false;
             }
@@ -335,6 +390,22 @@ impl App {
             Run(i) => {
                 let id = self.cfg.profiles.get(i).ok_or("cliProfile")?.id.clone();
                 self.activate(&id)?;
+            }
+            CaptureProfile => {
+                if self.panels.iter().all(|d| d.blocked) {
+                    return Err("monitorMissing");
+                }
+                self.nav_dirty = false;
+                self.edit(Dialog::Profile(self.cfg.profiles.len()));
+                for j in 0..self.panels.len() {
+                    let m = &self.panels[j];
+                    if let Some(n @ 1..=255) = m.input
+                        && !m.blocked
+                        && !m.input_requested
+                    {
+                        self.put(j + 1, n);
+                    }
+                }
             }
             Edit(d) => {
                 self.nav_dirty = false;
@@ -526,7 +597,11 @@ impl App {
                 }
                 let next = !self.real;
                 let c = self.store.load(next)?;
-                self.send(Job::Scan(next))?;
+                self.send(if next {
+                    Job::startup(&c)
+                } else {
+                    Job::Scan(false)
+                })?;
                 self.layout_dirty = false;
                 self.monitor_mode = Some((next, c));
                 self.interrupt_fades(&[], None, "interrupted");
