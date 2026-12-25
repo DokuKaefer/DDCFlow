@@ -4,12 +4,14 @@
 
 ### Added
 
+* Unter **Verlauf** siehst du die letzten 100 Änderungen an Helligkeit, Kontrast und Lautstärke mit Zeitpunkt, Monitor, Auslöser und Werten vor und nach der Änderung. Mausradschritte fasst DDCFlow nach 1,5 Sekunden Pause pro Monitor und Einstellung zusammen.
+* Das Uhrsymbol neben dem Monitornamen öffnet direkt dessen Werteverlauf. Du kannst nach Monitor und Wert filtern und den Werteverlauf nach Bestätigung löschen.
+
 * DDCFlow merkt sich die Position und Größe des Hauptfensters. War es beim Beenden maximiert, öffnet es sich wieder maximiert. Fehlt der bisherige Bildschirm oder ändert sich die Skalierung, bleibt das Fenster auf einer verfügbaren Arbeitsfläche sichtbar.
 * Die Diagnose zeigt die vier Grundwerte als Kacheln, zählt die abgefragten Zusatzwerte und zeigt weitere Gerätedaten, soweit verfügbar.
 * Sind keine Monitore erreichbar, kannst du gespeicherte Profile bearbeiten, Regeln und Verlauf prüfen sowie Einstellungen und Changelog öffnen. Die Seite **Monitore** bietet eine erneute Suche und den Wechsel in die Simulation an.
 * Die Diagnose zeigt Fehler der betroffenen Monitorfunktion mit dem VCP-Code an. In der Monitorübersicht kannst du die Meldung und ihre aufgeklappten Details per Rechtsklick kopieren.
 
-* Unter **Automatisierung → Verlauf** siehst du die letzten 100 Vorgänge mit Zeitpunkt, Aktion und Ergebnis. Auch während eines Übergangs erkennst du, welche Aufträge noch laufen.
 * Mit einem Rechtsklick kopierst du einzelne Diagnosewerte, sichtbare Seriennummern, Anschlusscodes oder Changelog-Einträge. In Eingabefeldern markiert Strg+A den gesamten Text.
 
 * Unter **Automatisierung → Regeln** findest du über **Durchsuchen** laufende Programme. Suche nach Teilen des EXE-Namens und filtere nach Programmen mit Fenster oder Hintergrundprozessen.
@@ -48,13 +50,15 @@
 * Die Schnellsteuerung im Infobereich enthält Monitorwahl, Regler, Eingänge, Favoriten und den nächsten Termin. Du kannst sie anheften und zusätzliche Zahlensymbole einrichten.
 * Für Mausrad und Mittelklick kannst du Aktionen, Ziele, Tastenkombinationen und Schrittweiten wählen. Bei Änderungen erscheint auf Wunsch ein kurzer Bildschirmhinweis.
 * Du kannst Monitorgruppen in der Windows-Anordnung zusammenstellen und die Helligkeit mit einem Quellmonitor abgleichen.
-* Zeitpläne, Sonnenzeiten, Übergänge, Programmregeln, Pausen und ein lokaler Verlauf stehen unter **Automatisierung** bereit.
+* Zeitpläne, Sonnenzeiten, Übergänge, Programmregeln und Pausen stehen unter **Automatisierung** bereit.
 * Beim Import von ClickMonitorDDC-Eingangswechseln kannst du Einträge auswählen, umbenennen und Monitore zuordnen.
 * Du kannst Einstellungen als JSON sichern, vor der Wiederherstellung die Zuordnung prüfen und auf portable Speicherung umstellen.
 * Vier Sprachen, eigene Übersetzungen, helle und dunkle Darstellung sowie ein durchsuchbares Changelog stehen bereit.
 * Die lokale API hat ein eigenes Testfenster. Über das optionale Stream-Deck-Modul kannst du Profile auswählen und anfordern.
 
 ### Changed
+
+* Die letzten 100 Automatisierungsvorgänge mit Zeitpunkt, Aktion und Ergebnis findest du jetzt unter **Verlauf → Automatisierungen**. Unter **Alle** erscheinen sie zusammen mit den Wertänderungen.
 
 * Unter **Diagnose** ersetzt **Werte auslesen** die beiden Schaltflächen **Schnellprüfung** und **Alle auslesen**. Weitere geeignete Werte werden automatisch abgefragt. Für eine Einzelabfrage im VCP-Explorer wählst du **Code lesen**.
 * Helligkeit, Kontrast, Eingang und Lautstärke erscheinen bereits, während DDCFlow die Funktionsliste abruft. Im VCP-Explorer erkennst du, welche Werte noch nicht abgefragt wurden.

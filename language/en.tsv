@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.11.exe --profile "Laptop" or DDCFlow-Rust-0.3.11.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.12.exe --profile "Laptop" or DDCFlow-Rust-0.3.12.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -950,3 +950,24 @@ newsRestoreWindow	DDCFlow remembers the position and size of the main window. If
 newsOneRead	One button for diagnostics
 newsSingleButton	Read values checks the basic values and all eligible additional values in one pass. Use Read code in VCP Explorer to query a single value.
 newsFirstValues	Brightness, contrast, input and volume appear while DDCFlow retrieves the list of features. If you cancel, readings already received stay visible.
+allActivity	All
+valueChanges	Value changes
+automationRuns	Automations
+monitorHistory	Open history for {monitor}
+historyMonitor	Monitor filter · {monitor}
+historyField	Value filter · {value}
+allValues	All values
+changeSlider	Slider
+changeProfile	Profile
+changeSync	Brightness sync
+changeCommand	Command line
+clearValues	Clear value history
+clearValuesHint	Delete all saved value changes for every monitor in this mode? Automation history will be kept.
+noActivity	No entries yet
+noHistoryMatch	No matching entries
+valueHistoryLimit	The last 100 value changes are saved locally. Wheel steps are grouped after a 1.5-second pause.
+combinedHistoryLimit	See the last 100 value changes and the last 100 automation runs here.
+newsMonitorHistory	Monitor history
+newsValueChanges	History shows when brightness, contrast or volume changed. Select the clock next to a monitor’s name to see its changes. After a 1.5-second pause, DDCFlow groups wheel steps into one entry.
+newsHistoryMove	Previous automation entries are now under History → Automations.
+historyDue	Scheduled

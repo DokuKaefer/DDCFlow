@@ -7,19 +7,21 @@ pub enum Page {
     Inputs,
     Controls,
     Auto,
+    History,
     Diagnostics,
     Settings,
     News,
 }
-pub const PAGES: [(Page, &str, &str); 8] = [
+pub const PAGES: [(Page, &str, &str); 9] = [
     (Page::Home, "overview", "monitor"),
     (Page::Profiles, "profiles", "layers"),
     (Page::Inputs, "sources", "cable"),
     (Page::Controls, "controls", "mouse"),
     (Page::Auto, "schedules", "calendar-clock"),
+    (Page::History, "runHistory", "history"),
     (Page::Diagnostics, "diagnostics", "activity"),
     (Page::Settings, "settings", "settings"),
-    (Page::News, "whatsNew", "history"),
+    (Page::News, "whatsNew", "file-text"),
 ];
 pub const LEVELS: [&str; 3] = ["brightness", "contrast", "volume"];
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,6 +42,10 @@ pub enum Dialog {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
     Nav(Page),
+    MonitorHistory,
+    HistoryMonitor,
+    HistoryField,
+    ClearValues,
     Tab(usize),
     Select(usize),
     Refresh,
@@ -411,7 +417,9 @@ impl Scene {
                         "symbols" => "panel-bottom",
                         "osd" => "panel-top",
                         "myPlans" => "calendar-days",
-                        "autoRules" => "sliders-horizontal",
+                        "autoRules" | "valueChanges" => "sliders-horizontal",
+                        "allActivity" => "list",
+                        "automationRuns" => "calendar-clock",
                         _ => "history",
                     },
                     Style::Section(a.tab == i),
@@ -469,13 +477,12 @@ impl Scene {
             700,
             c.ink,
         );
-        for (i, &(page, key, icon)) in PAGES[..7].iter().enumerate() {
+        let (news, navigation) = PAGES.split_last().unwrap();
+        let top = if height < 615 { 72 } else { 89 };
+        let step = ((height - 133 - top) / navigation.len() as i32).min(49);
+        for (i, &(page, key, icon)) in navigation.iter().enumerate() {
             v.button(
-                if height < 565 {
-                    (14, 74 + 44 * i as i32, side - 29, 40)
-                } else {
-                    (14, 89 + 49 * i as i32, side - 29, 43)
-                },
+                (14, top + step * i as i32, side - 29, (step - 4).min(43)),
                 t(key),
                 icon,
                 Style::Nav(page == a.page),
@@ -544,7 +551,7 @@ impl Scene {
                     t("demo")
                 )
             },
-            PAGES[7].2,
+            news.2,
             Style::History(a.page == Page::News),
             Act::Nav(Page::News),
         );
@@ -566,6 +573,7 @@ impl Scene {
                     Page::Inputs => v.inputs(a),
                     Page::Controls => v.controls(a),
                     Page::Auto => v.automation(a),
+                    Page::History => v.activity_history(a),
                     Page::Diagnostics => v.diagnostics(a),
                     Page::Settings => v.settings(a),
                     Page::News => v.news(a),
@@ -958,7 +966,9 @@ impl Scene {
                 0,
             ));
         }
-        let name_w = detail - caption - if compact { 2 } else { 70 };
+        let history = detail - 38;
+        let status = !compact && history - caption >= 195;
+        let name_w = history - caption - if status { 74 } else { 3 };
         self.words(
             (caption, y + pad - 5, name_w, 27),
             a.name(a.selected),
@@ -976,22 +986,30 @@ impl Scene {
             format!("{} · {} × {}", d.model, d.width, d.height),
         );
         self.copy_last();
-        if !compact {
+        if status {
             let ok =
                 !d.blocked && (d.input.is_some() || engine::levels(d).iter().any(Option::is_some));
             self.shapes.push(Shape::Dot(
-                split - 129,
+                history - 66,
                 y + 37,
                 if ok { 0x20b98e } else { c.warn },
             ));
             self.words(
-                (split - 119, y + 25, 56, 24),
+                (history - 56, y + 25, 56, 24),
                 t("connectionLabel"),
                 12,
                 400,
                 if ok { c.key } else { c.warn },
             );
         }
+        self.button(
+            (history, y + 18, 36, 36),
+            "",
+            "history",
+            Style::Icon,
+            Act::MonitorHistory,
+        )
+        .name = t("monitorHistory").replace("{monitor}", &a.name(a.selected));
         self.button(
             (detail, y + 18, 36, 36),
             "",

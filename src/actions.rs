@@ -13,7 +13,12 @@ impl App {
         let stop = self.cfg.plans != cfg.plans || pause_changed;
         if stop {
             for run in self.fading.iter().filter_map(|f| f.run) {
-                cfg.finish_run(run.id, workspace::Outcome::Skipped, "interrupted", today());
+                cfg.finish_run(
+                    run.id,
+                    workspace::Outcome::Skipped,
+                    "interrupted",
+                    timestamp(),
+                );
             }
         }
         self.store.save(&cfg, self.real)?;
@@ -153,7 +158,9 @@ impl App {
         if k == 0 {
             self.sync_levels(&mut items);
         }
-        self.direct_change(items, false)
+        self.direct_change(items, false)?;
+        self.mark_source(workspace::ChangeSource::Slider);
+        Ok(())
     }
     pub fn sync_levels(&self, items: &mut Vec<Update>) {
         if self.can_automate()
@@ -184,6 +191,9 @@ impl App {
         self.turn(which, delta)
     }
     fn flag(&mut self, k: &str) -> Check<()> {
+        if k == "portable" {
+            self.flush_values(true);
+        }
         let mut c = self.cfg.clone();
         match k {
             "auto" => {
@@ -302,6 +312,7 @@ impl App {
         if matches!(
             act,
             Nav(_)
+                | MonitorHistory
                 | ModeSettings
                 | Mode
                 | Tab(_)
@@ -324,7 +335,18 @@ impl App {
                 self.reset();
                 self.scroll = 1735;
             }
+            MonitorHistory => {
+                let id = self.current().id.clone();
+                self.action(Nav(Page::History))?;
+                self.tab = 1;
+                self.timeline.device = Some(id);
+            }
+            HistoryMonitor => self.pick_history_monitor(),
+            HistoryField => self.pick_history_field(),
+            ClearValues => self.clear_values()?,
             Nav(page) => {
+                self.timeline.device = None;
+                self.timeline.field = None;
                 if self.page != page
                     && (page == Page::Diagnostics || self.page == Page::Diagnostics)
                 {
@@ -335,6 +357,9 @@ impl App {
                 self.reset();
             }
             Tab(index) => {
+                if self.page == Page::History {
+                    self.timeline.field = None;
+                }
                 self.tab = index;
                 self.reset();
             }
@@ -589,6 +614,7 @@ impl App {
                 if self.jobs != 0 {
                     return Err("busyError");
                 }
+                self.flush_values(true);
                 let next = !self.real;
                 let c = self.store.load(next)?;
                 self.send(if next {

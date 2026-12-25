@@ -525,12 +525,11 @@ impl Scene {
         for (i, (key, icon)) in [
             ("myPlans", "calendar-days"),
             ("autoRules", "calendar-clock"),
-            ("runHistory", "history"),
         ]
         .into_iter()
         .enumerate()
         {
-            let width = (paint::label_width(t(key), 13, 600) + 44).min(w / 3 - 6);
+            let width = (paint::label_width(t(key), 13, 600) + 44).min(w / 2 - 6);
             self.button(
                 (left, self.row_start(), width, 36),
                 t(key),
@@ -833,7 +832,7 @@ impl Scene {
                 self.hint((x, y, w, 46), t("scheduleHint"));
                 y += 50;
             }
-            1 => {
+            _ => {
                 let hint = t(if cfg.profiles.is_empty() {
                     "needProfile"
                 } else {
@@ -1034,7 +1033,6 @@ impl Scene {
                     y += 15;
                 }
             }
-            _ => y = self.activity_history(a, y),
         }
         self.bottom = y + 15;
     }
@@ -2017,9 +2015,15 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 13] = [
+        let versions: [ReleaseNotes; 14] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay25",
+                "newsMonitorHistory",
+                [&["newsValueChanges"], &["newsHistoryMove"], &[]],
+            ),
+            (
+                "0.3.11",
                 "buildDay25",
                 "newsWindowState",
                 [&["newsRestoreWindow"], &[], &[]],

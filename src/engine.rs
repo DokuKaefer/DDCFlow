@@ -55,7 +55,15 @@ pub struct Diagnostics {
     pub batch: bool,
     pub stopped: bool,
 }
+pub struct Delta {
+    pub id: String,
+    pub field: usize,
+    pub before: Option<u8>,
+    pub after: u8,
+}
+
 pub enum Reply {
+    Changes(Vec<Delta>),
     Panels(Vec<ddc::Display>),
     LayoutChanged,
     FindingPorts,
@@ -162,6 +170,7 @@ struct Session {
     layout: String,
     failures: BTreeMap<String, Scenario>,
     feedback: Vec<(String, Option<ddc::DdcFailure>)>,
+    changes: Vec<Delta>,
     last_sync: Option<(String, Vec<String>, u8, usize)>,
 }
 impl Session {
@@ -173,6 +182,7 @@ impl Session {
             layout: String::new(),
             failures: BTreeMap::new(),
             feedback: vec![],
+            changes: vec![],
             last_sync: None,
         }
     }
@@ -253,26 +263,48 @@ impl Session {
                     .iter()
                     .find(|c| self.keys.get(&c.id) == Some(&result.id))
                 {
-                    if result.error.is_none() {
-                        self.accept(item);
-                    } else {
-                        failed = true;
-                    }
+                    failed |= result.error.is_some();
+                    let accepted = Update {
+                        id: item.id.clone(),
+                        input: if result.error.is_none() {
+                            item.input
+                        } else {
+                            None
+                        },
+                        levels: result.levels.map(|v| v.map(|(_, after)| after)),
+                    };
+                    let previous = result.levels.map(|v| v.map(|(before, _)| before));
+                    self.accept(&accepted, Some(previous));
                     self.feedback.push((item.id.clone(), result.error));
                 }
             }
             return if failed { Err("writeFailed") } else { Ok(()) };
         }
         for op in &ops {
-            self.accept(op)
+            self.accept(op, None)
         }
         Ok(())
     }
-    fn accept(&mut self, item: &Update) {
+    fn accept(&mut self, item: &Update, previous: Option<[Option<u8>; 3]>) {
         if let Some(m) = self.panels.iter_mut().find(|d| d.id == item.id) {
             if let Some(input) = item.input {
                 m.input = Some(u32::from(input));
                 m.input_requested = self.real;
+            }
+            // Only successful writes reach accept. A scan or a diagnostic
+            // read can update the panel cache without creating a change.
+            let old = previous.unwrap_or_else(|| levels(m));
+            for (field, (before, after)) in old.into_iter().zip(item.levels).enumerate() {
+                if let Some(after) = after
+                    && before != Some(after)
+                {
+                    self.changes.push(Delta {
+                        id: m.id.clone(),
+                        field,
+                        before,
+                        after,
+                    });
+                }
             }
             m.brightness = item.levels[0].or(m.brightness);
             m.contrast = item.levels[1].or(m.contrast);
@@ -313,7 +345,15 @@ impl Session {
                 {
                     let slot = [&mut m.brightness, &mut m.contrast, &mut m.volume];
                     match v.value {
-                        Ok(n) => {
+                        Ok((before, n)) => {
+                            if before != n {
+                                self.changes.push(Delta {
+                                    id: m.id.clone(),
+                                    field: index,
+                                    before: Some(before),
+                                    after: n,
+                                });
+                            }
                             *slot[index] = Some(n);
                             self.feedback.push((m.id.clone(), None));
                         }
@@ -631,6 +671,9 @@ impl Worker {
                 for (id, result) in session.feedback.drain(..) {
                     let _ = results.send(Reply::Feedback(id, result));
                 }
+                if !session.changes.is_empty() {
+                    let _ = results.send(Reply::Changes(std::mem::take(&mut session.changes)));
+                }
                 if adjusting {
                     let _ = results.send(Reply::Adjusted(status.is_ok()));
                 }
@@ -654,17 +697,23 @@ mod tests {
         // Exercise the state update alone, without a hardware job.
         s.real = true;
         let id = s.panels[0].id.clone();
-        s.accept(&Update {
-            id: id.clone(),
-            input: Some(17),
-            ..Default::default()
-        });
+        s.accept(
+            &Update {
+                id: id.clone(),
+                input: Some(17),
+                ..Default::default()
+            },
+            None,
+        );
         assert!(s.panels[0].input_requested);
-        s.accept(&Update {
-            id: id.clone(),
-            levels: [Some(75), None, None],
-            ..Default::default()
-        });
+        s.accept(
+            &Update {
+                id: id.clone(),
+                levels: [Some(75), None, None],
+                ..Default::default()
+            },
+            None,
+        );
         let mut info = Diagnostics {
             id,
             ..Default::default()

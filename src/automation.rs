@@ -400,7 +400,7 @@ impl App {
                     } else {
                         (Outcome::Skipped, "scheduleBusy")
                     };
-                    changed |= self.cfg.finish_run(run.id, result, key, today());
+                    changed |= self.cfg.finish_run(run.id, result, key, timestamp());
                 }
                 continue;
             }
@@ -408,7 +408,7 @@ impl App {
                 self.sync_levels(&mut ops);
                 if let Err(k) = self.change(ops, false) {
                     if let Some(run) = fade.run {
-                        changed |= self.cfg.finish_run(run.id, Outcome::Failed, k, today());
+                        changed |= self.cfg.finish_run(run.id, Outcome::Failed, k, timestamp());
                     }
                     self.notify(k, true);
                     continue;
@@ -420,7 +420,7 @@ impl App {
             } else if t >= 1.
                 && let Some(run) = fade.run
             {
-                changed |= self.cfg.finish_run(run.id, run.success(), "", today());
+                changed |= self.cfg.finish_run(run.id, run.success(), "", timestamp());
             }
             if t < 1. {
                 self.fading.push(fade);

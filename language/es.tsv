@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.11.exe --profile "Laptop" o DDCFlow-Rust-0.3.11.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.12.exe --profile "Laptop" o DDCFlow-Rust-0.3.12.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -950,3 +950,24 @@ newsRestoreWindow	DDCFlow recuerda la posición y el tamaño de la ventana princ
 newsOneRead	Un solo botón para el diagnóstico
 newsSingleButton	«Leer valores» consulta los valores básicos y los adicionales compatibles en una sola operación. En el explorador VCP puedes consultar un valor con «Leer código».
 newsFirstValues	El brillo, el contraste, la entrada y el volumen aparecen mientras se obtiene la lista de funciones. Si cancelas, los resultados ya recibidos siguen visibles.
+allActivity	Todo
+valueChanges	Cambios de valores
+automationRuns	Automatizaciones
+monitorHistory	Abrir el historial de {monitor}
+historyMonitor	Filtro de monitor · {monitor}
+historyField	Filtro de ajuste · {value}
+allValues	Todos los ajustes
+changeSlider	Deslizador
+changeProfile	Perfil
+changeSync	Sincronización
+changeCommand	Línea de comandos
+clearValues	Borrar historial de valores
+clearValuesHint	¿Borrar todos los cambios guardados de todos los monitores en este modo? Se conservará el historial de automatizaciones.
+noActivity	Aún no hay registros
+noHistoryMatch	No hay registros coincidentes
+valueHistoryLimit	Se guardan localmente los últimos 100 cambios. Los pasos de la rueda se agrupan tras una pausa de 1,5 segundos.
+combinedHistoryLimit	Aquí puedes ver los últimos 100 cambios de valores y las últimas 100 automatizaciones.
+newsMonitorHistory	Historial de monitores
+newsValueChanges	El historial muestra cuándo cambió el brillo, el contraste o el volumen. El reloj junto al nombre de un monitor muestra sus cambios. Después de una pausa de 1,5 segundos, DDCFlow agrupa los pasos de la rueda en una sola entrada.
+newsHistoryMove	Los registros de automatización anteriores están ahora en Historial → Automatizaciones.
+historyDue	Programado

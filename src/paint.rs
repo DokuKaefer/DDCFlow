@@ -1429,7 +1429,34 @@ fn render_synthetic_views() {
             750,
             &format!("{lang}-rules-compact"),
         );
-        review.tab = 2;
+        review.action(Act::Nav(Page::History)).unwrap();
+        for (i, (field, before, after, source)) in [
+            (0, 50, 65, workspace::ChangeSource::Wheel),
+            (1, 70, 80, workspace::ChangeSource::Slider),
+            (2, 30, 20, workspace::ChangeSource::Profile),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            review.cfg.record_change(workspace::ValueChange {
+                date: today().0,
+                second: 3600 * 11 + 12 * 60 + 31 - i as u32 * 413,
+                device: review.panels[i].id.clone(),
+                name: review.name(i),
+                field,
+                before: Some(before),
+                after,
+                source,
+                run: None,
+            });
+        }
+        review.action(Act::MonitorHistory).unwrap();
+        snapshot(
+            &Scene::compose(&review, 750, 540),
+            750,
+            &format!("{lang}-monitor-history"),
+        );
+        review.action(Act::Nav(Page::History)).unwrap();
         for (i, (name, key, reason, outcome)) in [
             (
                 "Studio",
@@ -1543,7 +1570,8 @@ fn render_synthetic_views() {
             a.action(Act::Nav(page)).unwrap();
             for tab in 0..match page {
                 Page::Controls => 4,
-                Page::Auto => 3,
+                Page::Auto => 2,
+                Page::History => 3,
                 _ => 1,
             } {
                 a.action(Act::Tab(tab)).unwrap();

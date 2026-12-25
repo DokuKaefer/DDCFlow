@@ -56,7 +56,8 @@ fn all_views_and_languages_are_passive() {
             a.action(Act::Nav(page)).unwrap();
             for tab in 0..match page {
                 Page::Controls => 4,
-                Page::Auto => 3,
+                Page::Auto => 2,
+                Page::History => 3,
                 _ => 1,
             } {
                 a.action(Act::Tab(tab)).unwrap();
@@ -464,6 +465,20 @@ fn native_controls_and_messages_on_hidden_test_window() {
                 a.cfg.theme = if lang == "en" { "light" } else { "dark" }.into();
                 Ok(true)
             });
+            dispatch(Act::Nav(Page::Home));
+            let clock = child(hwnd, id_for(Act::MonitorHistory));
+            assert_ne!(GetWindowLongW(clock, GWL_STYLE) as u32 & WS_TABSTOP, 0);
+            assert!(!content(clock).is_empty());
+            SendMessageW(clock, WM_KEYDOWN, VK_SPACE as usize, 0);
+            SendMessageW(clock, WM_KEYUP, VK_SPACE as usize, 0);
+            let mut click = MSG::default();
+            assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+            DispatchMessageW(&click);
+            APP.with_borrow(|a| {
+                let a = a.as_ref().unwrap();
+                assert_eq!((a.page, a.tab, a.jobs), (Page::History, 1, 0));
+                assert_eq!(a.timeline.device.as_ref(), Some(&a.current().id));
+            });
             for (p, _, _) in view::PAGES {
                 let id = id_for(Act::Nav(p));
                 SendMessageW(child(hwnd, id), BM_CLICK, 0, 0);
@@ -550,7 +565,25 @@ fn native_controls_and_messages_on_hidden_test_window() {
         let mut a = APP.take().unwrap();
         wait(&mut a);
         assert_eq!(a.current().brightness, Some(61));
+        assert!(a.cfg.changes.is_empty());
         APP.set(Some(a));
+        let start = std::time::Instant::now();
+        while APP.with_borrow(|a| a.as_ref().unwrap().cfg.changes.is_empty()) {
+            assert!(start.elapsed().as_secs() < 4, "history timer did not fire");
+            if PeekMessageW(&mut m, hwnd, WM_TIMER, WM_TIMER, PM_REMOVE) != 0
+                && m.wParam == timeline::TIMER
+            {
+                DispatchMessageW(&m);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        APP.with_borrow(|a| {
+            let a = a.as_ref().unwrap();
+            assert_eq!(a.cfg.changes.len(), 1);
+            let value = &a.cfg.changes[0];
+            assert_eq!((value.before, value.after), (Some(56), 61));
+            assert_eq!(a.jobs, 0);
+        });
         dispatch(Act::Nav(Page::Auto));
         dispatch(Act::Edit(Dialog::Schedule(0)));
         let plan = child(hwnd, id_for(Act::PlanSlider(0)));
@@ -1716,7 +1749,7 @@ fn activity_waits_for_matching_worker_responses_and_keeps_earlier_lines() {
     use engine::{Job, Reply};
     use workspace::Outcome;
     let mut a = simulated();
-    a.page = Page::Auto;
+    a.page = Page::History;
     a.tab = 2;
     a.cfg.history.push("Studio · 08:15".into());
     let (out, _jobs) = std::sync::mpsc::channel();
@@ -1843,7 +1876,8 @@ fn disconnected_pages_keep_saved_profiles_and_exclude_the_placeholder() {
         for (page, _, _) in view::PAGES {
             a.action(Act::Nav(page)).unwrap();
             let tabs = match page {
-                Page::Auto => 3,
+                Page::Auto => 2,
+                Page::History => 3,
                 Page::Controls => 4,
                 _ => 1,
             };
@@ -2219,4 +2253,122 @@ fn input_limits_match_field_formats() {
     a.page = Page::Controls;
     assert_eq!(a.edit_limit(11), Exact(3));
     assert_eq!(a.edit_limit(13), Exact(7));
+}
+
+#[test]
+fn history_clock_filters_the_selected_monitor_without_touching_controls() {
+    use workspace::ChangeSource;
+    let mut a = simulated();
+    a.set_level(0, 68).unwrap();
+    wait(&mut a);
+    a.set_level(0, 68).unwrap();
+    wait(&mut a);
+    assert_eq!(a.cfg.changes.len(), 1);
+    let first = &a.cfg.changes[0];
+    assert_eq!(
+        (first.before, first.after, first.source),
+        (Some(56), 68, ChangeSource::Slider)
+    );
+    a.action(Act::Select(2)).unwrap();
+    let id = a.current().id.clone();
+    a.set_level(1, 81).unwrap();
+    wait(&mut a);
+    a.set_level(2, 24).unwrap();
+    wait(&mut a);
+    let labels = |a: &App| {
+        Scene::compose(a, 750, 540)
+            .shapes
+            .into_iter()
+            .filter_map(|s| {
+                if let view::Shape::Text(_, text, ..) = s {
+                    Some(text)
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        a.action(Act::Nav(Page::Home)).unwrap();
+        let home = Scene::compose(&a, 750, 540);
+        let button = home
+            .nodes
+            .iter()
+            .find(|n| n.action == Act::MonitorHistory)
+            .unwrap();
+        assert_eq!(button.icon, "history");
+        assert!(button.name.contains(&a.name(2)));
+        a.action(button.action).unwrap();
+        assert_eq!((a.page, a.tab), (Page::History, 1));
+        assert_eq!(a.timeline.device.as_ref(), Some(&id));
+        assert!(labels(&a).iter().any(|s| s == "81 %"));
+        assert!(!labels(&a).iter().any(|s| s == "68 %"));
+        a.timeline.field = Some(2);
+        assert!(labels(&a).iter().any(|s| s == "24 %"));
+        assert!(!labels(&a).iter().any(|s| s == "81 %"));
+        a.action(Act::Tab(2)).unwrap();
+        assert!(!labels(&a).iter().any(|s| s == "24 %"));
+        a.action(Act::Nav(Page::History)).unwrap();
+        assert_eq!(a.tab, 0);
+        assert!(a.timeline.device.is_none());
+        assert!(labels(&a).iter().any(|s| s == "68 %"));
+        check_page(&a);
+    }
+    assert_eq!(a.jobs, 0);
+    assert_eq!(a.cfg.changes.len(), 3);
+    assert_eq!(a.current().id, id);
+}
+
+#[test]
+fn slider_scroll_and_diagnostics_do_not_mix_sources_or_record_reads() {
+    use workspace::ChangeSource;
+    let mut a = simulated();
+    for _ in 0..3 {
+        a.wheel(1, 120).unwrap();
+    }
+    wait(&mut a);
+    assert_eq!(a.current().brightness, Some(71));
+    assert!(a.cfg.changes.is_empty());
+    a.set_level(0, 50).unwrap();
+    wait(&mut a);
+    assert_eq!(a.cfg.changes.len(), 2);
+    let scroll = &a.cfg.changes[1];
+    assert_eq!(
+        (scroll.before, scroll.after, scroll.source),
+        (Some(56), 71, ChangeSource::Wheel)
+    );
+    assert_eq!(a.cfg.changes[0].before, Some(71));
+    a.action(Act::Nav(Page::Diagnostics)).unwrap();
+    a.action(Act::Inspect(None)).unwrap();
+    wait(&mut a);
+    a.action(Act::Refresh).unwrap();
+    wait(&mut a);
+    assert_eq!(a.cfg.changes.len(), 2);
+}
+
+#[test]
+fn sidebar_fits_above_the_footer_and_clock_has_its_own_hit_area() {
+    let a = simulated();
+    for (width, height) in [
+        (750, 540),
+        (921, 565),
+        (1021, 600),
+        (1120, 620),
+        (1120, 756),
+    ] {
+        let scene = Scene::compose(&a, width, height);
+        let rect = |act| scene.nodes.iter().find(|n| n.action == act).unwrap().rect;
+        let (_, top, _, h) = rect(Act::Nav(Page::Settings));
+        assert!(top + h < height - 125);
+        let (left, _, w, _) = rect(Act::MonitorHistory);
+        assert!(
+            scene
+                .nodes
+                .iter()
+                .any(|n| n.action == Act::Nav(Page::Diagnostics)
+                    && n.style == Style::Icon
+                    && n.rect.0 >= left + w)
+        );
+    }
 }

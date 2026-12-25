@@ -34,13 +34,17 @@ pub fn unique() -> String {
     format!("{time}-{}", NEXT.fetch_add(1, Ordering::Relaxed))
 }
 pub fn today() -> (String, u16) {
+    let (date, seconds) = timestamp();
+    (date, (seconds / 60) as u16)
+}
+pub fn timestamp() -> (String, u32) {
     let mut d = SYSTEMTIME::default();
     unsafe {
         windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut d);
     }
     (
         format!("{:04}-{:02}-{:02}", d.wYear, d.wMonth, d.wDay),
-        d.wHour * 60 + d.wMinute,
+        u32::from(d.wHour) * 3600 + u32::from(d.wMinute) * 60 + u32::from(d.wSecond),
     )
 }
 pub struct App {
@@ -92,7 +96,8 @@ pub struct App {
     pub pending_config: Option<Config>,
     pub worker: Worker,
     pub jobs: usize,
-    pub job_runs: std::collections::VecDeque<Vec<activity::Tracking>>,
+    pub job_runs: std::collections::VecDeque<timeline::Receipt>,
+    pub timeline: timeline::History,
     pub osd: std::collections::VecDeque<(usize, Vec<String>)>,
     pub notice_at: Instant,
     pub key_ids: Vec<i32>,
@@ -195,6 +200,7 @@ impl App {
             }),
             jobs: 0,
             job_runs: Default::default(),
+            timeline: Default::default(),
             osd: Default::default(),
             notice_at: Instant::now(),
             key_ids: vec![],
@@ -778,6 +784,7 @@ impl App {
             job,
             Job::Scan(_) | Job::Startup(_) | Job::Inspect(..) | Job::Test(..)
         );
+        let receipt = timeline::Receipt::new(&job);
         if self.worker.send.send(job).is_err() {
             self.accept_readings = false;
             self.busy = false;
@@ -785,7 +792,7 @@ impl App {
             self.finding_ports = false;
             return Err("platformError");
         }
-        self.job_runs.push_back(Vec::new());
+        self.job_runs.push_back(receipt);
         self.jobs += 1;
         Ok(())
     }
@@ -895,10 +902,14 @@ impl App {
                 self.send(Job::Inspect(self.current().id.clone(), None))
             }
             [] => Ok(()),
-            _ => self.direct_change(
-                commands::plan(args, &self.targets(), self.selected)?,
-                self.cfg.confirm,
-            ),
+            _ => {
+                self.direct_change(
+                    commands::plan(args, &self.targets(), self.selected)?,
+                    self.cfg.confirm,
+                )?;
+                self.mark_source(workspace::ChangeSource::Command);
+                Ok(())
+            }
         }
     }
     pub fn receive(&mut self) {
@@ -1060,6 +1071,7 @@ impl App {
                     }
                 }
                 Reply::Synced(group, result) => self.record_sync(&group, result),
+                Reply::Changes(changes) => self.record_values(changes),
                 Reply::Adjusted(ok) => {
                     if let Some((i, ids)) = self.osd.pop_front()
                         && ok
@@ -1082,6 +1094,7 @@ impl App {
                         self.probe_layout = true;
                     }
                     self.complete_runs(k);
+                    self.flush_values(false);
                     if k == "batchStopped" && self.accept_readings && self.progress.is_some() {
                         self.info.stopped = true;
                     }

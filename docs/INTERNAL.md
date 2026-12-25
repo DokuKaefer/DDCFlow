@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.11.exe out/DDCFlow-Rust-0.3.11.zip out/DDCFlow-Rust-0.3.11-StreamDeck.zip out/DDCFlow-Rust-0.3.11-Setup-x64.exe out/DDCFlow-Rust-0.3.11-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.12.exe out/DDCFlow-Rust-0.3.12.zip out/DDCFlow-Rust-0.3.12-StreamDeck.zip out/DDCFlow-Rust-0.3.12-Setup-x64.exe out/DDCFlow-Rust-0.3.12-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,13 +54,21 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-Der erste Punkt aus dem [Arbeitsplan](PLAN.md#übergabe-nach-0310) ist in der lokalen Vorschau 0.3.11 umgesetzt. Die weiteren Vorschläge für diesen Entwicklungsabschnitt sind offen. Ältere Prüfprotokolle beschreiben den jeweiligen damaligen Stand. Die installierte oder laufende Version kann vom letzten Build abweichen.
+Die lokale Vorschau 0.3.12 ergänzt den Wertverlauf. Der erste Punkt aus dem [Arbeitsplan](PLAN.md#übergabe-nach-0310) ist seit 0.3.11 umgesetzt. Die weiteren Vorschläge für diesen Entwicklungsabschnitt sind offen. Ältere Prüfprotokolle beschreiben den jeweiligen damaligen Stand. Die installierte oder laufende Version kann vom letzten Build abweichen.
 
+* **Verlauf.** `src/engine.rs` meldet erfolgreiche Wertänderungen mit lokalem Monitorschlüssel. `src/timeline.rs` ordnet die Rückmeldungen den Bedienhandlungen zu, bündelt Mausradschritte und verwaltet die Filter. `src/activity.rs` stellt die Einträge gemeinsam mit den Automatisierungen dar. In `src/workspace.rs` begrenzt die Konfiguration beide Listen unabhängig auf je 100 Einträge.
 * **Hauptfenster.** `src/placement.rs` liest und schreibt `window.json` im aktiven Konfigurationsordner getrennt von den Einstellungen der Betriebsarten. `GetWindowPlacement` liefert die normale Fenstergröße auch bei Maximierung. Die Umrechnung in Bildschirmkoordinaten berücksichtigt eine links oder oben angeordnete Taskleiste. Die gespeicherten Außenmaße werden mit der DPI des Zielbildschirms skaliert und auf die Arbeitsfläche begrenzt. Ohne gültige Daten bleibt es beim zentrierten Start mit bis zu 1120 × 756 logischen Pixeln.
 * **Profilaufrufe.** `src/shortcut.rs` erzeugt Verknüpfungen mit `--profile-id`. `App::cli` in `src/model.rs` prüft die Freigabe. Die Bestätigung für den Anmeldestart in `src/automation.rs` hat einen eigenen Geltungsbereich.
 * **Monitorauswahl.** `App::targets` und `src/commands.rs` unterstützen Nummer, Name und Modell. Der XML-Import in `src/import.rs` nutzt bereits eine lokale Zuordnung über `unit_code`. Bei der Erweiterung der Befehlszeile die Sichtbarkeit von Argumenten im Shellverlauf beachten.
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
+
+## Verifikation der Vorschau 0.3.12
+
+* Die Mausradfrist läuft je Monitor und Einstellung ab dem letzten Schritt. Tests mit vorgegebenen Zeitpunkten decken 1.499 und 1.500 Millisekunden, verschiedene Monitore und Werte, langsame Rückmeldungen, das Zurückscrollen zum Anfangswert und das Beenden ab. Die Prüfung mit simulierten Lese- und Schreibfunktionen erfasst Rundung, unveränderte Werte und Teilerfolge bei späterem Fehler. Diagnose und erneutes Einlesen erzeugen keine Einträge.
+* Das versteckte Testfenster prüfte Uhrsymbol, Tastaturbedienung auf Deutsch und Englisch sowie den Windows-Timer. Die Ansichten wurden mit erfundenen Daten in schmaler und normaler Fensterbreite geprüft. Die deutsche EXE im Sandbox-Tray zeigte nach drei Mausradschritten den ersten Eintrag 1,51 Sekunden nach dem letzten Schritt. Das Uhrsymbol öffnete den Monitorfilter, die Seitenleiste die gemeinsame Ansicht.
+* Die englische EXE lief auf einem separaten Windows-Desktop mit temporärer portabler Simulationskonfiguration. Drei Mausradschritte ergaben einen Eintrag von 56 auf 71 Prozent. Beim Beenden innerhalb der Frist blieb eine zweite Änderung erhalten. Neustart, Abbruch und Bestätigung der Löschaktion sowie der Erhalt älterer Automatisierungseinträge wurden geprüft. Nach 103 simulierten Einzeländerungen enthielt die neu geladene Liste die letzten 100.
+* Formatierung, Clippy, 18 Kerntests, 118 Anwendungstests und acht Datenschutztests bestanden. Der lokale Paketprüfer kontrollierte EXE, beide ZIP-Dateien, Setup und Deinstaller. Die vier Prüfsummen, die Modultests und die Offline-Validierung des entpackten Stream-Deck-Moduls waren erfolgreich. Keine Installation und kein DDC-Zugriff auf reale Geräte.
 
 ## Verifikation der Vorschau 0.3.11
 

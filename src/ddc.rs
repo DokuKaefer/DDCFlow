@@ -178,30 +178,6 @@ impl Physical {
             Mode::Ports => self.info.ports = inputs(&self.capabilities_text()),
         }
     }
-    fn apply(&self, change: &Change) -> Result<(), DdcFailure> {
-        let mut writes = vec![];
-        for (code, percentage) in [
-            (0x10, change.brightness),
-            (0x12, change.contrast),
-            (0x62, change.volume),
-        ] {
-            if let Some(p) = percentage {
-                let (v, max) = self.control(code)?;
-                let new = (u32::from(p) * max + 50) / 100;
-                if v != new {
-                    writes.push((code, new))
-                }
-            }
-        }
-        // Switching sources may disconnect the DDC/CI channel. Always do it last.
-        if let Some(i) = change.input {
-            writes.push((0x60, u32::from(i)))
-        }
-        for (code, value) in writes {
-            self.write(code, value)?;
-        }
-        Ok(())
-    }
     fn write(&self, code: u8, value: u32) -> Result<(), DdcFailure> {
         // SAFETY: only the four supported features can reach this call.
         if unsafe { SetVCPFeature(self.handle(), code, value) } == 0 {
@@ -740,8 +716,46 @@ fn validate(changes: &[Change]) -> bool {
 #[derive(Serialize)]
 pub struct Outcome {
     pub id: String,
+    #[serde(skip)]
+    pub levels: [Option<(u8, u8)>; 3],
     pub error: Option<DdcFailure>,
 }
+// Read all requested levels before the first write. Keep each successful
+// result even when a later control or the final input switch fails.
+fn apply_controls(
+    change: &Change,
+    levels: &mut [Option<(u8, u8)>; 3],
+    mut read: impl FnMut(u8) -> Result<(u32, u32), DdcFailure>,
+    mut write: impl FnMut(u8, u32) -> Result<(), DdcFailure>,
+) -> Result<(), DdcFailure> {
+    let mut plan = vec![];
+    for (field, (code, percentage)) in [
+        (0x10, change.brightness),
+        (0x12, change.contrast),
+        (0x62, change.volume),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if let Some(p) = percentage {
+            let (raw, max) = read(code)?;
+            let target = (u32::from(p) * max + 50) / 100;
+            plan.push((field, code, raw, target, max));
+        }
+    }
+    for (field, code, raw, target, max) in plan {
+        if raw != target {
+            write(code, target)?;
+        }
+        let percent = |value: u32| ((value * 100 + max / 2) / max) as u8;
+        levels[field] = Some((percent(raw), percent(target)));
+    }
+    if let Some(input) = change.input {
+        write(0x60, u32::from(input))?;
+    }
+    Ok(())
+}
+
 pub fn apply(changes: Vec<Change>) -> Result<Vec<Outcome>, String> {
     if !validate(&changes) {
         return Err("invalid".into());
@@ -762,8 +776,19 @@ pub fn apply(changes: Vec<Change>) -> Result<Vec<Outcome>, String> {
         .into_iter()
         .map(|(panel, c)| {
             std::thread::spawn(move || {
-                let error = panel.apply(&c).err();
-                Outcome { id: c.id, error }
+                let mut levels = [None; 3];
+                let error = apply_controls(
+                    &c,
+                    &mut levels,
+                    |code| panel.control(code),
+                    |code, value| panel.write(code, value),
+                )
+                .err();
+                Outcome {
+                    id: c.id,
+                    levels,
+                    error,
+                }
             })
         })
         .collect::<Vec<_>>();
@@ -792,7 +817,7 @@ pub struct Adjustment {
 #[derive(Serialize)]
 pub struct Adjusted {
     pub id: String,
-    pub value: Result<u8, DdcFailure>,
+    pub value: Result<(u8, u8), DdcFailure>,
 }
 
 fn next_percent(current: u8, delta: i16, toggle: Option<[u8; 2]>) -> u8 {
@@ -814,7 +839,7 @@ fn adjust_control(
     toggle: Option<[u8; 2]>,
     read: impl FnOnce() -> Result<(u32, u32), DdcFailure>,
     write: impl FnOnce(u32) -> Result<(), DdcFailure>,
-) -> Result<u8, DdcFailure> {
+) -> Result<(u8, u8), DdcFailure> {
     let (raw, max) = read()?;
     let current = ((raw * 100 + max / 2) / max) as u8;
     let next = next_percent(current, delta, toggle);
@@ -822,7 +847,7 @@ fn adjust_control(
     if target != raw {
         write(target)?;
     }
-    Ok(((target * 100 + max / 2) / max) as u8)
+    Ok((current, ((target * 100 + max / 2) / max) as u8))
 }
 
 pub fn adjust(request: Adjustment) -> Result<Vec<Adjusted>, String> {
@@ -878,6 +903,58 @@ pub fn adjust(request: Adjustment) -> Result<Vec<Adjusted>, String> {
 mod tests {
     use super::*;
     #[test]
+    fn successful_levels_are_kept_when_a_later_control_fails() {
+        let c = Change {
+            brightness: Some(50),
+            contrast: Some(50),
+            volume: Some(80),
+            input: Some(17),
+            ..Default::default()
+        };
+        let mut applied = [None; 3];
+        let mut writes = vec![];
+        let result = apply_controls(
+            &c,
+            &mut applied,
+            |code| {
+                Ok(match code {
+                    0x10 => (1, 3),
+                    0x12 => (50, 100),
+                    0x62 => (5, 10),
+                    _ => panic!("unexpected read"),
+                })
+            },
+            |code, v| {
+                writes.push((code, v));
+                if code == 0x62 {
+                    Err(DdcFailure::Write { code, windows: 31 })
+                } else {
+                    Ok(())
+                }
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(applied, [Some((33, 67)), Some((50, 50)), None]);
+        assert_eq!(writes, [(0x10, 2), (0x62, 8)]);
+
+        let mut applied = [None; 3];
+        let result = apply_controls(
+            &c,
+            &mut applied,
+            |code| {
+                read_control(
+                    code,
+                    || if code == 0x12 { Err(31) } else { Ok((1, 3)) },
+                    |_| {},
+                )
+            },
+            |_, _| panic!("failed initial read must prevent all writes"),
+        );
+        assert!(result.is_err());
+        assert_eq!(applied, [None; 3]);
+    }
+
+    #[test]
     fn busy_monitor_recovers_on_third_read_with_one_relative_write() {
         let mut replies = [Err(31), Ok((130, 100)), Ok((80, 200))].into_iter();
         let mut waits = Vec::new();
@@ -900,7 +977,7 @@ mod tests {
         .unwrap();
         assert_eq!(waits, [60, 120]);
         assert_eq!(writes, [90]);
-        assert_eq!(value, 45);
+        assert_eq!(value, (40, 45));
     }
 
     #[test]

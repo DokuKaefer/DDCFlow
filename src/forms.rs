@@ -323,6 +323,7 @@ impl App {
                 self.store.backup(cfg)?;
                 new.history.clone_from(&cfg.history);
                 new.events.clone_from(&cfg.events);
+                new.changes.clone_from(&cfg.changes);
                 *cfg = new;
             }
             Api => {}

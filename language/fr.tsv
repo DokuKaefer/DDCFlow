@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.11.exe --profile "Laptop" ou DDCFlow-Rust-0.3.11.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.12.exe --profile "Laptop" ou DDCFlow-Rust-0.3.12.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -950,3 +950,24 @@ newsRestoreWindow	DDCFlow mémorise la position et la taille de la fenêtre prin
 newsOneRead	Un seul bouton de diagnostic
 newsSingleButton	« Lire les valeurs » relève les valeurs de base et les autres valeurs compatibles en une fois. Dans l’explorateur VCP, « Lire le code » permet de vérifier une seule valeur.
 newsFirstValues	La luminosité, le contraste, l’entrée et le volume s’affichent pendant la lecture de la liste des fonctions. Les résultats restent visibles en cas d’annulation.
+allActivity	Tous
+valueChanges	Modifications
+automationRuns	Automatisations
+monitorHistory	Ouvrir l’historique de {monitor}
+historyMonitor	Filtre par écran · {monitor}
+historyField	Filtre par réglage · {value}
+allValues	Tous les réglages
+changeSlider	Curseur
+changeProfile	Profil
+changeSync	Synchronisation
+changeCommand	Ligne de commande
+clearValues	Effacer les modifications
+clearValuesHint	Effacer toutes les modifications enregistrées pour tous les écrans dans ce mode ? L’historique des automatisations sera conservé.
+noActivity	Aucune entrée pour le moment
+noHistoryMatch	Aucune entrée correspondante
+valueHistoryLimit	Les 100 dernières modifications sont enregistrées localement. Les mouvements de molette sont regroupés après 1,5 seconde de pause.
+combinedHistoryLimit	Retrouvez ici les 100 dernières modifications et les 100 dernières automatisations.
+newsMonitorHistory	Historique des écrans
+newsValueChanges	L’historique indique quand la luminosité, le contraste ou le volume ont changé. L’horloge à côté du nom de l’écran affiche ses modifications. Après 1,5 seconde de pause, DDCFlow regroupe les pas de molette en une seule entrée.
+newsHistoryMove	Les anciennes entrées d’automatisation se trouvent dans Historique → Automatisations.
+historyDue	Prévu

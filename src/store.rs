@@ -87,6 +87,7 @@ impl Store {
         if let Ok(earlier) = self.load(true) {
             cfg.history = earlier.history;
             cfg.events = earlier.events;
+            cfg.changes = earlier.changes;
         }
         cfg.last_version = env!("CARGO_PKG_VERSION").into();
         self.adopt(&cfg)?;

@@ -107,6 +107,8 @@ pub struct Rule {
 pub struct Config {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Run>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<ValueChange>,
     pub version: u8,
     pub lang: String,
     pub theme: String,
@@ -158,6 +160,10 @@ pub enum Outcome {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Run {
     pub id: u64,
+    #[serde(default)]
+    pub second: u16,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<String>,
     pub due: (String, u16),
     pub recorded: (String, u16),
     pub trigger: String,
@@ -172,12 +178,56 @@ impl Run {
         [&self.due, &self.recorded]
             .iter()
             .all(|(d, m)| valid_date(d) && *m < 1440)
+            && self.second < 60
+            && self.targets.len() <= 128
+            && self.targets.iter().all(|id| clean(id, 256))
             && clean(&self.name, 160)
             && (self.target.is_empty() || clean(&self.target, 160))
             && self.values.iter().flatten().all(|&v| v <= 100)
             && [&self.trigger, &self.reason]
                 .iter()
                 .all(|v| v.len() <= 48 && v.bytes().all(|c| c.is_ascii_alphanumeric()))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChangeSource {
+    Slider,
+    Wheel,
+    MiddleClick,
+    Profile,
+    Automation,
+    Sync,
+    Command,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ValueChange {
+    pub date: String,
+    pub second: u32,
+    pub device: String,
+    pub name: String,
+    pub field: usize,
+    pub before: Option<u8>,
+    pub after: u8,
+    pub source: ChangeSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub run: Option<u64>,
+}
+
+impl ValueChange {
+    pub fn same_control(&self, other: &Self) -> bool {
+        self.device == other.device && self.field == other.field
+    }
+
+    fn valid(&self) -> bool {
+        valid_date(&self.date)
+            && self.second < 86400
+            && clean(&self.device, 256)
+            && clean(&self.name, NAME_LIMIT)
+            && self.field < 3
+            && self.after <= 100
+            && self.before.is_none_or(|v| v <= 100 && v != self.after)
     }
 }
 
@@ -217,6 +267,7 @@ impl Default for Config {
             vacation: Default::default(),
             history: vec![],
             events: vec![],
+            changes: vec![],
             sync: None,
             saved_sync: None,
             location: None,
@@ -374,6 +425,8 @@ impl Config {
                 .any(|(source, group)| !clean(source, 256) || !clean(group, 256))
             || self.history.len() + self.events.len() > 100
             || self.events.iter().any(|e| !e.valid())
+            || self.changes.len() > 100
+            || self.changes.iter().any(|v| !v.valid())
             || self.history.iter().any(|v| !clean(v, 320))
             || self.field >= 3
             || self.position > 8
@@ -502,6 +555,24 @@ impl Config {
             p.enabled = false;
         }
     }
+    pub fn record_change(&mut self, mut change: ValueChange) {
+        // A scheduled fade may send dozens of steps to the same control.
+        if change.run.is_some()
+            && let Some(i) = self
+                .changes
+                .iter()
+                .position(|v| v.run == change.run && v.same_control(&change))
+        {
+            change.before = self.changes.remove(i).before;
+        }
+        if change.valid() {
+            let at = self
+                .changes
+                .partition_point(|v| (&v.date, v.second) > (&change.date, change.second));
+            self.changes.insert(at, change);
+            self.changes.truncate(100);
+        }
+    }
     pub fn record(&mut self, mut entry: Run) -> u64 {
         let id = self.events.first().map_or(1, |e| e.id.wrapping_add(1));
         entry.id = id;
@@ -515,7 +586,7 @@ impl Config {
         id: u64,
         outcome: Outcome,
         reason: &str,
-        at: (String, u16),
+        at: (String, u32),
     ) -> bool {
         if let Some(e) = self
             .events
@@ -524,7 +595,8 @@ impl Config {
         {
             e.outcome = outcome;
             e.reason = reason.into();
-            e.recorded = at;
+            e.recorded = (at.0, (at.1 / 60) as u16);
+            e.second = (at.1 % 60) as u16;
             true
         } else {
             false
@@ -638,6 +710,8 @@ fn activity_roundtrip_and_limit_include_existing_history() {
     let stamp = ("2032-04-15".to_string(), 450);
     let run = Run {
         id: 0,
+        targets: vec![],
+        second: 0,
         due: stamp.clone(),
         recorded: stamp.clone(),
         trigger: "onRun".into(),
@@ -650,6 +724,7 @@ fn activity_roundtrip_and_limit_include_existing_history() {
     let id = cfg.record(run.clone());
     let mut copy: Config = serde_json::from_slice(&serde_json::to_vec(&cfg).unwrap()).unwrap();
     assert_eq!(copy, cfg);
+    let stamp = (stamp.0, u32::from(stamp.1) * 60);
     assert!(copy.finish_run(id, Outcome::Success, "", stamp.clone()));
     assert!(!copy.finish_run(id, Outcome::Failed, "writeFailed", stamp));
     cfg.interrupt_runs();

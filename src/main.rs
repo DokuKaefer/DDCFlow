@@ -36,6 +36,7 @@ mod shortcut;
 mod startup;
 mod store;
 mod tester;
+mod timeline;
 mod tray;
 #[cfg(test)]
 mod ui_tests;
@@ -889,6 +890,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT { x, y };
                 return 0;
             }
+            WM_TIMER if wp == timeline::TIMER => event(|a| Ok(a.flush_values(false))),
             WM_TIMER if wp == 2 => {
                 KillTimer(hwnd, 2);
                 event(|a| {
@@ -932,16 +934,18 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 Ok(false)
             }),
             FINISH => {
-                APP.with_borrow(|app| {
-                    if let Some(a) = app {
-                        a.store.save_window(hwnd);
-                    }
+                event(|a| {
+                    a.receive();
+                    a.flush_values(true);
+                    a.store.save_window(hwnd);
+                    Ok(false)
                 });
                 DestroyWindow(hwnd);
             }
             WM_QUERYENDSESSION => {
                 event(|a| {
                     a.store.save_window(hwnd);
+                    a.flush_values(true);
                     a.shutdown();
                     Ok(false)
                 });

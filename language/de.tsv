@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.11.exe --profile "Notebook" und DDCFlow-Rust-0.3.11.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.12.exe --profile "Notebook" und DDCFlow-Rust-0.3.12.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -950,3 +950,24 @@ newsRestoreWindow	DDCFlow merkt sich die Position und Größe des Hauptfensters.
 newsOneRead	Eine Schaltfläche für die Diagnose
 newsSingleButton	Mit „Werte auslesen“ fragst du die Grundwerte und alle geeigneten Zusatzwerte in einem Durchgang ab. Im VCP-Explorer kannst du mit „Code lesen“ weiterhin einen Wert einzeln prüfen.
 newsFirstValues	Helligkeit, Kontrast, Eingang und Lautstärke erscheinen schon, während DDCFlow die Funktionsliste abruft. Bei einem Abbruch bleiben die bisherigen Antworten sichtbar.
+allActivity	Alle
+valueChanges	Werteänderungen
+automationRuns	Automatisierungen
+monitorHistory	Verlauf für {monitor} öffnen
+historyMonitor	Monitorfilter · {monitor}
+historyField	Wertefilter · {value}
+allValues	Alle Werte
+changeSlider	Regler
+changeProfile	Profil
+changeSync	Helligkeitsabgleich
+changeCommand	Befehlszeile
+clearValues	Werteverlauf löschen
+clearValuesHint	Alle gespeicherten Wertänderungen dieser Betriebsart für alle Monitore löschen? Der Verlauf der Automatisierungen bleibt erhalten.
+noActivity	Noch keine Einträge
+noHistoryMatch	Keine passenden Einträge
+valueHistoryLimit	Die letzten 100 Wertänderungen bleiben lokal gespeichert. Mausradschritte werden nach 1,5 Sekunden Pause zusammengefasst.
+combinedHistoryLimit	Hier siehst du die letzten 100 Wertänderungen und die letzten 100 Automatisierungsvorgänge.
+newsMonitorHistory	Verlauf für deine Monitore
+newsValueChanges	Im Verlauf siehst du, wann sich Helligkeit, Kontrast oder Lautstärke geändert haben. Das Uhrsymbol neben dem Monitornamen zeigt die Änderungen für diesen Monitor. Nach 1,5 Sekunden Pause fasst DDCFlow Mausradschritte zu einem Eintrag zusammen.
+newsHistoryMove	Die bisherigen Einträge aus der Automatisierung findest du jetzt unter „Verlauf → Automatisierungen“.
+historyDue	Geplant

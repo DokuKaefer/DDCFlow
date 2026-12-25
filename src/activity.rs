@@ -26,10 +26,13 @@ pub fn entry(
     target: String,
     values: [Option<u8>; 3],
 ) -> Run {
+    let (date, seconds) = timestamp();
     Run {
         id: 0,
+        second: (seconds % 60) as u16,
+        targets: Vec::new(),
         due,
-        recorded: today(),
+        recorded: (date, (seconds / 60) as u16),
         trigger: trigger.into(),
         name: name.chars().take(160).collect(),
         target: target.chars().take(160).collect(),
@@ -43,7 +46,14 @@ impl App {
     // Every queued operation completes with exactly one Notice, even on failure.
     pub fn track(&mut self, receipt: Tracking) {
         if let Some(current) = self.job_runs.back_mut() {
-            current.push(receipt);
+            if let Some(run) = self.cfg.events.iter_mut().find(|r| r.id == receipt.id) {
+                for id in &current.targets {
+                    if !run.targets.contains(id) {
+                        run.targets.push(id.clone());
+                    }
+                }
+            }
+            current.run = Some(receipt);
         }
     }
     pub fn complete_runs(&mut self, status: &str) {
@@ -51,10 +61,10 @@ impl App {
             return;
         };
         let mut changed = false;
-        for receipt in batch {
+        if let Some(receipt) = batch.run {
             let success = matches!(status, "sent" | "");
             if success && receipt.continuing {
-                continue;
+                return;
             }
             if !success {
                 self.fading
@@ -68,7 +78,7 @@ impl App {
                     Outcome::Failed
                 },
                 if success { "" } else { status },
-                today(),
+                timestamp(),
             );
         }
         if changed && self.store.save(&self.cfg, self.real).is_err() {
@@ -87,7 +97,7 @@ impl App {
             if overlaps && let Some(receipt) = f.run {
                 changed |= self
                     .cfg
-                    .finish_run(receipt.id, Outcome::Skipped, reason, today());
+                    .finish_run(receipt.id, Outcome::Skipped, reason, timestamp());
             }
             !overlaps
         });
@@ -114,6 +124,9 @@ impl App {
                 Outcome::Failed
             }
         };
+        if let Some(job) = self.job_runs.front() {
+            entry.targets.clone_from(&job.targets);
+        }
         self.cfg.record(entry);
         if self.store.save(&self.cfg, self.real).is_err() {
             self.notify("storageWriteError", true);
@@ -136,14 +149,164 @@ impl App {
     }
 }
 
+enum Row<'a> {
+    Run(&'a Run),
+    Value(&'a workspace::ValueChange),
+}
+
+impl Row<'_> {
+    fn time(&self) -> (&str, u32) {
+        match self {
+            Self::Run(r) => (
+                &r.recorded.0,
+                u32::from(r.recorded.1) * 60 + u32::from(r.second),
+            ),
+            Self::Value(v) => (&v.date, v.second),
+        }
+    }
+}
+
 impl Scene {
-    pub fn activity_history(&mut self, a: &App, mut y: i32) -> i32 {
+    fn activity_stamp(&mut self, a: &App, y: i32, row: &Row<'_>) -> i32 {
+        let c = self.colors;
+        let (date, at) = row.time();
+        let clock = format!("{:02}:{:02}:{:02}", at / 3600, at / 60 % 60, at % 60);
+        let (icon, bg, fg) = match row {
+            Row::Run(_) => ("calendar-clock", c.side, c.muted),
+            Row::Value(v) => (["sun", "contrast", "volume-2"][v.field], c.soft, c.key),
+        };
+        let col = self.x + if self.w >= 740 { 154 } else { 124 };
+        self.words((self.x + 20, y + 13, 100, 23), clock, 14, 600, c.ink);
+        self.hint((self.x + 20, y + 37, 100, 22), a.display_date(date));
+        self.shapes
+            .push(Shape::Panel((col, y + 19, 36, 36), bg, bg, 9));
+        self.shapes
+            .push(Shape::Glyph((col, y + 19, 36, 36), icon, 19, fg));
+        col
+    }
+
+    fn value_row(&mut self, a: &App, y: i32, v: &workspace::ValueChange) -> i32 {
+        use workspace::ChangeSource::*;
+        let (x, w, c) = (self.x, self.w, self.colors);
+        let source = a.t(match v.source {
+            Slider => "changeSlider",
+            Wheel => "wheel",
+            MiddleClick => "middleClick",
+            Profile => "changeProfile",
+            Automation => "schedules",
+            Sync => "changeSync",
+            Command => "changeCommand",
+        });
+        let col = self.activity_stamp(a, y, &Row::Value(v));
+        let right = x + w - 20;
+        let span = right - col - 49 - 172;
+        self.words(
+            (col + 49, y + 13, span, 23),
+            a.t(LEVELS[v.field]),
+            14,
+            600,
+            c.ink,
+        );
+        self.hint((col + 49, y + 37, span, 22), &v.name);
+        let old = v.before.map_or_else(|| "—".into(), |n| format!("{n} %"));
+        self.shapes.push(Shape::Text(
+            (right - 157, y + 12, 63, 25),
+            old,
+            14,
+            500,
+            c.muted,
+            DT_RIGHT,
+        ));
+        self.glyph((right - 87, y + 12, 19, 25), "arrow-right", c.muted);
+        self.shapes.push(Shape::Text(
+            (right - 64, y + 12, 64, 25),
+            format!("{} %", v.after),
+            16,
+            600,
+            c.key,
+            DT_RIGHT,
+        ));
+        self.shapes.push(Shape::Text(
+            (right - 172, y + 37, 172, 22),
+            source.into(),
+            13,
+            400,
+            c.muted,
+            DT_RIGHT,
+        ));
+        y + 74
+    }
+
+    pub fn activity_history(&mut self, a: &App) {
         let t = |k: &str| a.t(k);
         let c = self.colors;
         let (x, w) = (self.x, self.w);
+        let device = a.timeline.device.as_deref();
+        let monitor = device.map_or_else(|| t("allScreens").to_string(), |id| a.history_name(id));
+        let width = (w / 2).min(255);
+        self.button(
+            (x + w - width, self.top(), width, 36),
+            &monitor,
+            "",
+            Style::Drop,
+            Act::HistoryMonitor,
+        )
+        .name = t("historyMonitor").replace("{monitor}", &monitor);
+        let mut y = self.tabs(
+            a,
+            &["allActivity", "valueChanges", "automationRuns"],
+            self.row_start(),
+        ) + self.gap();
+        if a.tab == 1 {
+            let value = t(a.timeline.field.map_or("allValues", |k| LEVELS[k]));
+            self.button((x, y, 210, 35), value, "", Style::Drop, Act::HistoryField)
+                .name = t("historyField").replace("{value}", value);
+            if !a.cfg.changes.is_empty() {
+                let clear = self.button(
+                    (x + w - 215, y, 215, 35),
+                    t("clearValues"),
+                    "trash-2",
+                    Style::Muted,
+                    Act::ClearValues,
+                );
+                clear.enabled = a.jobs == 0 && !a.locked_save;
+            }
+            y += 35 + self.gap();
+        }
+        let mut rows = Vec::new();
+        if a.tab != 2 {
+            rows.extend(
+                a.cfg
+                    .changes
+                    .iter()
+                    .filter(|v| {
+                        device.is_none_or(|id| id == v.device)
+                            && a.timeline.field.is_none_or(|k| v.field == k)
+                    })
+                    .map(Row::Value),
+            );
+        }
+        if a.tab != 1 {
+            rows.extend(
+                a.cfg
+                    .events
+                    .iter()
+                    .filter(|run| {
+                        device.is_none_or(|id| run.targets.iter().any(|target| target == id))
+                    })
+                    .map(Row::Run),
+            );
+        }
+        rows.sort_by(|a, b| b.time().cmp(&a.time()));
+        let older = device.is_none() && a.tab != 1;
+        let limit = t(match a.tab {
+            1 => "valueHistoryLimit",
+            2 => "historyLimit",
+            _ => "combinedHistoryLimit",
+        });
         let stamp =
             |(d, m): &(String, u16)| format!("{} · {:02}:{:02}", a.display_date(d), m / 60, m % 60);
-        if a.cfg.events.is_empty() && a.cfg.history.is_empty() {
+        if rows.is_empty() && (!older || a.cfg.history.is_empty()) {
             self.panel((x, y, w, 194));
             self.shapes.push(Shape::Glyph(
                 (x + w / 2 - 22, y + 26, 44, 43),
@@ -153,7 +316,14 @@ impl Scene {
             ));
             self.shapes.push(Shape::Text(
                 (x + 22, y + 75, w - 44, 32),
-                t("noHistory").into(),
+                t(if device.is_some() || a.timeline.field.is_some() {
+                    "noHistoryMatch"
+                } else if a.tab == 2 {
+                    "noHistory"
+                } else {
+                    "noActivity"
+                })
+                .into(),
                 18,
                 600,
                 c.ink,
@@ -161,18 +331,28 @@ impl Scene {
             ));
             self.shapes.push(Shape::Text(
                 (x + 30, y + 115, w - 60, 55),
-                t("historyLimit").into(),
+                limit.into(),
                 14,
                 400,
                 c.muted,
                 DT_CENTER,
             ));
-            return y + 208;
+            self.bottom = y + 208;
+            return;
         }
         let start = y;
         let pos = self.shapes.len();
-        let wide = w >= 740;
-        for run in &a.cfg.events {
+        for row in rows {
+            if y > start {
+                self.line(x + 20, y, w - 40);
+            }
+            let run = match row {
+                Row::Value(v) => {
+                    y = self.value_row(a, y, v);
+                    continue;
+                }
+                Row::Run(run) => run,
+            };
             let (icon, key, col) = match run.outcome {
                 Outcome::Success => ("circle-check", "success", c.key),
                 Outcome::Waiting => ("clock", "runWaiting", c.key),
@@ -180,50 +360,31 @@ impl Scene {
                 Outcome::Skipped => ("pause", "skipped", c.muted),
                 Outcome::Failed => ("circle-alert", "failed", c.warn),
             };
-            let left = x + if wide { 198 } else { 20 };
-            let right = x + w - if wide { 212 } else { 181 };
-            let middle = right - left - 18;
-            let name = paint::lines(&run.name, middle - 10);
-            let labels = paint::lines(&a.activity_text(run), middle - 10);
+            let left = self.activity_stamp(a, y, &row) + 49;
+            let right = x + w - if w >= 740 { 212 } else { 181 };
+            let middle = right - left - 12;
             let reason = if run.reason.is_empty() {
                 vec![]
             } else {
                 paint::lines(t(&run.reason), x + w - right - 30)
             };
-            let height = (45
-                + if wide { 0 } else { 21 }
-                + 22 * name.len() as i32
-                + 20 * labels.len() as i32)
-                .max(55 + 20 * reason.len() as i32);
-            if y > start {
-                self.line(x + 20, y, w - 40);
+            let mut line = y + 13;
+            for part in paint::lines(&run.name, middle - 10) {
+                self.words((left, line, middle, 23), part, 14, 600, c.ink);
+                line += 23;
             }
-            self.hint((x + 20, y + 12, 170, 22), stamp(&run.due));
-            let mut line = y + 12 + if wide { 0 } else { 21 };
-            let mut rows = name.into_iter();
-            self.words(
-                (left, line, middle, 22),
-                rows.next().unwrap_or_default(),
-                14,
-                600,
-                c.ink,
-            );
-            line += 22;
-            for part in rows {
-                self.words((left, line, middle, 22), part, 14, 600, c.ink);
-                line += 22;
+            for part in paint::lines(&a.activity_text(run), middle - 10) {
+                self.hint((left, line, middle, 21), part);
+                line += 21;
             }
-            for part in labels {
-                self.hint((left, line, middle, 20), part);
-                line += 20;
+            if run.due != run.recorded {
+                let scheduled = format!("{} · {}", t("historyDue"), stamp(&run.due));
+                for part in paint::lines(&scheduled, middle - 10) {
+                    self.hint((left, line, middle, 20), part);
+                    line += 20;
+                }
             }
-            self.words(
-                (left, line, middle, 20),
-                format!("{} · {}", t("ranAt"), stamp(&run.recorded)),
-                12,
-                400,
-                c.muted,
-            );
+            let height = 74.max(line - y + 14).max(50 + 20 * reason.len() as i32);
             self.glyph((right, y + 12, 19, 23), icon, col);
             self.words(
                 (right + 25, y + 12, x + w - right - 42, 23),
@@ -238,9 +399,9 @@ impl Scene {
                     text,
                 );
             }
-            y += height + 11;
+            y += height;
         }
-        for item in &a.cfg.history {
+        for item in a.cfg.history.iter().filter(|_| older) {
             if y > start {
                 self.line(x + 20, y, w - 40);
             }
@@ -255,7 +416,7 @@ impl Scene {
             pos,
             Shape::Panel((x, start, w, y - start), c.panel, c.edge, 14),
         );
-        self.hint((x, y + 9, w, 48), t("historyLimit"));
-        y + 62
+        self.hint((x, y + 9, w, 48), limit);
+        self.bottom = y + 62;
     }
 }
