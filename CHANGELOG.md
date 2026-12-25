@@ -109,6 +109,7 @@
 
 ### Fixed
 
+* Beim Wiederherstellen eines Werts aus dem Verlauf schließt sich die Rückfrage schon beim ersten Klick auf **Bestätigen** oder **Abbrechen**.
 * Beim Scrollen im Changelog bleiben die Zeilenumbrüche stabil, damit du den gewünschten Eintrag per Rechtsklick kopieren kannst.
 * Der Profileditor zählt bis 64 Zeichen und weist auf weggelassene Zeichen hin. Wenn **Speichern** gesperrt ist, siehst du den Grund direkt im Dialog, etwa einen bereits vergebenen Namen oder einen fehlenden Eingang.
 * Unter **Profile → Neues Profil** ist anfangs kein Eingang zugewiesen. Im **Schnellwechsel** übernimmt ein neues Profil die bestätigten Eingänge der verbundenen Monitore.

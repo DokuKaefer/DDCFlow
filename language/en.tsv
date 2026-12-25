@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.13.exe --profile "Laptop" or DDCFlow-Rust-0.3.13.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.14.exe --profile "Laptop" or DDCFlow-Rust-0.3.14.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -829,6 +829,7 @@ timeDone	Done
 nextPage	Next page
 previousPage	Previous page
 dateFormat	YYYY-MM-DD
+buildDay26	December 26, 2026
 buildDay25	December 25, 2026
 buildDay24	December 24, 2026
 buildDay23	December 23, 2026
@@ -977,5 +978,7 @@ restoreValueQuestion	Restore {field} to {value}%? The last displayed value was {
 restoreSyncHint	The target group may adopt this value the next time brightness is synced.
 valueAlreadySet	This value is already set.
 changeRestore	Restored from history
+newsPromptTitle	Prompts respond immediately
+newsPromptClick	When restoring a value from History, the prompt closes on the first click of Confirm or Cancel.
 newsRestoreTitle	Restore values from history
 newsRestoreValue	Select the previous percentage in History. After you confirm, DDCFlow restores that setting on the monitor shown and records the change as a new entry.

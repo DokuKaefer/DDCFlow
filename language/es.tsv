@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.13.exe --profile "Laptop" o DDCFlow-Rust-0.3.13.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.14.exe --profile "Laptop" o DDCFlow-Rust-0.3.14.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -829,6 +829,7 @@ timeDone	Listo
 nextPage	Página siguiente
 previousPage	Página anterior
 dateFormat	AAAA-MM-DD
+buildDay26	26 de diciembre de 2026
 buildDay25	25 de diciembre de 2026
 buildDay24	24 de diciembre de 2026
 buildDay23	23 de diciembre de 2026
@@ -977,5 +978,7 @@ restoreValueQuestion	¿Restaurar {field} al {value} %? El último valor mostrado
 restoreSyncHint	El grupo de destino puede adoptar este valor en la próxima sincronización del brillo.
 valueAlreadySet	Este valor ya está aplicado.
 changeRestore	Restauración
+newsPromptTitle	Confirmación al primer clic
+newsPromptClick	Al restaurar un valor del historial, la ventana se cierra al primer clic en «Confirmar» o «Cancelar».
 newsRestoreTitle	Restaurar valores desde el historial
 newsRestoreValue	Haz clic en el porcentaje anterior del historial. Tras tu confirmación, DDCFlow restaura ese ajuste en el monitor indicado y añade una entrada al historial.

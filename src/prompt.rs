@@ -174,6 +174,17 @@ pub fn switch_scene(
     }
     s
 }
+fn answer(h: HWND, id: usize) {
+    if ANSWER.get().is_none() {
+        ANSWER.set(Some(id));
+        // GetMessage can dispatch a synchronous notification without returning
+        // a queued message. Wake the modal loop even if no repaint follows.
+        unsafe {
+            PostMessageW(h, WM_NULL, 0, 0);
+        }
+    }
+}
+
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize {
     unsafe {
         match msg {
@@ -206,10 +217,8 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
                     InvalidateRect(h, null(), 0);
                 }
             }
-            WM_CLOSE | WM_TIMER => ANSWER.set(Some(1)),
-            WM_COMMAND if (wp >> 16) == BN_CLICKED as usize && lp != 0 => {
-                ANSWER.set(Some(wp & 0xffff))
-            }
+            WM_CLOSE | WM_TIMER => answer(h, 1),
+            WM_COMMAND if (wp >> 16) == BN_CLICKED as usize && lp != 0 => answer(h, wp & 0xffff),
             WM_PAINT => paint::render(h, 0),
             WM_ERASEBKGND => return 1,
             _ => return DefWindowProcW(h, msg, wp, lp),
@@ -452,6 +461,97 @@ impl App {
                 SetFocus(prev);
             }
             ANSWER.take().unwrap_or(1)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_synchronous_button_click_wakes_an_idle_prompt() {
+        // A synchronous button notification may arrive inside GetMessage.
+        // No focus change, paint, mouse movement or second click should be needed.
+        unsafe {
+            let class = WNDCLASSW {
+                lpfnWndProc: Some(proc),
+                hInstance: GetModuleHandleW(null()),
+                lpszClassName: w!("DDCFlow.LocalHiddenPrompt"),
+                ..Default::default()
+            };
+            assert_ne!(RegisterClassW(&class), 0);
+            let win = CreateWindowExW(
+                0,
+                class.lpszClassName,
+                null(),
+                WS_POPUP,
+                0,
+                0,
+                300,
+                100,
+                null_mut(),
+                null_mut(),
+                class.hInstance,
+                null(),
+            );
+            assert!(!win.is_null());
+            for id in 1..=2 {
+                let button = CreateWindowExW(
+                    0,
+                    w!("BUTTON"),
+                    null(),
+                    WS_CHILD | BS_OWNERDRAW as u32,
+                    0,
+                    0,
+                    100,
+                    34,
+                    win,
+                    id as HMENU,
+                    class.hInstance,
+                    null(),
+                );
+                assert!(!button.is_null());
+            }
+            for id in [2usize, 1] {
+                let mut msg = MSG::default();
+                while PeekMessageW(&mut msg, win, 0, 0, PM_REMOVE) != 0 {
+                    DispatchMessageW(&msg);
+                }
+                ANSWER.set(None);
+                assert_ne!(SetTimer(win, 1, 1500, None), 0);
+                let handle = child(win, id) as usize;
+                let sender = std::thread::spawn(move || {
+                    assert_ne!(
+                        SendMessageTimeoutW(
+                            handle as HWND,
+                            BM_CLICK,
+                            0,
+                            0,
+                            SMTO_ABORTIFHUNG,
+                            3000,
+                            null_mut(),
+                        ),
+                        0
+                    );
+                });
+                assert!(GetMessageW(&mut msg, win, 0, 0) > 0);
+                KillTimer(win, 1);
+                sender.join().unwrap();
+                // Another notification before dispatch cannot alter the decision.
+                SendMessageW(child(win, 3 - id), BM_CLICK, 0, 0);
+                assert_eq!(
+                    ANSWER.take(),
+                    Some(id),
+                    "native button did not notify its parent"
+                );
+                assert_ne!(
+                    msg.message, WM_TIMER,
+                    "the prompt needed a second event to finish"
+                );
+            }
+            DestroyWindow(win);
+            UnregisterClassW(class.lpszClassName, class.hInstance);
         }
     }
 }

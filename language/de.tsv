@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.13.exe --profile "Notebook" und DDCFlow-Rust-0.3.13.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.14.exe --profile "Notebook" und DDCFlow-Rust-0.3.14.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -829,6 +829,7 @@ timeDone	Fertig
 nextPage	Nächste Seite
 previousPage	Vorherige Seite
 dateFormat	JJJJ-MM-TT
+buildDay26	26. Dezember 2026
 buildDay25	25. Dezember 2026
 buildDay24	24. Dezember 2026
 buildDay23	23. Dezember 2026
@@ -977,5 +978,7 @@ restoreValueQuestion	{field} auf {value} % zurücksetzen? Zuletzt angezeigt ware
 restoreSyncHint	Beim nächsten Helligkeitsabgleich kann die Zielgruppe diesen Wert übernehmen.
 valueAlreadySet	Dieser Wert ist bereits eingestellt.
 changeRestore	Wiederherstellung
+newsPromptTitle	Rückfragen reagieren sofort
+newsPromptClick	Beim Wiederherstellen eines Werts aus dem Verlauf schließt sich die Rückfrage schon beim ersten Klick auf „Bestätigen“ oder „Abbrechen“.
 newsRestoreTitle	Werte aus dem Verlauf wiederherstellen
 newsRestoreValue	Klicke im Verlauf auf den vorherigen Prozentwert. Nach deiner Bestätigung setzt DDCFlow diese Einstellung am betreffenden Monitor zurück. Die Wiederherstellung erscheint als neuer Eintrag.
