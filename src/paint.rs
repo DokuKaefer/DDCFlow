@@ -1447,6 +1447,7 @@ fn render_synthetic_views() {
                 before: Some(before),
                 after,
                 source,
+                restored: false,
                 run: None,
             });
         }

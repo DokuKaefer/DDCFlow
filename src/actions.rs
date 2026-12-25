@@ -290,6 +290,7 @@ impl App {
             | CommitInputs(_)
             | Symbol(..)
             | Slider(_)
+            | RestoreValue(_)
             | Osd
             | Import
             | Xml
@@ -344,6 +345,7 @@ impl App {
             HistoryMonitor => self.pick_history_monitor(),
             HistoryField => self.pick_history_field(),
             ClearValues => self.clear_values()?,
+            RestoreValue(i) => self.restore_value(i)?,
             Nav(page) => {
                 self.timeline.device = None;
                 self.timeline.field = None;

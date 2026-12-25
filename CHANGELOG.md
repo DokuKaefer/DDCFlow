@@ -4,6 +4,7 @@
 
 ### Added
 
+* Unter **Verlauf** kannst du den vorherigen Prozentwert anklicken. Nach deiner Bestätigung stellt DDCFlow diesen Wert am betreffenden Monitor wieder her und legt dafür einen neuen Eintrag an.
 * Unter **Verlauf** siehst du die letzten 100 Änderungen an Helligkeit, Kontrast und Lautstärke mit Zeitpunkt, Monitor, Auslöser und Werten vor und nach der Änderung. Mausradschritte fasst DDCFlow nach 1,5 Sekunden Pause pro Monitor und Einstellung zusammen.
 * Das Uhrsymbol neben dem Monitornamen öffnet direkt dessen Werteverlauf. Du kannst nach Monitor und Wert filtern und den Werteverlauf nach Bestätigung löschen.
 

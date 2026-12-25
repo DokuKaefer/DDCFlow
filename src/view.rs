@@ -46,6 +46,7 @@ pub enum Act {
     HistoryMonitor,
     HistoryField,
     ClearValues,
+    RestoreValue(usize),
     Tab(usize),
     Select(usize),
     Refresh,

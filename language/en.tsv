@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.12.exe --profile "Laptop" or DDCFlow-Rust-0.3.12.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.13.exe --profile "Laptop" or DDCFlow-Rust-0.3.13.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -971,3 +971,11 @@ newsMonitorHistory	Monitor history
 newsValueChanges	History shows when brightness, contrast or volume changed. Select the clock next to a monitor’s name to see its changes. After a 1.5-second pause, DDCFlow groups wheel steps into one entry.
 newsHistoryMove	Previous automation entries are now under History → Automations.
 historyDue	Scheduled
+restoreValue	Restore value
+restoreValueLabel	{monitor} · Restore {field} to {value}%
+restoreValueQuestion	Restore {field} to {value}%? The last displayed value was {current}%.
+restoreSyncHint	The target group may adopt this value the next time brightness is synced.
+valueAlreadySet	This value is already set.
+changeRestore	Restored from history
+newsRestoreTitle	Restore values from history
+newsRestoreValue	Select the previous percentage in History. After you confirm, DDCFlow restores that setting on the monitor shown and records the change as a new entry.

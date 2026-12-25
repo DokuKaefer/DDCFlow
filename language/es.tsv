@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.12.exe --profile "Laptop" o DDCFlow-Rust-0.3.12.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-Rust-0.3.13.exe --profile "Laptop" o DDCFlow-Rust-0.3.13.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -971,3 +971,11 @@ newsMonitorHistory	Historial de monitores
 newsValueChanges	El historial muestra cuándo cambió el brillo, el contraste o el volumen. El reloj junto al nombre de un monitor muestra sus cambios. Después de una pausa de 1,5 segundos, DDCFlow agrupa los pasos de la rueda en una sola entrada.
 newsHistoryMove	Los registros de automatización anteriores están ahora en Historial → Automatizaciones.
 historyDue	Programado
+restoreValue	Restaurar valor
+restoreValueLabel	{monitor} · Restaurar {field} al {value} %
+restoreValueQuestion	¿Restaurar {field} al {value} %? El último valor mostrado era del {current} %.
+restoreSyncHint	El grupo de destino puede adoptar este valor en la próxima sincronización del brillo.
+valueAlreadySet	Este valor ya está aplicado.
+changeRestore	Restauración
+newsRestoreTitle	Restaurar valores desde el historial
+newsRestoreValue	Haz clic en el porcentaje anterior del historial. Tras tu confirmación, DDCFlow restaura ese ajuste en el monitor indicado y añade una entrada al historial.

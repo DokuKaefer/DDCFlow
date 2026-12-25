@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.12.exe --profile "Laptop" ou DDCFlow-Rust-0.3.12.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.13.exe --profile "Laptop" ou DDCFlow-Rust-0.3.13.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -971,3 +971,11 @@ newsMonitorHistory	Historique des écrans
 newsValueChanges	L’historique indique quand la luminosité, le contraste ou le volume ont changé. L’horloge à côté du nom de l’écran affiche ses modifications. Après 1,5 seconde de pause, DDCFlow regroupe les pas de molette en une seule entrée.
 newsHistoryMove	Les anciennes entrées d’automatisation se trouvent dans Historique → Automatisations.
 historyDue	Prévu
+restoreValue	Rétablir la valeur
+restoreValueLabel	{monitor} · Rétablir {field} à {value} %
+restoreValueQuestion	Rétablir {field} à {value} % ? La dernière valeur affichée était de {current} %.
+restoreSyncHint	Le groupe cible pourra reprendre cette valeur lors de la prochaine synchronisation de la luminosité.
+valueAlreadySet	Cette valeur est déjà appliquée.
+changeRestore	Restauration
+newsRestoreTitle	Rétablir une valeur depuis l’historique
+newsRestoreValue	Cliquez sur le pourcentage précédent dans l’historique. Après confirmation, DDCFlow rétablit ce réglage sur l’écran indiqué et ajoute une entrée à l’historique.

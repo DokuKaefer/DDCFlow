@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.12.exe --profile "Notebook" und DDCFlow-Rust-0.3.12.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.13.exe --profile "Notebook" und DDCFlow-Rust-0.3.13.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -971,3 +971,11 @@ newsMonitorHistory	Verlauf für deine Monitore
 newsValueChanges	Im Verlauf siehst du, wann sich Helligkeit, Kontrast oder Lautstärke geändert haben. Das Uhrsymbol neben dem Monitornamen zeigt die Änderungen für diesen Monitor. Nach 1,5 Sekunden Pause fasst DDCFlow Mausradschritte zu einem Eintrag zusammen.
 newsHistoryMove	Die bisherigen Einträge aus der Automatisierung findest du jetzt unter „Verlauf → Automatisierungen“.
 historyDue	Geplant
+restoreValue	Wert wiederherstellen
+restoreValueLabel	{monitor} · {field} auf {value} % zurücksetzen
+restoreValueQuestion	{field} auf {value} % zurücksetzen? Zuletzt angezeigt waren {current} %.
+restoreSyncHint	Beim nächsten Helligkeitsabgleich kann die Zielgruppe diesen Wert übernehmen.
+valueAlreadySet	Dieser Wert ist bereits eingestellt.
+changeRestore	Wiederherstellung
+newsRestoreTitle	Werte aus dem Verlauf wiederherstellen
+newsRestoreValue	Klicke im Verlauf auf den vorherigen Prozentwert. Nach deiner Bestätigung setzt DDCFlow diese Einstellung am betreffenden Monitor zurück. Die Wiederherstellung erscheint als neuer Eintrag.

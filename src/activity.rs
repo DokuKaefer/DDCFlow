@@ -151,7 +151,7 @@ impl App {
 
 enum Row<'a> {
     Run(&'a Run),
-    Value(&'a workspace::ValueChange),
+    Value(usize, &'a workspace::ValueChange),
 }
 
 impl Row<'_> {
@@ -161,7 +161,7 @@ impl Row<'_> {
                 &r.recorded.0,
                 u32::from(r.recorded.1) * 60 + u32::from(r.second),
             ),
-            Self::Value(v) => (&v.date, v.second),
+            Self::Value(_, v) => (&v.date, v.second),
         }
     }
 }
@@ -173,7 +173,7 @@ impl Scene {
         let clock = format!("{:02}:{:02}:{:02}", at / 3600, at / 60 % 60, at % 60);
         let (icon, bg, fg) = match row {
             Row::Run(_) => ("calendar-clock", c.side, c.muted),
-            Row::Value(v) => (["sun", "contrast", "volume-2"][v.field], c.soft, c.key),
+            Row::Value(_, v) => (["sun", "contrast", "volume-2"][v.field], c.soft, c.key),
         };
         let col = self.x + if self.w >= 740 { 154 } else { 124 };
         self.words((self.x + 20, y + 13, 100, 23), clock, 14, 600, c.ink);
@@ -185,21 +185,25 @@ impl Scene {
         col
     }
 
-    fn value_row(&mut self, a: &App, y: i32, v: &workspace::ValueChange) -> i32 {
+    fn value_row(&mut self, a: &App, y: i32, index: usize, v: &workspace::ValueChange) -> i32 {
         use workspace::ChangeSource::*;
         let (x, w, c) = (self.x, self.w, self.colors);
-        let source = a.t(match v.source {
-            Slider => "changeSlider",
-            Wheel => "wheel",
-            MiddleClick => "middleClick",
-            Profile => "changeProfile",
-            Automation => "schedules",
-            Sync => "changeSync",
-            Command => "changeCommand",
+        let source = a.t(if v.restored {
+            "changeRestore"
+        } else {
+            match v.source {
+                Slider => "changeSlider",
+                Wheel => "wheel",
+                MiddleClick => "middleClick",
+                Profile => "changeProfile",
+                Automation => "schedules",
+                Sync => "changeSync",
+                Command => "changeCommand",
+            }
         });
-        let col = self.activity_stamp(a, y, &Row::Value(v));
+        let col = self.activity_stamp(a, y, &Row::Value(index, v));
         let right = x + w - 20;
-        let span = right - col - 49 - 172;
+        let span = right - col - 49 - 185;
         self.words(
             (col + 49, y + 13, span, 23),
             a.t(LEVELS[v.field]),
@@ -208,15 +212,31 @@ impl Scene {
             c.ink,
         );
         self.hint((col + 49, y + 37, span, 22), &v.name);
-        let old = v.before.map_or_else(|| "—".into(), |n| format!("{n} %"));
-        self.shapes.push(Shape::Text(
-            (right - 157, y + 12, 63, 25),
-            old,
-            14,
-            500,
-            c.muted,
-            DT_RIGHT,
-        ));
+        if let Some(old) = v.before {
+            let button = self.button(
+                (right - 176, y + 9, 83, 30),
+                format!("{old} %"),
+                "undo-2",
+                Style::Plain,
+                Act::RestoreValue(index),
+            );
+            button.surface = c.panel;
+            button.enabled = a.restore_target(v).is_ok();
+            button.name = a
+                .t("restoreValueLabel")
+                .replace("{field}", a.t(LEVELS[v.field]))
+                .replace("{value}", &old.to_string())
+                .replace("{monitor}", &a.history_name(&v.device));
+        } else {
+            self.shapes.push(Shape::Text(
+                (right - 157, y + 12, 63, 25),
+                "—".into(),
+                14,
+                500,
+                c.muted,
+                DT_RIGHT,
+            ));
+        }
         self.glyph((right - 87, y + 12, 19, 25), "arrow-right", c.muted);
         self.shapes.push(Shape::Text(
             (right - 64, y + 12, 64, 25),
@@ -279,11 +299,12 @@ impl Scene {
                 a.cfg
                     .changes
                     .iter()
-                    .filter(|v| {
+                    .enumerate()
+                    .filter(|(_, v)| {
                         device.is_none_or(|id| id == v.device)
                             && a.timeline.field.is_none_or(|k| v.field == k)
                     })
-                    .map(Row::Value),
+                    .map(|(index, v)| Row::Value(index, v)),
             );
         }
         if a.tab != 1 {
@@ -347,8 +368,8 @@ impl Scene {
                 self.line(x + 20, y, w - 40);
             }
             let run = match row {
-                Row::Value(v) => {
-                    y = self.value_row(a, y, v);
+                Row::Value(index, v) => {
+                    y = self.value_row(a, y, index, v);
                     continue;
                 }
                 Row::Run(run) => run,

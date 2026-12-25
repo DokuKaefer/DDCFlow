@@ -210,7 +210,10 @@ pub struct ValueChange {
     pub field: usize,
     pub before: Option<u8>,
     pub after: u8,
+    // Keep the original source readable by 0.3.12. It ignores the new marker.
     pub source: ChangeSource,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restored: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub run: Option<u64>,
 }
