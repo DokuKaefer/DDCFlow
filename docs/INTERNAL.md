@@ -70,6 +70,16 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
 
+## Codesignierung mit der SignPath Foundation
+
+Zurückgestellt. Version 0.4.0 bleibt unsigniert. Die [SignPath Foundation](https://signpath.org/) kommt für die kostenlose Signierung der Windows-Dateien infrage. Im Zertifikat steht die Stiftung als Herausgeber. Für Desktop-Apps prüft sie die Reputation des Projekts. Eine Aufnahme ist offen. Bei der Wiedervorlage die [Bedingungen](https://signpath.org/terms) mit der öffentlichen Release-Historie und den bisherigen Rückmeldungen abgleichen.
+
+1. Vor einem Antrag die Rollen für Änderungen, Prüfung und Freigabe, Mehrfaktorauthentifizierung sowie die Angaben zum Datenschutz klären. Die geforderte „Code signing policy“ auf der Projektseite und bei den Downloads einplanen.
+2. Für die [GitHub-Integration](https://docs.signpath.io/trusted-build-systems/github) müssen alle Jobs bis zur Signaturanfrage auf von GitHub bereitgestellten Runnern laufen. Den Build aus dem freigegebenen Quellstand nachvollziehbar machen und jede Signierung manuell freigeben. Die bisherige lokale Erstellung allein genügt dafür nicht.
+3. Die signierte App in beide ZIP-Dateien und das Setup übernehmen. Die Signierung des NSIS-Deinstallers beim Paketbau berücksichtigen und anschließend das fertige Setup signieren. Die bisherige Prüfung in `scripts/installer.py` vergleicht das Setup bytegenau mit einem Neubau. Diesen Abgleich vor der Signierung erhalten und danach Signaturen, Zeitstempel, Paketinhalt und Datenschutz kontrollieren. Erst dann die SHA-256-Liste für die endgültigen Downloads erstellen.
+
+[Zurück zum Plan](PLAN.md#später-prüfen)
+
 ## Bilder für die READMEs
 
 Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnellsteuerung, Werteverlauf, Helligkeitsabgleich und XML-Import. Das Element `picture` wählt je nach Farbschema die dunkle oder helle Variante. Die Programmoberfläche rendert jedes Bild direkt in einen Speicherpuffer. Die Aufnahme erfasst weder den Windows-Desktop noch andere Fenster. Der Test verwendet nur die isolierte Simulation, eine feste Beispielhistorie und erfundene XML-Einträge.

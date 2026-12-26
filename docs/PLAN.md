@@ -51,6 +51,10 @@ Fensterzustand und Werteverlauf sind umgesetzt. Die Bestätigung beim ersten Kli
 - [ ] **Portables ZIP.** Entscheiden, ob das frisch entpackte App-Archiv mit `.portable` starten soll. Erststart, vorhandene Zieldaten und schreibgeschützte Ordner getrennt prüfen. Reguläre Installation und bestehende Nutzerdaten schützen.
 - [ ] **Desktopverknüpfungen.** Beim Start ohne laufende App blockiert die gesperrte Automatik den Profilaufruf. Eine verständliche Rückmeldung oder eine ausdrücklich bestätigte Einmalaktion vorsehen. Keine stillschweigende Automatikfreigabe. Die Schreibsperre muss uneingeschränkt gelten.
 
+### Später prüfen
+
+- [ ] **Codesignierung mit der SignPath Foundation.** Sobald öffentliche Rückmeldungen und die bisherige Projektpflege eine Einschätzung erlauben, die Aufnahmebedingungen für die kostenlose Signierung von App und Setup erneut prüfen. Antrag und Umstellung des Release-Ablaufs bleiben zurückgestellt. [Voraussetzungen und technische Schritte](INTERNAL.md#codesignierung-mit-der-signpath-foundation).
+
 ### Noch ausstehende Prüfungen
 
 - [ ] Alle Seiten, Unterseiten, Dialoge, Dropdowns, Traymenüs und das Setup mit der Referenz vergleichen. Insbesondere Textpositionen bei Fokuswechsel, Mausrad, Regler, Farben, Changelog und kompakte Fenster in beiden Designs prüfen. Deutsch und Englisch durchgehen, Französisch und Spanisch auf abgeschnittene Texte prüfen.
