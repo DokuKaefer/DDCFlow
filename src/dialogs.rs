@@ -39,6 +39,7 @@ impl Scene {
             Session => ("sessionRules", false),
             Restore => ("backupPreview", false),
             HistoryRestore => ("restoreValue", false),
+            UpdateConsent { .. } => ("updateConsent", false),
             Import => ("importTitle", false),
             Api => ("apiTool", false),
         };
@@ -119,7 +120,7 @@ impl Scene {
             620
         });
         let x = self.x + (self.w - w) / 2;
-        let top = if matches!(d, Vacation | Schedule(_) | HistoryRestore) {
+        let top = if matches!(d, Vacation | Schedule(_)) || d.is_confirmation() {
             0
         } else if let Profile(i) = d {
             let count =
@@ -586,6 +587,13 @@ impl Scene {
                 self.hint((left, y, fw, 53), t("locationHint"));
                 y += 60;
             }
+            UpdateConsent { .. } => {
+                for line in paint::lines(t("updatePrivacy"), fw - 6) {
+                    self.text((left, y, fw, 22), line);
+                    y += 22;
+                }
+                y += 12;
+            }
             HistoryRestore => {
                 if let Some(request) = &a.timeline.restore
                     && let Some(target) = request.entry.before
@@ -680,7 +688,7 @@ impl Scene {
         } else if d != Api {
             let (width, label) = if d == Templates {
                 (197, t("accept").into())
-            } else if d == HistoryRestore {
+            } else if d.is_confirmation() {
                 (132, t("proceed").to_owned())
             } else if d == Restore {
                 (221, t("backupRestore").to_owned())
@@ -696,18 +704,21 @@ impl Scene {
                 (105, t("save").into())
             };
             self.nodes.last_mut().unwrap().rect.0 = r - width - 112;
-            self.button(
+            let button = self.button(
                 (r - width, y, width, 36),
                 label,
                 "check",
                 Primary,
-                if d == HistoryRestore {
-                    Act::ConfirmRestore
-                } else {
-                    Act::Save
+                match d {
+                    HistoryRestore => Act::ConfirmRestore,
+                    UpdateConsent { .. } => Act::ConfirmUpdates,
+                    _ => Act::Save,
                 },
-            )
-            .enabled = profile_valid && (d != HistoryRestore || a.timeline.restore.is_some());
+            );
+            button.enabled = profile_valid && (d != HistoryRestore || a.timeline.restore.is_some());
+            if matches!(d, UpdateConsent { .. }) {
+                button.name = format!("{} · {} · {}", t("proceed"), t(title), t("updatePrivacy"));
+            }
         }
         self.bottom = y + 59;
         if d == Vacation {
@@ -738,7 +749,7 @@ impl Scene {
                 14,
             ),
         );
-        if matches!(d, Vacation | Schedule(_) | HistoryRestore) {
+        if matches!(d, Vacation | Schedule(_)) || d.is_confirmation() {
             let shift = ((self.h - self.bottom) / 2).max(12);
             for item in &mut self.shapes {
                 item.shift(shift);

@@ -522,6 +522,70 @@ fn native_controls_and_messages_on_hidden_test_window() {
                 assert!(!content(control).is_empty());
                 assert_eq!(IsWindowEnabled(control) != 0, act == Details);
             }
+            // The test window has no network timer. Only use the isolated
+            // settings directory while exercising the consent buttons.
+            let tmp = tempfile::tempdir().unwrap();
+            event(|a| {
+                a.store = store::Store::isolated(tmp.path());
+                Ok(true)
+            });
+            let next_click = || {
+                let mut click = MSG::default();
+                assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+                DispatchMessageW(&click);
+            };
+            for accept in [false, true] {
+                let toggle = child(hwnd, id_for(Act::Updates(Automatic)));
+                SendMessageW(toggle, BM_CLICK, 0, 0);
+                next_click();
+                assert_ne!(IsWindowEnabled(hwnd), 0);
+                assert_eq!(GetFocus(), child(hwnd, id_for(Act::Cancel) + 1));
+                let confirm = child(hwnd, id_for(Act::ConfirmUpdates));
+                assert_eq!(GetParent(confirm), hwnd);
+                assert!(content(confirm).contains("IP"));
+                // Click the background and dispatch a timer while the
+                // question is open. Neither operation grants consent.
+                SendMessageW(hwnd, WM_LBUTTONDOWN, 1, 8 | (8 << 16));
+                SendMessageW(hwnd, WM_LBUTTONUP, 0, 8 | (8 << 16));
+                let tick = APP.with_borrow(|a| a.as_ref().unwrap().tick);
+                SendMessageW(hwnd, WM_TIMER, 1, 0);
+                APP.with_borrow(|a| {
+                    let a = a.as_ref().unwrap();
+                    assert_eq!(a.tick, tick.wrapping_add(1));
+                    assert!(a.dialog.is_some() && !a.updates.state.automatic);
+                });
+                if accept {
+                    if lang == "de" {
+                        SendMessageW(confirm, WM_LBUTTONDOWN, 1, 10 | (10 << 16));
+                        SendMessageW(confirm, WM_LBUTTONUP, 0, 10 | (10 << 16));
+                    } else {
+                        navigate_tab(hwnd, false);
+                        assert_eq!(GetFocus(), confirm);
+                        SendMessageW(confirm, WM_KEYDOWN, VK_SPACE as usize, 0);
+                        SendMessageW(confirm, WM_KEYUP, VK_SPACE as usize, 0);
+                    }
+                    // Replay the first notification after the dialog closes.
+                    let mut click = MSG::default();
+                    assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+                    DispatchMessageW(&click);
+                    APP.with_borrow(|a| assert!(a.as_ref().unwrap().dialog.is_none()));
+                    DispatchMessageW(&click);
+                } else {
+                    SendMessageW(hwnd, WM_CLOSE, 0, 0);
+                }
+                APP.with_borrow(|a| {
+                    let a = a.as_ref().unwrap();
+                    assert!(a.dialog.is_none());
+                    assert_eq!((a.page, a.jobs), (Page::Settings, 0));
+                    assert_eq!(a.updates.state.automatic, accept);
+                    assert_eq!(update_ui::Updates::load(&a.store).state.automatic, accept);
+                });
+            }
+            dispatch(Act::Updates(Automatic));
+            event(|a| {
+                a.store = store::Store::new(true);
+                Ok(true)
+            });
             let details = child(hwnd, id_for(Act::Updates(Details)));
             SendMessageW(details, WM_KEYDOWN, VK_SPACE as usize, 0);
             SendMessageW(details, WM_KEYUP, VK_SPACE as usize, 0);

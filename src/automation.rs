@@ -545,7 +545,7 @@ impl App {
             changed |= self.drain_replies();
         }
         changed |= self.check_layout()?;
-        if self.dialog == Some(Dialog::HistoryRestore) {
+        if self.dialog.is_some_and(Dialog::is_confirmation) {
             return Ok(changed);
         }
         if let Some(result) = self.api.result()

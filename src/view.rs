@@ -38,8 +38,16 @@ pub enum Dialog {
     Import,
     Restore,
     HistoryRestore,
+    UpdateConsent { scroll: i32 },
     Api,
 }
+
+impl Dialog {
+    pub fn is_confirmation(self) -> bool {
+        matches!(self, Self::HistoryRestore | Self::UpdateConsent { .. })
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
     Nav(Page),
@@ -49,6 +57,7 @@ pub enum Act {
     ClearValues,
     RestoreValue(usize),
     ConfirmRestore,
+    ConfirmUpdates,
     Tab(usize),
     Select(usize),
     Refresh,

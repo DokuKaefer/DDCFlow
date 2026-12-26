@@ -326,7 +326,7 @@ impl App {
                 new.changes.clone_from(&cfg.changes);
                 *cfg = new;
             }
-            HistoryRestore => return Err("invalidChange"),
+            HistoryRestore | UpdateConsent { .. } => return Err("invalidChange"),
             Api => {}
         }
         Ok(())

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+* Die automatische Update-Suche lässt sich mit einem Klick auf „Bestätigen“ aktivieren. Auch bei einem Klick neben die Rückfrage reagiert das Hauptfenster weiter.
+
 ## [0.4.1](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.1) · 27. Dezember 2026
 
 ### Added

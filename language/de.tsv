@@ -1019,4 +1019,5 @@ updateBrowserError	Die GitHub-Seite konnte nicht geöffnet werden.
 newsUpdatesTitle	Freiwillige Update-Suche
 newsUpdatePrivacy	Die automatische Suche ist anfangs aus. GitHub sieht bei jeder Prüfung deine IP-Adresse. Download und Installation bleiben bei dir.
 newsUpdateChecks	Unter Einstellungen kannst du manuell oder auf Wunsch regelmäßig bei GitHub nach Updates suchen. Neue Versionen erkennst du an der Glocke beim Changelog und im Infobereich.
+newsUpdateConsentFix	Die automatische Update-Suche lässt sich mit einem Klick auf „Bestätigen“ aktivieren. Auch bei einem Klick neben die Rückfrage reagiert das Hauptfenster weiter.
 newsUnreleased	Noch nicht veröffentlicht

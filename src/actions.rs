@@ -302,12 +302,22 @@ impl App {
     }
     pub fn action(&mut self, act: Act) -> Check<()> {
         use Act::*;
-        if self.dialog == Some(Dialog::HistoryRestore) {
-            match act {
-                ConfirmRestore => return self.finish_restore(true),
-                Cancel => return self.finish_restore(false),
-                Hide | Quit => self.finish_restore(false)?,
-                Open => {}
+        if let Some(dialog) = self.dialog.filter(|d| d.is_confirmation()) {
+            match (dialog, act) {
+                (Dialog::HistoryRestore, ConfirmRestore) => return self.finish_restore(true),
+                (Dialog::UpdateConsent { .. }, ConfirmUpdates) => {
+                    return self.finish_update_consent(true);
+                }
+                (_, Cancel | Hide | Quit) => {
+                    match dialog {
+                        Dialog::UpdateConsent { .. } => self.finish_update_consent(false)?,
+                        _ => self.finish_restore(false)?,
+                    }
+                    if act == Cancel {
+                        return Ok(());
+                    }
+                }
+                (_, Open) => {}
                 _ => return Err("trayLocked"),
             }
         }
@@ -357,7 +367,11 @@ impl App {
             HistoryField => self.pick_history_field(),
             ClearValues => self.clear_values()?,
             RestoreValue(i) => self.begin_restore(i)?,
-            ConfirmRestore | Edit(Dialog::HistoryRestore) => return Err("invalidChange"),
+            ConfirmRestore
+            | ConfirmUpdates
+            | Edit(Dialog::HistoryRestore | Dialog::UpdateConsent { .. }) => {
+                return Err("invalidChange");
+            }
             Nav(page) => {
                 self.timeline.device = None;
                 self.timeline.field = None;

@@ -1019,4 +1019,5 @@ updateBrowserError	No se pudo abrir la página de GitHub.
 newsUpdatesTitle	Búsqueda opcional de actualizaciones
 newsUpdatePrivacy	La búsqueda automática está desactivada de forma predeterminada. GitHub ve tu dirección IP en cada consulta. Tú decides cuándo descargar e instalar una actualización.
 newsUpdateChecks	En Ajustes puedes buscar actualizaciones en GitHub manualmente o con la frecuencia que elijas. Una campana junto al registro de cambios y en la bandeja indica que hay una nueva versión.
+newsUpdateConsentFix	Un solo clic en «Confirmar» activa la búsqueda automática de actualizaciones. La ventana principal sigue respondiendo si haces clic fuera del cuadro de diálogo.
 newsUnreleased	Sin publicar

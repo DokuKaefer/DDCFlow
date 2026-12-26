@@ -2013,6 +2013,20 @@ impl Scene {
             y = self.update_news(a, y);
         }
         let first_y = y;
+        // Keep pending changes separate from the installed release history.
+        if ["newsUnreleased", "newsUpdateConsentFix"]
+            .iter()
+            .any(|k| t(k).to_lowercase().contains(&filter))
+        {
+            let lines = paint::lines(t("newsUpdateConsentFix"), w - 54);
+            let height = 60 + lines.len() as i32 * 20;
+            self.panel((x, y, w, height));
+            self.sub((x + 21, y + 11, w - 42, 26), t("newsUnreleased"));
+            for (i, line) in lines.into_iter().enumerate() {
+                self.text((x + 21, y + 41 + i as i32 * 20, w - 42, 20), line);
+            }
+            y += height + 16;
+        }
         let left = x + 32;
         let width = w - 32;
         let mut dot = None;

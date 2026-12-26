@@ -1019,4 +1019,5 @@ updateBrowserError	Could not open the GitHub page.
 newsUpdatesTitle	Optional update checks
 newsUpdatePrivacy	Automatic checks are off by default. GitHub sees your IP address with every check. You decide when to download and install an update.
 newsUpdateChecks	Check GitHub for updates in Settings, manually or on a schedule you choose. A bell by the changelog and in the tray menu indicates a new version.
+newsUpdateConsentFix	One click on “Confirm” enables automatic update checks. The main window stays responsive when you click outside the prompt.
 newsUnreleased	Unreleased

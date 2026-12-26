@@ -201,9 +201,13 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
     unsafe {
         // A queued CLICK carries the native button handle. Don't recycle it
         // across a confirmation or when update actions appear, change or disappear.
-        let restoring =
-            |items: &[view::Node]| items.iter().any(|n| n.action == Act::ConfirmRestore);
-        let change_dialog = restoring(&old.nodes) != restoring(nodes);
+        let confirmation = |items: &[view::Node]| {
+            items
+                .iter()
+                .map(|n| n.action)
+                .find(|act| matches!(act, Act::ConfirmRestore | Act::ConfirmUpdates))
+        };
+        let change_dialog = confirmation(&old.nodes) != confirmation(nodes);
         for (i, n) in old.nodes.iter().enumerate() {
             if change_dialog
                 || nodes.get(i).is_none_or(|m| {
@@ -322,7 +326,10 @@ fn dispatch(act: Act) {
         a.action(act)?;
         Ok(true)
     });
-    if matches!(act, Act::RestoreValue(_)) {
+    if matches!(
+        act,
+        Act::RestoreValue(_) | Act::Updates(update_ui::Action::Automatic)
+    ) {
         let cancel = CURRENT.with_borrow(|s| {
             s.nodes
                 .iter()
@@ -957,7 +964,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 return commands_ui::incoming(lp);
             }
             WM_CLOSE => event(|a| {
-                if a.dialog == Some(Dialog::HistoryRestore) {
+                if a.dialog.is_some_and(Dialog::is_confirmation) {
                     a.action(Act::Cancel)?;
                     return Ok(true);
                 }

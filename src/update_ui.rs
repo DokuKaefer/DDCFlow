@@ -154,6 +154,24 @@ impl App {
         })
     }
 
+    pub fn finish_update_consent(&mut self, confirm: bool) -> Check<()> {
+        let Some(Dialog::UpdateConsent { scroll }) = self.dialog else {
+            return Err("invalidChange");
+        };
+        self.dialog = None;
+        self.scroll = scroll;
+        if !confirm {
+            return Ok(());
+        }
+        if self.page != Page::Settings || self.store.sandbox || self.tester.is_some() {
+            return Err("unavailable");
+        }
+        // Keep any manual check that completed while consent was pending.
+        let mut state = self.updates.state.clone();
+        state.automatic = true;
+        self.updates.apply(&self.store, state)
+    }
+
     pub fn update_action(&mut self, action: Action) -> Check<()> {
         use Action::*;
         if self.tester.is_some() || self.dialog.is_some() {
@@ -172,12 +190,15 @@ impl App {
                 self.updates.start(&self.store, true, now(), http::latest);
                 return Ok(());
             }
-            Automatic => {
-                if !state.automatic && !self.confirm_update_checks() {
-                    return Ok(());
-                }
-                state.automatic = !state.automatic;
+            Automatic if !state.automatic => {
+                self.dialog = Some(Dialog::UpdateConsent {
+                    scroll: self.scroll,
+                });
+                self.scroll = 0;
+                self.notify("", false);
+                return Ok(());
             }
+            Automatic => state.automatic = false,
             Frequency => {
                 let labels = Interval::ALL.map(|i| self.t(frequency(i)).to_string());
                 let Some(i) = menu(self.hwnd, &labels) else {
@@ -502,6 +523,55 @@ mod tests {
     }
 
     #[test]
+    fn update_consent_stays_in_settings_and_applies_only_the_first_answer() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut app = App::new(null_mut(), true);
+        app.store = store::Store::isolated(tmp.path());
+        app.action(Act::Nav(Page::Settings)).unwrap();
+        let toggle = Act::Updates(Action::Automatic);
+        for lang in lang::NAMES {
+            app.cfg.lang = lang.into();
+            app.scroll = 315;
+            app.action(toggle).unwrap();
+            let scene = Scene::compose(&app, 750, 540);
+            let confirm = scene
+                .nodes
+                .iter()
+                .find(|n| n.enabled && n.value == app.t("proceed"))
+                .expect("consent must be actionable in the main window");
+            assert!(confirm.name.contains(app.t("updatePrivacy")));
+            assert!(confirm.name.contains(app.t("updateConsent")));
+            assert!(!app.updates.state.automatic && app.updates.worker.is_none());
+            assert!(app.action(Act::Nav(Page::Home)).is_err());
+            assert!(app.action(toggle).is_err());
+            assert!(app.action(Act::Save).is_err());
+            app.action(Act::Cancel).unwrap();
+            assert!(app.dialog.is_none() && !app.updates.state.automatic);
+            assert_eq!(app.scroll, 315);
+            assert!(app.action(confirm.action).is_err());
+            assert!(!Updates::load(&app.store).state.automatic);
+
+            app.action(toggle).unwrap();
+            // A manual check may finish while the user is reading the question.
+            app.updates
+                .finish(&app.store, 123, Err(Failure::Connection));
+            app.action(confirm.action).unwrap();
+            assert!(app.dialog.is_none() && app.updates.state.automatic);
+            assert_eq!(app.scroll, 315);
+            assert_eq!(app.page, Page::Settings);
+            assert!(app.action(confirm.action).is_err());
+            let saved = Updates::load(&app.store).state;
+            assert!(saved.automatic);
+            assert_eq!(saved.last, Some(123));
+            assert_eq!(saved.failure, Some(Failure::Connection));
+            app.action(toggle).unwrap();
+            assert!(app.dialog.is_none() && !Updates::load(&app.store).state.automatic);
+            assert!(app.updates.worker.is_none());
+            assert_eq!(app.jobs, 0);
+        }
+    }
+
+    #[test]
     fn updates_are_accessible_and_never_change_a_monitor_or_profile() {
         use Action::*;
         let tmp = tempfile::tempdir().unwrap();
@@ -519,8 +589,9 @@ mod tests {
         let v = answer.version;
         assert!(app.action(Act::Updates(Browser(v))).is_err());
         app.store = store::Store::isolated(tmp.path());
-        // Hidden tests have no parent for the consent question and cancel it.
         app.action(Act::Updates(Automatic)).unwrap();
+        assert!(app.dialog.is_some());
+        app.action(Act::Cancel).unwrap();
         assert!(!app.updates.state.automatic && !app.updates.tick(&app.store));
         let before = app.cfg.clone();
         for lang in lang::NAMES {
