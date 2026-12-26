@@ -2,14 +2,14 @@
 
 ## Git und Datenschutz
 
-Aktuell gilt ausschließlich lokale Entwicklung. Das separate private GitHub-Repository bleibt leer. Kein Push, kein Tag, kein Release und keine Änderung der Sichtbarkeit. Für jede spätere Übertragung braucht es eine ausdrückliche Freigabe. Der Repositoryname kann später geändert werden.
+Für die Vorschau 0.4.0 ist einmalig der Wechsel auf das private GitHub-Repository **DDCFlow** mit geprüftem Hauptbranch, annotiertem Tag und privatem Vorschau-Release beauftragt. Die Freigabe umfasst das Löschen des bisherigen privaten GitHub-Repositorys und die Umbenennung des leeren Nachfolger-Repositorys. Die lokale Lesereferenz bleibt erhalten. Vor Ausführung die Zuordnung beider Repositorys prüfen. Keine öffentliche Freigabe, keine automatischen Folge-Pushes. Für spätere Übertragungen erneut die Freigabe klären.
 
 - Nur im geprüften Projektordner arbeiten. Fremde Arbeitsverzeichnisse und deren Git-Daten bleiben unverändert. Keine Übernahme von Git-Objekten oder lokalen Berichten. Eine ausdrücklich beauftragte Übernahme von Einstellungen bleibt im privaten Konfigurationsordner der Vorschau. Vorher die Zieldaten sichern, anschließend Zuordnungen und unveränderte Quelle prüfen.
 - Beiträge für Leser schreiben, die DDCFlow zum ersten Mal sehen. Kommentare erläutern den Code, seine Wirkung und seine Grenzen. Keine Projektvergleiche, historischen Versionsverweise oder privaten Entstehungsnotizen. Erforderliche Lizenz- und Urheberhinweise erhalten.
 - Vor jedem Commit effektiven Autor und Committer einschließlich Umgebungsvariablen und Signaturen prüfen. Ausschließlich DokuKaefer und die bestätigte Noreply-Adresse verwenden. Keine globalen Änderungen.
 - Dateien einzeln vormerken und den vollständigen Git-Index inhaltlich und mit dem lokalen Prüfer kontrollieren. Keine persönlichen Namen, Mailadressen, Benutzer- oder Rechnernamen, privaten Pfade, Zugangsdaten, echten Gerätekennungen, EDID-Datensätze, Profile, private Koordinaten, Sicherungen oder Protokolle einchecken. Ausschließlich erfundene Testdaten. Die Offline-Ortssuche enthält ausschließlich gerundete, öffentliche Ortsmittelpunkte aus GeoNames. Keine Suchanfragen, Ortswahl oder Nutzerstandorte aufnehmen. Funde nur maskiert melden.
-- Pfade im Build ersetzen. EXE inklusive UTF-16, Debug-Sektionen und PDB-Verweisen sowie spätere Pakete samt entpackten Inhalten getrennt prüfen. Ausgaben und Bilder bleiben lokal. Bei unklaren Funden anhalten.
-- Vor einem genehmigten Push Kontozuordnung, Zieladresse, private Sichtbarkeit und erwarteten Stand kontrollieren. Gesamte erreichbare Historie einschließlich Dateinamen, Nachrichten und Tag-Metadaten prüfen. Nur den überprüften Hauptbranch sichern.
+- Pfade im Build ersetzen. EXE inklusive UTF-16, Debug-Sektionen und PDB-Verweisen sowie spätere Pakete samt entpackten Inhalten getrennt prüfen. Buildausgaben und Bildschirmfotos bleiben lokal. Für die Dokumentation ausschließlich geprüfte Vektorgrafiken mit erfundenen Beispielen verwenden. Bei unklaren Funden anhalten.
+- Vor einem genehmigten Push Kontozuordnung, Zieladresse, private Sichtbarkeit und erwarteten Stand kontrollieren. Gesamte erreichbare Historie einschließlich Dateinamen, Nachrichten und Tag-Metadaten prüfen. Nur den überprüften Hauptbranch und ausdrücklich freigegebene Tags übertragen.
 - Eine öffentliche Veröffentlichung ist eine eigene Entscheidung. Dafür Kontosichtbarkeit, Name, rechtliche Angaben, Lizenzen und Datenschutz einzeln prüfen.
 
 ## Anwendung
@@ -22,9 +22,11 @@ Die Windows-App hat eine native Rust-Oberfläche. Anthrazit, türkise Akzente, d
 4. Tastatur, Infobereich, Skalen, Bildschirmhinweise, Zeitpläne, Import und Schnittstellen einzeln prüfen. Den Teststand und offene Punkte in [INTERNAL.md](INTERNAL.md) festhalten.
 5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung sind Geräte- und Kompatibilitätstests, Paketprüfung, Barrierefreiheit und vollständige Lizenzunterlagen erforderlich.
 
-## Übergabe nach 0.3.10
+## Übergabe zur Vorschau 0.4.0
 
-Der lokale Anwendungsstand ist `a5e63cf`. Ziel bleibt die Übereinstimmung mit der Referenz bei Gestaltung und Bedienung. Der vollständige Abgleich steht noch aus. Die folgenden Aufgaben sind ein Vorschlag für 0.3.11. Vor Beginn den aktuellen Git-Stand und [die technischen Hinweise](INTERNAL.md#stand-und-einstiegspunkte) prüfen.
+Fensterzustand und Werteverlauf sind umgesetzt. Die Bestätigung beim ersten Klick wurde für 0.3.15 im Modus Windows-Monitore bestätigt. Die Umbenennung auf DDCFlow betrifft den Produktnamen und das Setup. Die internen Kennungen bleiben für Updates und bestehende Daten erhalten. Prüfergebnisse stehen in [INTERNAL.md](INTERNAL.md#stand-und-einstiegspunkte).
+
+**Nächster Arbeitsschritt nach 0.4.0** ist die Profilauswahl im Stream-Deck-Modul. Danach folgen die eindeutige Monitorauswahl, die Entscheidung zur portablen Speicherung und der Aufruf von Desktopverknüpfungen bei geschlossener App. Diese Reihenfolge ist ein Vorschlag. Die offenen Prüfpunkte bleiben separat bestehen.
 
 ### Was erhalten bleiben soll
 
@@ -36,6 +38,7 @@ Der lokale Anwendungsstand ist `a5e63cf`. Ziel bleibt die Übereinstimmung mit d
 ### Offene Funktionen und Entscheidungen
 
 - [x] **Fensterzustand.** Die Vorschau 0.3.11 stellt Position, normale Größe und Maximierung beim Neustart wieder her. [Prüfstand für Infobereich, Skalierung und fehlende Bildschirme](INTERNAL.md#verifikation-der-vorschau-0311).
+- [x] **Werteverlauf.** 100 Änderungen, Gruppierung nach 1,5 Sekunden Mausradpause, Uhrsymbol pro Monitor und bestätigte Wiederherstellung. [Rückmeldung zum ersten Klick](INTERNAL.md#verifikation-der-vorschau-0315).
 - [ ] **Stream Deck.** Profilauswahl per Dropdown und Schaltfläche zum Aktualisieren ergänzen. Gespeicherte Zuordnung beim Aktualisieren erhalten und entfernte Profile erkennbar machen. Kurzes Drücken und Halten weiter prüfen.
 - [ ] **Befehlszeile.** Die Monitorauswahl um die Seriennummer ergänzen. Nur eindeutige Treffer zulassen. Fehlende und doppelte Kennungen mit erfundenen Daten testen. Keine Kennungen in Ausgaben oder Protokolle übernehmen.
 - [ ] **Portables ZIP.** Entscheiden, ob das frisch entpackte App-Archiv mit `.portable` starten soll. Erststart, vorhandene Zieldaten und schreibgeschützte Ordner getrennt prüfen. Reguläre Installation und bestehende Nutzerdaten schützen.

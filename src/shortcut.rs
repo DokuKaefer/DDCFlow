@@ -28,7 +28,7 @@ fn filename(name: &str) -> String {
             }
         })
         .collect::<String>();
-    format!("DDCFlow Rust - {}.lnk", safe.trim_end_matches([' ', '.']))
+    format!("DDCFlow - {}.lnk", safe.trim_end_matches([' ', '.']))
 }
 
 fn with_shell_link(

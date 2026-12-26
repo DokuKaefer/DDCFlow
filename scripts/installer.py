@@ -5,11 +5,11 @@ import re
 import shutil
 import subprocess
 
-from package import NAME, VERSION, ROOT, OUT, NOTICES
+from package import NAME, VERSION, ROOT, OUT, notices
 from resources import icon
 
 SETUP = NAME + "-Setup-x64.exe"
-PROGRAM = "DDCFlow-Rust.exe"
+PROGRAM = "DDCFlow.exe"
 LANGS = dict(de="GERMAN", en="ENGLISH", fr="FRENCH", es="SPANISH")
 
 
@@ -37,7 +37,7 @@ def strings():
 
 def payload():
     return {PROGRAM: (OUT / (NAME + ".exe")).read_bytes(),
-            **{name: (ROOT / name).read_bytes() for name in NOTICES + ["licenses/NSIS.txt"]}}
+            **notices(), "licenses/NSIS.txt": (ROOT / "licenses/NSIS.txt").read_bytes()}
 
 
 def compile_setup(folder, *, test=None, options=False, lang=None, version=VERSION):
@@ -53,7 +53,7 @@ def compile_setup(folder, *, test=None, options=False, lang=None, version=VERSIO
     (folder / "app.ico").write_bytes(icon())
     (folder / "translations.nsh").write_text(strings(), "utf-8-sig")
     install = ["!macro InstallFiles", "SetOverwrite on"]
-    remove = ["!macro RemoveFiles DIR"]
+    remove = ["!macro RemoveFiles DIR APP UNINSTALLER"]
     for name, data in payload().items():
         target = folder / "files" / name
         target.parent.mkdir(exist_ok=True, parents=True)
@@ -61,9 +61,10 @@ def compile_setup(folder, *, test=None, options=False, lang=None, version=VERSIO
         dest = str(Path(name))
         install.append(r'SetOutPath "$INSTDIR\licenses"' if "/" in name else r'SetOutPath "$INSTDIR"')
         install.append('File "files\\' + dest + '"')
-        remove.append('!insertmacro DeleteInstalledFile "${DIR}\\' + dest + '"')
+        installed = "${APP}" if name == PROGRAM else dest
+        remove.append('!insertmacro DeleteInstalledFile "${DIR}\\' + installed + '"')
     install.extend([r'SetOutPath "$INSTDIR"', "!macroend"])
-    remove.extend([r'RMDir "${DIR}\licenses"', r'!insertmacro DeleteInstalledFile "${DIR}\${UNINSTALL}"',
+    remove.extend([r'RMDir "${DIR}\licenses"', r'!insertmacro DeleteInstalledFile "${DIR}\${UNINSTALLER}"',
                    'RMDir "${DIR}"', "!macroend"])
     params = [f'!define VERSION "{version}"']
     if test:

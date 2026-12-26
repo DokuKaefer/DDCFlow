@@ -1,16 +1,16 @@
-CloseApp	Cierra DDCFlow Rust desde la bandeja del sistema y la prueba de la API. Vuelve a intentarlo.
-Platform	DDCFlow Rust requiere Windows de 64 bits.
-CancelSetup	¿Cancelar la instalación de DDCFlow Rust?
-WelcomeTitle	Instalar DDCFlow Rust {version}
-WelcomeInfo	Este asistente instala DDCFlow Rust para tu cuenta de Windows.\n\nElige dónde instalarlo, si quieres un acceso directo en el escritorio y si debe abrirse al iniciar sesión.\n\nAntes de actualizar, cierra DDCFlow Rust desde la bandeja del sistema.
-DirectorySubtitle	¿Dónde quieres instalar DDCFlow Rust?
+CloseApp	Cierra DDCFlow desde la bandeja del sistema y la prueba de la API. Vuelve a intentarlo.
+Platform	DDCFlow requiere Windows de 64 bits.
+CancelSetup	¿Cancelar la instalación de DDCFlow?
+WelcomeTitle	Instalar DDCFlow {version}
+WelcomeInfo	Este asistente instala DDCFlow para tu cuenta de Windows.\n\nElige dónde instalarlo, si quieres un acceso directo en el escritorio y si debe abrirse al iniciar sesión.\n\nAntes de actualizar, cierra DDCFlow desde la bandeja del sistema.
+DirectorySubtitle	¿Dónde quieres instalar DDCFlow?
 NewLocation	La carpeta sugerida no requiere permisos de administrador. También puedes elegir otra carpeta con permiso de escritura.
-InstallingInfo	Instalando DDCFlow Rust para tu cuenta de Windows.
-FinishTitle	DDCFlow Rust {version} está instalado
-FinishInfo	Abre DDCFlow Rust desde el menú Inicio. Puedes cambiar el inicio automático en los ajustes.
-UpdateLocation	Se detectó DDCFlow Rust {previous}. Mantén esta carpeta para actualizar a {version} o elige otra para mover el programa. Se conservarán tus ajustes.
-RepairLocation	DDCFlow Rust {version} ya está instalado. Puedes reinstalarlo aquí o elegir otra carpeta.
-NewerVersion	DDCFlow Rust {previous} es más reciente que este instalador. Usa una versión actualizada.
+InstallingInfo	Instalando DDCFlow para tu cuenta de Windows.
+FinishTitle	DDCFlow {version} está instalado
+FinishInfo	Abre DDCFlow desde el menú Inicio. Puedes cambiar el inicio automático en los ajustes.
+UpdateLocation	Se detectó DDCFlow {previous}. Mantén esta carpeta para actualizar a {version} o elige otra para mover el programa. Se conservarán tus ajustes.
+RepairLocation	DDCFlow {version} ya está instalado. Puedes reinstalarlo aquí o elegir otra carpeta.
+NewerVersion	DDCFlow {previous} es más reciente que este instalador. Usa una versión actualizada.
 Occupied	Elige una carpeta vacía para conservar los archivos existentes.
 PortableMove	Tus ajustes están en la carpeta del programa. Actualiza en la misma ubicación o cambia a la carpeta de usuario.
 NotWritable	No se puede escribir aquí. Elige otra carpeta con permiso de escritura.
@@ -18,13 +18,13 @@ InstallFailed	No se pudo completar la instalación. Comprueba los permisos y vue
 OptionsTitle	Opciones de instalación
 OptionsSubtitle	Estas opciones se aplican a tu cuenta de Windows.
 DesktopOption	Crear un acceso directo en el escritorio
-DesktopInfo	DDCFlow Rust también estará disponible en el menú Inicio.
-StartupOption	Abrir DDCFlow Rust al iniciar sesión en Windows
-StartupInfo	DDCFlow Rust se inicia en la bandeja del sistema. Puedes cambiarlo en los ajustes.
-InstallTarget	DDCFlow Rust {version} se instalará en esta carpeta.
-RepairTarget	DDCFlow Rust {version} se reinstalará en esta carpeta.
-UpdateTarget	DDCFlow Rust {previous} se actualizará a {version} en esta carpeta.
-MoveTarget	DDCFlow Rust {previous} se actualizará a {version} y se moverá aquí. Vuelve a crear los accesos directos de los perfiles.
+DesktopInfo	DDCFlow también estará disponible en el menú Inicio.
+StartupOption	Abrir DDCFlow al iniciar sesión en Windows
+StartupInfo	DDCFlow se inicia en la bandeja del sistema. Puedes cambiarlo en los ajustes.
+InstallTarget	DDCFlow {version} se instalará en esta carpeta.
+RepairTarget	DDCFlow {version} se reinstalará en esta carpeta.
+UpdateTarget	DDCFlow {previous} se actualizará a {version} en esta carpeta.
+MoveTarget	DDCFlow {previous} se actualizará a {version} y se moverá aquí. Vuelve a crear los accesos directos de los perfiles.
 ShortcutConflict	Ya hay otro acceso directo con este nombre en el escritorio. Cámbiale el nombre o desmarca la casilla.
 StartConflict	Hay otro acceso directo con este nombre en el menú Inicio. Cámbiale el nombre y vuelve a intentarlo.
 OptionsFailed	No se pudo guardar el acceso directo o el inicio automático. Comprueba los ajustes y vuelve a intentarlo.

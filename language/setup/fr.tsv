@@ -1,16 +1,16 @@
-CloseApp	Fermez DDCFlow Rust dans la zone de notification et le test de l’API avant de réessayer.
-Platform	DDCFlow Rust nécessite Windows 64 bits.
-CancelSetup	Annuler l’installation de DDCFlow Rust ?
-WelcomeTitle	Installer DDCFlow Rust {version}
-WelcomeInfo	Cet assistant installe DDCFlow Rust pour votre compte Windows.\n\nChoisissez le dossier, le raccourci sur le bureau et le démarrage à la connexion.\n\nAvant une mise à jour, quittez DDCFlow Rust dans la zone de notification.
-DirectorySubtitle	Où souhaitez-vous installer DDCFlow Rust ?
+CloseApp	Fermez DDCFlow dans la zone de notification et le test de l’API avant de réessayer.
+Platform	DDCFlow nécessite Windows 64 bits.
+CancelSetup	Annuler l’installation de DDCFlow ?
+WelcomeTitle	Installer DDCFlow {version}
+WelcomeInfo	Cet assistant installe DDCFlow pour votre compte Windows.\n\nChoisissez le dossier, le raccourci sur le bureau et le démarrage à la connexion.\n\nAvant une mise à jour, quittez DDCFlow dans la zone de notification.
+DirectorySubtitle	Où souhaitez-vous installer DDCFlow ?
 NewLocation	Le dossier proposé ne requiert aucun droit d’administration. Vous pouvez choisir un autre dossier accessible en écriture.
-InstallingInfo	Installation de DDCFlow Rust pour votre compte Windows.
-FinishTitle	DDCFlow Rust {version} est installé
-FinishInfo	Ouvrez DDCFlow Rust dans le menu Démarrer. Vous pouvez modifier le démarrage automatique dans les paramètres.
-UpdateLocation	DDCFlow Rust {previous} détecté. Conservez le dossier pour passer à {version} ou choisissez-en un autre pour déplacer le programme. Vos réglages seront conservés.
-RepairLocation	DDCFlow Rust {version} est déjà installé. Vous pouvez réinstaller le logiciel ici ou choisir un autre dossier.
-NewerVersion	DDCFlow Rust {previous} est plus récent que ce programme d’installation. Utilisez une version à jour.
+InstallingInfo	Installation de DDCFlow pour votre compte Windows.
+FinishTitle	DDCFlow {version} est installé
+FinishInfo	Ouvrez DDCFlow dans le menu Démarrer. Vous pouvez modifier le démarrage automatique dans les paramètres.
+UpdateLocation	DDCFlow {previous} détecté. Conservez le dossier pour passer à {version} ou choisissez-en un autre pour déplacer le programme. Vos réglages seront conservés.
+RepairLocation	DDCFlow {version} est déjà installé. Vous pouvez réinstaller le logiciel ici ou choisir un autre dossier.
+NewerVersion	DDCFlow {previous} est plus récent que ce programme d’installation. Utilisez une version à jour.
 Occupied	Choisissez un dossier vide pour conserver les fichiers existants.
 PortableMove	Vos réglages sont dans le dossier du programme. Mettez à jour sur place ou passez au dossier utilisateur.
 NotWritable	Écriture impossible. Choisissez un dossier accessible en écriture.
@@ -18,13 +18,13 @@ InstallFailed	Installation impossible. Vérifiez vos droits et réessayez.
 OptionsTitle	Options d’installation
 OptionsSubtitle	Ces options s’appliquent à votre compte Windows.
 DesktopOption	Créer un raccourci sur le bureau
-DesktopInfo	DDCFlow Rust sera aussi disponible dans le menu Démarrer.
-StartupOption	Démarrer DDCFlow Rust à la connexion
-StartupInfo	DDCFlow Rust démarre dans la zone de notification. Vous pouvez modifier ce choix dans les paramètres.
-InstallTarget	DDCFlow Rust {version} sera installé dans ce dossier.
-RepairTarget	DDCFlow Rust {version} sera réinstallé dans ce dossier.
-UpdateTarget	DDCFlow Rust {previous} sera mis à jour vers {version} ici.
-MoveTarget	DDCFlow Rust {previous} sera mis à jour vers {version} et déplacé ici. Recréez vos raccourcis de profils après le déplacement.
+DesktopInfo	DDCFlow sera aussi disponible dans le menu Démarrer.
+StartupOption	Démarrer DDCFlow à la connexion
+StartupInfo	DDCFlow démarre dans la zone de notification. Vous pouvez modifier ce choix dans les paramètres.
+InstallTarget	DDCFlow {version} sera installé dans ce dossier.
+RepairTarget	DDCFlow {version} sera réinstallé dans ce dossier.
+UpdateTarget	DDCFlow {previous} sera mis à jour vers {version} ici.
+MoveTarget	DDCFlow {previous} sera mis à jour vers {version} et déplacé ici. Recréez vos raccourcis de profils après le déplacement.
 ShortcutConflict	Un raccourci du même nom existe sur le bureau. Renommez-le ou décochez la case.
 StartConflict	Un autre raccourci du même nom existe dans le menu Démarrer. Renommez-le et réessayez.
 OptionsFailed	Impossible d’enregistrer le raccourci ou le démarrage automatique. Vérifiez les options et réessayez.

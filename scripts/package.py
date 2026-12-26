@@ -13,7 +13,7 @@ import privacy
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out"
 VERSION = re.search(r'^version = "([0-9.]+)"', (ROOT / "Cargo.toml").read_text("utf8"), re.M)[1]
-NAME = "DDCFlow-Rust-" + VERSION
+NAME = "DDCFlow-" + VERSION
 UUID = "com.dokukaefer.ddcflowrust"
 
 
@@ -63,9 +63,9 @@ def plugin_png(size):
 
 
 def deck(exe):
-    manifest = dict(UUID=UUID, Name="DDCFlow Rust", Version=VERSION + ".0",
+    manifest = dict(UUID=UUID, Name="DDCFlow", Version=VERSION + ".0",
                     Description="Select and activate a saved DDCFlow profile.",
-                    Icon="images/plugin", Category="DDCFlow Rust", CategoryIcon="images/action",
+                    Icon="images/plugin", Category="DDCFlow", CategoryIcon="images/action",
                     CodePath="DDCFlow.exe", SDKVersion=2,
                     OS=[dict(Platform="windows", MinimumVersion="10")],
                     Software=dict(MinimumVersion="7.1"),
@@ -100,13 +100,19 @@ NOTICES = ["LICENSE", "README.md", "CHANGELOG.md", "licenses/Dependencies.md",
               "licenses/windows-sys-0.61.2-MIT.txt"]
 
 
+def notices():
+    # Keep the offline manual self-contained, without GitHub navigation or images.
+    return {name: (ROOT / ("GUIDE.md" if name == "README.md" else name)).read_bytes()
+            for name in NOTICES}
+
+
 def main():
     names = privacy.local_names()
     binary = OUT / (NAME + ".exe")
     exe = binary.read_bytes()
     if privacy.package(binary.name, exe, names):
         sys.exit("EXE gesperrt [maskiert]")
-    portable = {binary.name: exe, **{k: (ROOT / k).read_bytes() for k in NOTICES}}
+    portable = {binary.name: exe, **notices()}
     plugin = deck(exe)
     for k in NOTICES:
         if k not in ("README.md", "CHANGELOG.md"):

@@ -10,17 +10,19 @@ ManifestDPIAware true
 !include "WordFunc.nsh"
 !include "Win\COM.nsh"
 !include "build.nsh"
-Name "DDCFlow Rust"
+Name "DDCFlow"
 OutFile "candidate.exe"
-BrandingText "DDCFlow Rust ${VERSION}"
+BrandingText "DDCFlow ${VERSION}"
 ; Keep the entire data stream inspectable without running an installer.
 SetCompressor zlib
 SetCompress off
 SetDateSave off
 SetDatablockOptimize off
 CRCCheck force
-!define PRODUCT "DDCFlow-Rust.exe"
-!define UNINSTALL "Uninstall-DDCFlow-Rust.exe"
+!define PRODUCT "DDCFlow.exe"
+!define OLD_PRODUCT "DDCFlow-Rust.exe"
+!define OLD_UNINSTALL "Uninstall-DDCFlow-Rust.exe"
+!define UNINSTALL "Uninstall-DDCFlow.exe"
 !define RUN_VALUE "DDCFlow-RustPreview"
 !ifdef TEST_SETUP
   !define TEST_ROOT "$TEMP\DDCFlow-Setup-${TEST_SETUP}"
@@ -28,26 +30,32 @@ CRCCheck force
   !define RUN_KEY "Software\DDCFlow-Rust-Test-${TEST_SETUP}\Options"
   !define DESKTOP_LINK "${TEST_ROOT}\Desktop.lnk"
   !define START_LINK "${TEST_ROOT}\Start.lnk"
-  !define DEFAULT_DIR "${TEST_ROOT}\Programs\DDCFlow Rust"
+  !define OLD_START "${TEST_ROOT}\PreviousStart.lnk"
+  !define OLD_DESKTOP "${TEST_ROOT}\PreviousDesktop.lnk"
+  !define DEFAULT_DIR "${TEST_ROOT}\Programs\DDCFlow"
 !else
   !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\DDCFlow-RustPreview"
   !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
-  !define DESKTOP_LINK "$DESKTOP\DDCFlow Rust.lnk"
-  !define START_LINK "$SMPROGRAMS\DDCFlow Rust.lnk"
-  !define DEFAULT_DIR "$LOCALAPPDATA\Programs\DDCFlow Rust"
+  !define DESKTOP_LINK "$DESKTOP\DDCFlow.lnk"
+  !define START_LINK "$SMPROGRAMS\DDCFlow.lnk"
+  !define OLD_START "$SMPROGRAMS\DDCFlow Rust.lnk"
+  !define OLD_DESKTOP "$DESKTOP\DDCFlow Rust.lnk"
+  !define DEFAULT_DIR "$LOCALAPPDATA\Programs\DDCFlow"
   !define MUI_FINISHPAGE_RUN "$INSTDIR\${PRODUCT}"
 !endif
 InstallDir "${DEFAULT_DIR}"
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "DDCFlow Rust"
-VIAddVersionKey "FileDescription" "DDCFlow Rust Setup"
+VIAddVersionKey "ProductName" "DDCFlow"
+VIAddVersionKey "FileDescription" "DDCFlow Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "DokuKaefer"
 !define MUI_ABORTWARNING
 !define MUI_ABORTWARNING_TEXT "$(CancelSetup)"
 Var PreviousDir
+Var PreviousProduct
+Var PreviousUninstall
 Var PreviousVersion
 Var DesktopChoice
 Var StartupChoice
@@ -103,11 +111,11 @@ Function un.onInit
   ${EndIf}
 FunctionEnd
 
-!macro CheckRunning DIR
-  IfFileExists "${DIR}\${PRODUCT}" 0 unlocked
+!macro CheckRunning DIR EXE
+  IfFileExists "${DIR}\${EXE}" 0 unlocked
   retry:
   ClearErrors
-  FileOpen $0 "${DIR}\${PRODUCT}" a
+  FileOpen $0 "${DIR}\${EXE}" a
   IfErrors locked
   FileClose $0
   Goto unlocked
@@ -142,7 +150,7 @@ Section
   Call ValidateDirectory
   Call CheckOptions
   ${If} $PreviousDir != ""
-    !insertmacro CheckRunning "$PreviousDir"
+    !insertmacro CheckRunning "$PreviousDir" "$PreviousProduct"
   ${EndIf}
   ClearErrors
   SetOutPath "$INSTDIR"
@@ -151,7 +159,7 @@ Section
   WriteUninstaller "$INSTDIR\${UNINSTALL}"
   IfErrors failed
   CreateShortcut "${START_LINK}" "$INSTDIR\${PRODUCT}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "DDCFlow Rust"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "DDCFlow"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${PRODUCT}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\${UNINSTALL}"'
@@ -160,9 +168,17 @@ Section
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   IfErrors failed
   Call ApplyOptions
+  ; Retire only the registered preview's own files after a successful update.
+  ${If} $PreviousProduct == "${OLD_PRODUCT}"
+    !insertmacro RetirePreviewLink "${OLD_START}"
+    !insertmacro RetirePreviewLink "${OLD_DESKTOP}"
+  ${EndIf}
   ${If} $PreviousDir != ""
   ${AndIf} $PreviousDir != $INSTDIR
-    !insertmacro RemoveFiles "$PreviousDir"
+    !insertmacro RemoveFiles "$PreviousDir" "$PreviousProduct" "$PreviousUninstall"
+  ${ElseIf} $PreviousProduct == "${OLD_PRODUCT}"
+    !insertmacro DeleteInstalledFile "$PreviousDir\$PreviousProduct"
+    !insertmacro DeleteInstalledFile "$PreviousDir\$PreviousUninstall"
   ${EndIf}
   Goto done
   failed:
@@ -172,7 +188,7 @@ Section
 SectionEnd
 
 Section "Uninstall"
-  !insertmacro CheckRunning "$INSTDIR"
+  !insertmacro CheckRunning "$INSTDIR" "${PRODUCT}"
   !insertmacro RemoveOwnedLink "${DESKTOP_LINK}"
   !insertmacro RemoveOwnedLink "${START_LINK}"
   ReadRegStr $0 HKCU "${RUN_KEY}" "${RUN_VALUE}"
@@ -180,6 +196,6 @@ Section "Uninstall"
     DeleteRegValue HKCU "${RUN_KEY}" "${RUN_VALUE}"
   ${EndIf}
   SetOutPath "$TEMP"
-  !insertmacro RemoveFiles "$INSTDIR"
+  !insertmacro RemoveFiles "$INSTDIR" "${PRODUCT}" "${UNINSTALL}"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
 SectionEnd

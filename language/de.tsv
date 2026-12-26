@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.15.exe --profile "Notebook" und DDCFlow-Rust-0.3.15.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.0.exe --profile "Notebook" und DDCFlow-0.4.0.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -685,7 +685,7 @@ writeError	Schreiben fehlgeschlagen
 writeFailed	Mindestens ein DDC-Befehl ist fehlgeschlagen.
 writeInput	Der Eingangswechsel ist fehlgeschlagen. Bitte prüfe die aktive Bildquelle.
 writeVolume	Die Monitorlautstärke konnte nicht geändert werden. Bitte prüfe den aktuellen Wert.
-title	DDCFlow · Rust-Vorschau
+title	DDCFlow
 brand	DDCFlow
 simulation	Simulation
 readonly	Nur lesen
@@ -712,7 +712,7 @@ localKeys	Globale Profilkürzel aktivieren
 single	Einzelansicht
 oneMore	Weitere Aktionen
 tabs	Bereiche
-previewVersion	Native Rust-Vorschau
+previewVersion	Native Vorschau
 news	Monitorübersicht, Profile, Eingänge, Steuerung, Automatisierung und Diagnose in einem nativen Windows-Fenster.
 sandboxHint	Die Simulation steuert keine echten Monitore.
 shortcutsHelp	Strg+Alt+1 · Ctrl+Shift+F2
@@ -986,3 +986,5 @@ newsPromptTitle	Rückfragen reagieren sofort
 newsPromptClick	Beim Wiederherstellen eines Werts aus dem Verlauf schließt sich die Rückfrage schon beim ersten Klick auf „Bestätigen“ oder „Abbrechen“.
 newsRestoreTitle	Werte aus dem Verlauf wiederherstellen
 newsRestoreValue	Klicke im Verlauf auf den vorherigen Prozentwert. Nach deiner Bestätigung setzt DDCFlow diese Einstellung am betreffenden Monitor zurück. Die Wiederherstellung erscheint als neuer Eintrag.
+newsNameTitle	DDCFlow für Windows
+newsNameChange	App und Setup heißen jetzt DDCFlow. Deine Einstellungen bleiben erhalten. Erstelle eigene Profilverknüpfungen nach dem Update neu.

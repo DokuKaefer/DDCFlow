@@ -52,11 +52,11 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "DDCFlow Rust"
-      VALUE "ProductName", "DDCFlow Rust"
+      VALUE "FileDescription", "DDCFlow"
+      VALUE "ProductName", "DDCFlow"
       VALUE "FileVersion", "{VERSION}"
       VALUE "ProductVersion", "{VERSION}"
-      VALUE "OriginalFilename", "DDCFlow-Rust.exe"
+      VALUE "OriginalFilename", "DDCFlow.exe"
     END
   END
   BLOCK "VarFileInfo"

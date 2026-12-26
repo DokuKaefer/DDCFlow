@@ -33,8 +33,11 @@ try {
     py -3 scripts/privacy.py --package $exe
     if ($LASTEXITCODE) { throw 'EXE gesperrt.' }
     New-Item -ItemType Directory -Force -Path out | Out-Null
-    Copy-Item -LiteralPath $exe -Destination out/DDCFlow-Rust-0.3.15.exe
-    if ((Get-FileHash $exe).Hash -ne (Get-FileHash out/DDCFlow-Rust-0.3.15.exe).Hash) {
+    $version = (Select-String -Path Cargo.toml -Pattern '^version = "([0-9.]+)"$').Matches.Groups[1].Value
+    if (-not $version) { throw 'Version fehlt.' }
+    $outputExe = "out/DDCFlow-$version.exe"
+    Copy-Item -LiteralPath $exe -Destination $outputExe
+    if ((Get-FileHash $exe).Hash -ne (Get-FileHash $outputExe).Hash) {
         throw 'Kopie stimmt nicht überein.'
     }
 } finally {

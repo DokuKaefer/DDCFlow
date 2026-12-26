@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.15.exe --profile "Laptop" ou DDCFlow-Rust-0.3.15.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-0.4.0.exe --profile "Laptop" ou DDCFlow-0.4.0.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -685,7 +685,7 @@ writeError	Échec de l’écriture
 writeFailed	Au moins une commande DDC a échoué.
 writeInput	Impossible de changer d’entrée. Vérifiez l’entrée active sur l’écran.
 writeVolume	Réglage du volume de l’écran impossible. Vérifiez la valeur actuelle.
-title	DDCFlow · Aperçu Rust
+title	DDCFlow
 brand	DDCFlow
 simulation	Simulation
 readonly	Lecture seule
@@ -712,7 +712,7 @@ localKeys	Activer les raccourcis globaux
 single	Écran unique
 oneMore	Autres actions
 tabs	Sections
-previewVersion	Aperçu Rust natif
+previewVersion	Aperçu natif
 news	Écrans, profils, entrées, contrôle, automatisation et diagnostic dans une fenêtre Windows native.
 sandboxHint	La simulation ne commande aucun écran réel.
 shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
@@ -986,3 +986,5 @@ newsPromptTitle	Confirmation dès le premier clic
 newsPromptClick	Lorsque vous rétablissez une valeur depuis l’historique, la fenêtre se ferme dès le premier clic sur « Confirmer » ou « Annuler ».
 newsRestoreTitle	Rétablir une valeur depuis l’historique
 newsRestoreValue	Cliquez sur le pourcentage précédent dans l’historique. Après confirmation, DDCFlow rétablit ce réglage sur l’écran indiqué et ajoute une entrée à l’historique.
+newsNameTitle	DDCFlow pour Windows
+newsNameChange	L’application et le programme d’installation s’appellent désormais DDCFlow. Vos réglages sont conservés. Recréez vos raccourcis de profil après la mise à jour.

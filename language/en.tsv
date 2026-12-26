@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.15.exe --profile "Laptop" or DDCFlow-Rust-0.3.15.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.4.0.exe --profile "Laptop" or DDCFlow-0.4.0.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -685,7 +685,7 @@ writeError	Write failed
 writeFailed	At least one DDC command failed.
 writeInput	Could not switch inputs. Check the active input on the monitor.
 writeVolume	Could not adjust the monitor volume. Check the current value.
-title	DDCFlow · Rust preview
+title	DDCFlow
 brand	DDCFlow
 simulation	Simulation
 readonly	Read only
@@ -712,7 +712,7 @@ localKeys	Enable global profile shortcuts
 single	Single monitor
 oneMore	More actions
 tabs	Sections
-previewVersion	Native Rust preview
+previewVersion	Native preview
 news	Monitor overview, profiles, inputs, controls, automation and diagnostics in a native Windows window.
 sandboxHint	The simulator does not control real monitors.
 shortcutsHelp	Ctrl+Alt+1 · Ctrl+Shift+F2
@@ -986,3 +986,5 @@ newsPromptTitle	Prompts respond immediately
 newsPromptClick	When restoring a value from History, the prompt closes on the first click of Confirm or Cancel.
 newsRestoreTitle	Restore values from history
 newsRestoreValue	Select the previous percentage in History. After you confirm, DDCFlow restores that setting on the monitor shown and records the change as a new entry.
+newsNameTitle	DDCFlow for Windows
+newsNameChange	The app and installer are now called DDCFlow. Your settings are preserved. Recreate your profile shortcuts after updating.

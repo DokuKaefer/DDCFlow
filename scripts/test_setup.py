@@ -25,7 +25,7 @@ class Setup(unittest.TestCase):
         self.env = dict(os.environ, TEMP=str(self.base), TMP=str(self.base))
         self.start = self.work / "Start.lnk"
         self.desktop = self.work / "Desktop.lnk"
-        self.install = self.work / "Programs/DDCFlow Rust"
+        self.install = self.work / "Programs/DDCFlow"
         self.moved = self.work / "App 2"
         self.entry = "DDCFlow-RustPreview"
         with self.assertRaises(FileNotFoundError):
@@ -72,6 +72,7 @@ class Setup(unittest.TestCase):
     def verify_install(self, target, version, options, foreign_link=False):
         self.assertTrue(self.start.exists())
         self.assertEqual(self.desktop.exists(), options or foreign_link)
+        self.assertEqual(self.get("Install", "DisplayName"), "DDCFlow")
         self.assertEqual(self.get("Install", "DisplayVersion"), version)
         self.assertEqual(Path(self.get("Install", "InstallLocation")).resolve(), target.resolve())
         run = self.get("Options", self.entry)
@@ -95,7 +96,7 @@ class Setup(unittest.TestCase):
         return lambda: kernel.CloseHandle(w.HANDLE(held))
 
     def uninstall(self, target, wizard, delayed_unlock=False):
-        un = target / "Uninstall-DDCFlow-Rust.exe"
+        un = target / "Uninstall-DDCFlow.exe"
         self.assertTrue(un.read_bytes() == installer.uninstaller(*installer.unpack(wizard.read_bytes())))
         if delayed_unlock:
             from threading import Timer
@@ -219,6 +220,44 @@ class Setup(unittest.TestCase):
         changed[original.index(blocks[5]) + 200] ^= 1
         struct.pack_into("<I", changed, len(changed) - 4, zlib.crc32(changed[512:-4]))
         self.assertEqual(installer.inspect_parts(changed, []), {"installer-content"})
+
+    def test_preview_migration_and_name_conflict(self):
+        old = self.work / "Programs/DDCFlow Rust"
+        old.mkdir(parents=True)
+        app = old / "DDCFlow-Rust.exe"
+        un = old / "Uninstall-DDCFlow-Rust.exe"
+        app.write_bytes(b"preview")
+        un.write_bytes(b"previous")
+        old_start = self.work / "PreviousStart.lnk"
+        old_start.write_bytes(b"foreign")
+        for section, entries in [
+                ("Install", {"InstallLocation": str(old), "DisplayVersion": "0.3.15",
+                             "UninstallString": f'"{un}"'}),
+                ("Options", {self.entry: f'"{app}" --login'})]:
+            with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, self.key + "\\" + section, 0,
+                                    winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY) as key:
+                for name, value in entries.items():
+                    winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
+        wizard = self.wizard()
+        other = old / installer.PROGRAM
+        other.write_bytes(b"foreign")
+        self.execute(wizard, success=False)
+        self.assertEqual(other.read_bytes(), b"foreign")
+        self.assertTrue(app.exists())
+        other.unlink()
+        release = self.hold_image(app)
+        try:
+            self.execute(wizard, success=False)
+        finally:
+            release()
+        self.execute(wizard)
+        self.assertEqual(self.get("Options", self.entry), f'"{other}" --login')
+        self.assertEqual(self.get("Install", "DisplayName"), "DDCFlow")
+        self.assertFalse(app.exists() or un.exists())
+        self.assertTrue(other.is_file())
+        self.assertEqual(old_start.read_bytes(), b"foreign")
+        self.uninstall(old, wizard)
+        self.assertIsNone(self.get("Options", self.entry))
 
     def test_update_repair_move_and_remove(self):
         previous = self.wizard("0.1.0", True)

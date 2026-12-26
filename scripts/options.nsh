@@ -40,13 +40,28 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+!macro RetirePreviewLink LINK
+  StrCpy $LinkPath "${LINK}"
+  Call ReadShortcut
+  ${If} $LinkTarget == "$PreviousDir\${OLD_PRODUCT}"
+    Delete "$LinkPath"
+  ${EndIf}
+!macroend
+
 Function DetectInstallation
   ReadRegStr $PreviousDir HKCU "${UNINSTALL_KEY}" "InstallLocation"
   ReadRegStr $PreviousVersion HKCU "${UNINSTALL_KEY}" "DisplayVersion"
   ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "UninstallString"
+  StrCpy $PreviousProduct "${PRODUCT}"
+  StrCpy $PreviousUninstall "${UNINSTALL}"
   ${If} $PreviousDir != ""
-  ${AndIf} $0 == '"$PreviousDir\${UNINSTALL}"'
-  ${AndIf} ${FileExists} "$PreviousDir\${UNINSTALL}"
+  ${AndIf} $0 == '"$PreviousDir\${OLD_UNINSTALL}"'
+    StrCpy $PreviousProduct "${OLD_PRODUCT}"
+    StrCpy $PreviousUninstall "${OLD_UNINSTALL}"
+  ${EndIf}
+  ${If} $PreviousDir != ""
+  ${AndIf} $0 == '"$PreviousDir\$PreviousUninstall"'
+  ${AndIf} ${FileExists} "$PreviousDir\$PreviousUninstall"
     ${If} $INSTDIR == "${DEFAULT_DIR}"
       StrCpy $INSTDIR "$PreviousDir"
     ${EndIf}
@@ -69,11 +84,18 @@ Function DetectInstallation
   Call ReadShortcut
   ReadRegStr $ExistingRun HKCU "${RUN_KEY}" "${RUN_VALUE}"
   ${If} $LinkTarget == "$INSTDIR\${PRODUCT}"
-  ${OrIf} $LinkTarget == "$PreviousDir\${PRODUCT}"
+  ${OrIf} $LinkTarget == "$PreviousDir\$PreviousProduct"
     StrCpy $DesktopChoice ${BST_CHECKED}
   ${EndIf}
+  ${If} $PreviousProduct == "${OLD_PRODUCT}"
+    StrCpy $LinkPath "${OLD_DESKTOP}"
+    Call ReadShortcut
+    ${If} $LinkTarget == "$PreviousDir\${OLD_PRODUCT}"
+      StrCpy $DesktopChoice ${BST_CHECKED}
+    ${EndIf}
+  ${EndIf}
   ${If} $ExistingRun == '"$INSTDIR\${PRODUCT}" --login'
-  ${OrIf} $ExistingRun == '"$PreviousDir\${PRODUCT}" --login'
+  ${OrIf} $ExistingRun == '"$PreviousDir\$PreviousProduct" --login'
     StrCpy $StartupChoice ${BST_CHECKED}
   ${EndIf}
   !ifdef TEST_OPTIONS
@@ -104,6 +126,12 @@ Function ValidateDirectory
   ${GetRoot} "$INSTDIR" $0
   StrCmp "$0" "$INSTDIR" denied
   StrCmp "$0\" "$INSTDIR" denied
+  ; A legacy folder must not already contain the new executable names.
+  ${If} $INSTDIR == $PreviousDir
+  ${AndIf} $PreviousProduct == "${OLD_PRODUCT}"
+    IfFileExists "$INSTDIR\${PRODUCT}" denied
+    IfFileExists "$INSTDIR\${UNINSTALL}" denied
+  ${EndIf}
   ${If} $INSTDIR != $PreviousDir
     ; A new installation always gets its own empty directory.
     FindFirst $2 $3 "$INSTDIR\*.*"
@@ -215,14 +243,14 @@ Function CheckOptions
   Call ReadShortcut
   ${If} ${FileExists} "$LinkPath"
   ${AndIf} $LinkTarget != "$INSTDIR\${PRODUCT}"
-  ${AndIf} $LinkTarget != "$PreviousDir\${PRODUCT}"
+  ${AndIf} $LinkTarget != "$PreviousDir\$PreviousProduct"
     MessageBox MB_ICONEXCLAMATION "$(StartConflict)" /SD IDOK
     Abort
   ${EndIf}
   ReadRegStr $ExistingRun HKCU "${RUN_KEY}" "${RUN_VALUE}"
   ${If} $StartupChoice == ${BST_CHECKED}
   ${AndIf} $ExistingRun != ""
-  ${AndIf} $ExistingRun != '"$PreviousDir\${PRODUCT}" --login'
+  ${AndIf} $ExistingRun != '"$PreviousDir\$PreviousProduct" --login'
   ${AndIf} $ExistingRun != '"$INSTDIR\${PRODUCT}" --login'
     MessageBox MB_ICONEXCLAMATION "$(OptionsFailed)" /SD IDOK
     Abort
@@ -232,7 +260,7 @@ Function CheckOptions
     Call ReadShortcut
     ${If} ${FileExists} "$LinkPath"
     ${AndIf} $LinkTarget != "$INSTDIR\${PRODUCT}"
-    ${AndIf} $LinkTarget != "$PreviousDir\${PRODUCT}"
+    ${AndIf} $LinkTarget != "$PreviousDir\$PreviousProduct"
       MessageBox MB_ICONEXCLAMATION "$(ShortcutConflict)" /SD IDOK
       Abort
     ${EndIf}
@@ -245,20 +273,20 @@ Function ApplyOptions
   ClearErrors
   ${If} $DesktopChoice == ${BST_CHECKED}
     ${IfNot} ${FileExists} "$LinkPath"
-    ${OrIf} $LinkTarget == "$PreviousDir\${PRODUCT}"
+    ${OrIf} $LinkTarget == "$PreviousDir\$PreviousProduct"
     ${OrIf} $LinkTarget == "$INSTDIR\${PRODUCT}"
       CreateShortcut "$LinkPath" "$INSTDIR\${PRODUCT}"
     ${Else}
       SetErrors
     ${EndIf}
-  ${ElseIf} $LinkTarget == "$PreviousDir\${PRODUCT}"
+  ${ElseIf} $LinkTarget == "$PreviousDir\$PreviousProduct"
   ${OrIf} $LinkTarget == "$INSTDIR\${PRODUCT}"
     Delete "$LinkPath"
   ${EndIf}
   IfErrors failed
   ${If} $StartupChoice == ${BST_CHECKED}
     WriteRegStr HKCU "${RUN_KEY}" "${RUN_VALUE}" '"$INSTDIR\${PRODUCT}" --login'
-  ${ElseIf} $ExistingRun == '"$PreviousDir\${PRODUCT}" --login'
+  ${ElseIf} $ExistingRun == '"$PreviousDir\$PreviousProduct" --login'
   ${OrIf} $ExistingRun == '"$INSTDIR\${PRODUCT}" --login'
     DeleteRegValue HKCU "${RUN_KEY}" "${RUN_VALUE}"
   ${EndIf}

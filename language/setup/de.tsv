@@ -1,30 +1,30 @@
-CloseApp	Bitte DDCFlow Rust im Infobereich und den API-Test schließen und erneut versuchen.
-Platform	DDCFlow Rust benötigt die 64-Bit-Version von Windows.
-CancelSetup	Möchtest du die Installation von DDCFlow Rust abbrechen?
-WelcomeTitle	DDCFlow Rust {version} installieren
-WelcomeInfo	Dieser Assistent richtet DDCFlow Rust für dein Windows-Konto ein.\n\nDu kannst den Installationsordner auswählen, eine Desktopverknüpfung erstellen und den Autostart einrichten.\n\nFalls DDCFlow Rust läuft, beende es vor dem Update über das Symbol in der Taskleiste.
-DirectorySubtitle	Wo möchtest du DDCFlow Rust installieren?
+CloseApp	Bitte DDCFlow im Infobereich und den API-Test schließen und erneut versuchen.
+Platform	DDCFlow benötigt die 64-Bit-Version von Windows.
+CancelSetup	Möchtest du die Installation von DDCFlow abbrechen?
+WelcomeTitle	DDCFlow {version} installieren
+WelcomeInfo	Dieser Assistent richtet DDCFlow für dein Windows-Konto ein.\n\nDu kannst den Installationsordner auswählen, eine Desktopverknüpfung erstellen und den Autostart einrichten.\n\nFalls DDCFlow läuft, beende es vor dem Update über das Symbol in der Taskleiste.
+DirectorySubtitle	Wo möchtest du DDCFlow installieren?
 NewLocation	Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte. Du kannst auch einen anderen Ordner mit Schreibzugriff wählen.
-InstallingInfo	DDCFlow Rust wird für dein Windows-Konto eingerichtet.
-FinishTitle	DDCFlow Rust {version} ist installiert
-FinishInfo	Du findest DDCFlow Rust im Startmenü. Den Autostart kannst du jederzeit in den Einstellungen ändern.
-UpdateLocation	DDCFlow Rust {previous} wurde gefunden. Wähle den bisherigen Ordner für das Update auf {version} oder einen neuen zum Verschieben. Deine Einstellungen bleiben erhalten.
-RepairLocation	DDCFlow Rust {version} ist bereits installiert. Hier kannst du die Installation erneuern oder einen anderen Ordner wählen.
-NewerVersion	DDCFlow Rust {previous} ist neuer als dieses Setup. Bitte verwende eine aktuelle Version.
-Occupied	Wähle einen leeren Ordner für DDCFlow Rust, damit vorhandene Dateien erhalten bleiben.
-PortableMove	Deine Einstellungen liegen im Programmordner. Aktualisiere am bisherigen Ort oder wechsle in DDCFlow Rust zuerst zum Benutzerordner.
+InstallingInfo	DDCFlow wird für dein Windows-Konto eingerichtet.
+FinishTitle	DDCFlow {version} ist installiert
+FinishInfo	Du findest DDCFlow im Startmenü. Den Autostart kannst du jederzeit in den Einstellungen ändern.
+UpdateLocation	DDCFlow {previous} wurde gefunden. Wähle den bisherigen Ordner für das Update auf {version} oder einen neuen zum Verschieben. Deine Einstellungen bleiben erhalten.
+RepairLocation	DDCFlow {version} ist bereits installiert. Hier kannst du die Installation erneuern oder einen anderen Ordner wählen.
+NewerVersion	DDCFlow {previous} ist neuer als dieses Setup. Bitte verwende eine aktuelle Version.
+Occupied	Wähle einen leeren Ordner für DDCFlow, damit vorhandene Dateien erhalten bleiben.
+PortableMove	Deine Einstellungen liegen im Programmordner. Aktualisiere am bisherigen Ort oder wechsle in DDCFlow zuerst zum Benutzerordner.
 NotWritable	Du kannst hier keine Dateien speichern. Wähle einen beschreibbaren Ordner, zum Beispiel den vorgeschlagenen Benutzerordner.
 InstallFailed	Die Installation konnte nicht abgeschlossen werden. Bitte prüfe die Schreibrechte und versuche es erneut.
 OptionsTitle	Installationsoptionen
 OptionsSubtitle	Diese Auswahl gilt für dein Windows-Konto.
 DesktopOption	Desktopverknüpfung erstellen
-DesktopInfo	Öffne DDCFlow Rust direkt vom Desktop. Im Startmenü findest du es in jedem Fall.
-StartupOption	DDCFlow Rust bei der Windows-Anmeldung starten
-StartupInfo	DDCFlow Rust startet im Infobereich der Taskleiste. Du kannst den Autostart später in den Einstellungen ändern.
-InstallTarget	DDCFlow Rust {version} wird in diesem Ordner installiert.
-RepairTarget	DDCFlow Rust {version} wird in diesem Ordner erneut installiert.
-UpdateTarget	DDCFlow Rust {previous} wird hier auf Version {version} aktualisiert.
-MoveTarget	DDCFlow Rust {previous} wird auf {version} aktualisiert und hierher verschoben. Eigene Profilverknüpfungen musst du neu erstellen.
+DesktopInfo	Öffne DDCFlow direkt vom Desktop. Im Startmenü findest du es in jedem Fall.
+StartupOption	DDCFlow bei der Windows-Anmeldung starten
+StartupInfo	DDCFlow startet im Infobereich der Taskleiste. Du kannst den Autostart später in den Einstellungen ändern.
+InstallTarget	DDCFlow {version} wird in diesem Ordner installiert.
+RepairTarget	DDCFlow {version} wird in diesem Ordner erneut installiert.
+UpdateTarget	DDCFlow {previous} wird hier auf Version {version} aktualisiert.
+MoveTarget	DDCFlow {previous} wird auf {version} aktualisiert und hierher verschoben. Eigene Profilverknüpfungen musst du neu erstellen.
 ShortcutConflict	Auf dem Desktop gibt es bereits eine andere Verknüpfung mit diesem Namen. Benenne sie um oder entferne den Haken für die Desktopverknüpfung.
-StartConflict	Im Startmenü gibt es bereits eine andere Verknüpfung mit dem Namen DDCFlow Rust. Benenne sie um und starte das Setup erneut.
+StartConflict	Im Startmenü gibt es bereits eine andere Verknüpfung mit dem Namen DDCFlow. Benenne sie um und starte das Setup erneut.
 OptionsFailed	Die Verknüpfung oder der Autostart konnte nicht eingerichtet werden. Bitte prüfe die Einstellungen und starte das Setup erneut.

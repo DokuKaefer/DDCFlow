@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="232" viewBox="0 0 912 232" role="img" aria-label="Desktop → Notebook">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#151b24"/><stop offset="1" stop-color="#102c31"/>
+    </linearGradient>
+    <g id="screen">
+      <rect width="150" height="90" rx="8" fill="#141e2b" stroke="currentColor" stroke-width="2"/>
+      <path d="M75 91v14m-21 0h42" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="912" height="232" fill="url(#bg)" rx="18"/>
+  <g font-family="Segoe UI,Arial,sans-serif" text-anchor="middle" fill="#ecf2fa">
+    <g font-size="21" font-weight="600">
+      <text x="221" y="46">Desktop</text>
+      <text x="691" y="46" fill="#75ebcc">Notebook</text>
+    </g>
+    <g color="#8798b0">
+      <use href="#screen" x="59" y="76"/><use href="#screen" x="233" y="76"/>
+    </g>
+    <g color="#52d9c0">
+      <use href="#screen" x="529" y="76"/><use href="#screen" x="703" y="76"/>
+    </g>
+    <g font-size="18">
+      <text x="134" y="127">DisplayPort</text><text x="308" y="127">DisplayPort</text>
+      <text x="604" y="127" fill="#92f5df">HDMI 1</text><text x="778" y="127" fill="#92f5df">HDMI 2</text>
+    </g>
+  </g>
+  <circle cx="456" cy="121" r="31" fill="#096d65"/>
+  <path d="M442 121h28m-11-11 11 11-11 11" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

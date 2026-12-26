@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.15.exe out/DDCFlow-Rust-0.3.15.zip out/DDCFlow-Rust-0.3.15-StreamDeck.zip out/DDCFlow-Rust-0.3.15-Setup-x64.exe out/DDCFlow-Rust-0.3.15-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.0.exe out/DDCFlow-0.4.0.zip out/DDCFlow-0.4.0-StreamDeck.zip out/DDCFlow-0.4.0-Setup-x64.exe out/DDCFlow-0.4.0-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +54,14 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-Die lokale Vorschau 0.3.15 verarbeitet die Bestätigung einer Wiederherstellung aus dem Verlauf direkt im Hauptfenster. Der erste Punkt aus dem [Arbeitsplan](PLAN.md#übergabe-nach-0310) ist seit 0.3.11 umgesetzt. Die weiteren Vorschläge für diesen Entwicklungsabschnitt sind offen. Ältere Prüfprotokolle beschreiben den jeweiligen damaligen Stand. Die installierte oder laufende Version kann vom letzten Build abweichen.
+Die private Vorschau 0.4.0 trägt den Produktnamen **DDCFlow**. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+
+**Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
+
+1. Stream Deck um Profilauswahl und Aktualisieren ergänzen. Zuordnung beim Neuladen erhalten, entfernte Profile kennzeichnen und kurzes Drücken sowie Halten prüfen.
+2. Für die Befehlszeile nur eindeutig passende Seriennummern zulassen. Fehlende und doppelte Werte simulieren. Keine Kennungen ausgeben.
+3. Über den Standard für die portable Speicherung im ZIP entscheiden. Derzeit enthält es keinen Marker. Erststart, vorhandene Daten und Schreibschutz getrennt prüfen.
+4. Bei einem Profilaufruf ohne laufende App die Sperre erklären oder eine ausdrücklich bestätigte Einmalaktion anbieten. Der Lesemodus bleibt verbindlich.
 
 * **Verlauf.** `src/engine.rs` meldet erfolgreiche Wertänderungen mit lokalem Monitorschlüssel. `src/timeline.rs` ordnet die Rückmeldungen den Bedienhandlungen zu, bündelt Mausradschritte und verwaltet die Filter. `src/activity.rs` stellt die Einträge gemeinsam mit den Automatisierungen dar. In `src/workspace.rs` begrenzt die Konfiguration beide Listen unabhängig auf je 100 Einträge. Die Wiederherstellung verwendet den Monitorschlüssel und die Einstellung des Eintrags und läuft nach Bestätigung als einzelne direkte Änderung. `restored` kennzeichnet sie zusätzlich zum ursprünglichen Auslöser. Die Vorschau 0.3.12 ignoriert dieses Feld und lässt es beim erneuten Speichern weg.
 * **Hauptfenster.** `src/placement.rs` liest und schreibt `window.json` im aktiven Konfigurationsordner getrennt von den Einstellungen der Betriebsarten. `GetWindowPlacement` liefert die normale Fenstergröße auch bei Maximierung. Die Umrechnung in Bildschirmkoordinaten berücksichtigt eine links oder oben angeordnete Taskleiste. Die gespeicherten Außenmaße werden mit der DPI des Zielbildschirms skaliert und auf die Arbeitsfläche begrenzt. Ohne gültige Daten bleibt es beim zentrierten Start mit bis zu 1120 × 756 logischen Pixeln.
@@ -62,6 +69,13 @@ Die lokale Vorschau 0.3.15 verarbeitet die Bestätigung einer Wiederherstellung 
 * **Monitorauswahl.** `App::targets` und `src/commands.rs` unterstützen Nummer, Name und Modell. Der XML-Import in `src/import.rs` nutzt bereits eine lokale Zuordnung über `unit_code`. Bei der Erweiterung der Befehlszeile die Sichtbarkeit von Argumenten im Shellverlauf beachten.
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
+
+## Verifikation der Vorschau 0.4.0
+
+* Formatierung und Clippy mit Warnungen als Fehler bestanden. 18 Kerntests und 125 Anwendungstests bestanden, außerdem der separate Lauf der 18 Kerntests und acht Tests des Datenschutzprüfers. Ausschließlich Simulation und isolierte Testdaten. Kein Test an realen Monitoren.
+* Sechs isolierte Setup-Tests bestanden. Der Assistent wurde in allen vier Sprachen durchlaufen. Die Tests umfassen die Umbenennung anhand einer nachgebildeten Installation von 0.3.15, einen blockierten Programmzugriff, Namenskonflikte, Reparatur, Verschieben, Deinstallation und Schutz fremder Einträge. Keine Änderung der echten Installation oder der Anmeldeoptionen.
+* Anwendungsarchiv und Stream-Deck-ZIP gegen die vorgesehenen Inhalte geprüft. Setup und Deinstaller rekonstruiert, alle vier Prüfsummen abgeglichen. Der Modultest mit simulierter Schnittstelle und die Offline-Validierung des entpackten Moduls waren erfolgreich. Die Prüfung am physischen Stream Deck bleibt offen.
+* Die Kopfzeile der Dokumentation nutzt das Anwendungszeichen und eine schematische Darstellung mit zwei erfundenen Profilen. Die lokale Prüfung der Windows-Abhängigkeiten ergab für die ausgewählten Pakete und Versionen passende Einträge in der Lizenzliste. Eine Freigabe zur öffentlichen Verteilung steht weiterhin aus.
 
 ## Verifikation der Vorschau 0.3.15
 

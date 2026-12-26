@@ -1,6 +1,12 @@
-# DDCFlow · Rust-Vorschau
+# DDCFlow · Changelog
 
 ## Unreleased
+
+## [0.4.0](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.0) · 26. Dezember 2026
+
+**Erste private Vorschau im neuen Repository.** Wechsle die Eingänge mehrerer Monitore mit einem Profil und stelle frühere Werte direkt im Verlauf wieder her. Ohne gespeicherte Auswahl startet DDCFlow in der Simulation.
+
+**Beim Update von 0.3.15** bleiben deine Einstellungen erhalten. Beende die App über den Infobereich und erstelle eigene Profilverknüpfungen nach dem Update neu. Die folgenden Änderungen fassen die bisherigen Vorschauversionen zusammen.
 
 ### Added
 
@@ -35,7 +41,7 @@
 * Beim Wechsel des Monitors in der geöffneten Diagnose bleiben die bisherigen Ergebnisse je Bildschirm verfügbar.
 * Unter **Diagnose** siehst du beim Eingeben eines VCP-Codes die zugehörige Funktion. Bei gesperrten Codes bleibt **Code lesen** deaktiviert.
 
-* Das Setup für Windows x64 installiert DDCFlow Rust mit eigenem Startmenüeintrag. Du kannst einen Ordner wählen, eine Desktopverknüpfung und den Autostart einrichten, die Installation reparieren oder verschieben. Bei der Deinstallation bleiben deine Daten erhalten.
+* Das Setup für Windows x64 installiert DDCFlow mit eigenem Startmenüeintrag. Du kannst einen Ordner wählen, eine Desktopverknüpfung und den Autostart einrichten, die Installation reparieren oder verschieben. Bei der Deinstallation bleiben deine Daten erhalten.
 * Unter **Eingänge** bearbeitest du die Monitore nebeneinander. Du kannst Änderungen je Karte speichern oder verwerfen und die Seriennummer auf Wunsch einblenden.
 * Nicht verbundene Monitore kannst du im Profil erkennen und ihre Zuordnung einzeln entfernen.
 * Beim Wechsel des Speicherorts kannst du eine vorhandene Konfiguration am Ziel laden oder die aktuellen Einstellungen mit vorheriger Sicherung übertragen.
@@ -58,6 +64,8 @@
 * Die lokale API hat ein eigenes Testfenster. Über das optionale Stream-Deck-Modul kannst du Profile auswählen und anfordern.
 
 ### Changed
+
+* App, Setup, Startmenü und Stream-Deck-Modul heißen jetzt **DDCFlow**. Die installierte Programmdatei heißt **DDCFlow.exe**.
 
 * Die letzten 100 Automatisierungsvorgänge mit Zeitpunkt, Aktion und Ergebnis findest du jetzt unter **Verlauf → Automatisierungen**. Unter **Alle** erscheinen sie zusammen mit den Wertänderungen.
 
