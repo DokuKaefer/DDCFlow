@@ -47,12 +47,18 @@
 
 ## Getting started
 
-The simulation runs on Windows 10 and 11 (x64). To control real displays, enable **DDC/CI** in each monitor’s menu. Available controls depend on the monitor and the connection. Each computer needs a video connection to every display it will use.
+DDCFlow targets Windows 10 and 11 (x64). To control real displays, enable **DDC/CI** in each monitor’s menu. Available controls depend on the monitor and the connection. Each computer needs a video connection to every display it will use.
 
 | Download | How to start |
 | --- | --- |
 | [Windows setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe) | Install DDCFlow for your Windows account. Setup adds a Start menu entry and offers a desktop shortcut and the option to start in the tray at sign-in. |
 | [App ZIP](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip) | Extract the entire archive and run `DDCFlow-0.4.0.exe`. Settings go to your user folder by default. You can enable portable mode later. |
+
+**Testing for 0.4.0** · We tested this version on Windows 11 (x64) with simulated monitors. We haven’t yet tested it on Windows 10, with physical displays at different scaling settings, with docking stations or with a physical Stream Deck. A full walkthrough with Windows Narrator is also pending.
+
+**Before you start** · The app and installer are unsigned. Compare the SHA-256 hash of your download with the [published checksums](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-SHA256SUMS.txt). If the values differ, do not run the file.
+
+[Source ZIP · v0.4.0](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.4.0.zip) · [Dependency sources and build instructions](docs/SOURCES-0.4.0.md) · [Runtime licences](licenses/Runtime-0.4.0.txt)
 
 ### Try it in a minute
 

@@ -2,7 +2,7 @@
 
 ## Grenzen
 
-Dieses Projekt hat eine eigene lokale Historie. Arbeite im geprüften Projektordner. Andere Projekte sind nur mögliche Lesereferenzen. Kopiere weder Git-Objekte noch lokale Daten, Einstellungen oder Entwicklungsberichte in das Repository. Für eine ausdrücklich beauftragte lokale Übernahme die Quelle nur lesen und die getrennten Zieldaten vorab sichern. Das GitHub-Repository bleibt privat. Für neue Versionen gilt der Release-Ablauf in [docs/PLAN.md](docs/PLAN.md#private-releases). Lokale Zwischenstände bleiben lokal, sofern kein Upload beauftragt ist.
+Dieses Projekt hat eine eigene lokale Historie. Arbeite im geprüften Projektordner. Andere Projekte sind nur mögliche Lesereferenzen. Kopiere weder Git-Objekte noch lokale Daten, Einstellungen oder Entwicklungsberichte in das Repository. Für eine ausdrücklich beauftragte lokale Übernahme die Quelle nur lesen und die getrennten Zieldaten vorab sichern. Das GitHub-Repository ist öffentlich. Für freigegebene Versionen gilt der Release-Ablauf in [docs/PLAN.md](docs/PLAN.md#releases). Lokale Zwischenstände bleiben lokal, sofern kein Upload beauftragt ist.
 
 ## Produkt und Quelltext
 
@@ -18,7 +18,7 @@ Dieses Projekt hat eine eigene lokale Historie. Arbeite im geprüften Projektord
 * Lokale Hooks für dieses Projekt unter `.githooks` aktivieren. Vorher vorhandene Hooks prüfen. Den vollständigen Index vor jedem Commit mit `py -3 scripts/privacy.py --staged` sowie inhaltlich prüfen. Keine Prüfsperre umgehen. Treffer nur maskiert melden. Keine privaten Daten an Prüfdienste senden.
 * Vor einer späteren Freigabe zusätzlich `--history` und `--package` mit sämtlichen fertigen Dateien ausführen. Auch entpackte Installationsinhalte, Tags, Lizenztexte und Bilder separat prüfen. Bei Auffälligkeiten anhalten und korrigieren. Prüfdaten, Rechnerpfade, lokale Profile, Protokolle, EXE, ZIP und Debug-Dateien gehören nicht in Git.
 
-## Private Releases
+## Releases
 
 * Zu jeder neuen freigegebenen Version gehören ein annotierter Tag `v<Version>`, ein regulärer GitHub-Release mit Changelog und geprüften Downloads sowie der Status **Latest** für die neueste Version. Vorabversionen nur auf ausdrücklichen Wunsch erstellen.
-* In beiden READMEs die Versionsnummer, die direkten Downloads und den Link [Release](https://github.com/DokuKaefer/DDCFlow/releases/latest) aktuell halten. Die Datenschutzprüfungen vor dem Push und die Kontrolle des Releases auf GitHub gehören zum Versionsauftrag.
+* In beiden READMEs die Versionsnummer, die direkten Downloads und den Link [Release](https://github.com/DokuKaefer/DDCFlow/releases/latest) aktuell halten. In den Release-Notizen und beiden READMEs die Testgrenzen, den Signaturstatus und die Quellen samt Lizenzhinweisen bei den Downloads angeben. Die Datenschutzprüfungen vor dem Push und die Kontrolle des Releases auf GitHub gehören zum Versionsauftrag.

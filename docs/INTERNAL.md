@@ -54,7 +54,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-Die private Vorschau 0.4.0 trägt den Produktnamen **DDCFlow**. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.0** ist für die öffentliche Verteilung freigegeben. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 
@@ -86,7 +86,13 @@ Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft
 * Formatierung und Clippy mit Warnungen als Fehler bestanden. 18 Kerntests und 125 Anwendungstests bestanden, außerdem der separate Lauf der 18 Kerntests und acht Tests des Datenschutzprüfers. Ausschließlich Simulation und isolierte Testdaten. Kein Test an realen Monitoren.
 * Sechs isolierte Setup-Tests bestanden. Der Assistent wurde in allen vier Sprachen durchlaufen. Die Tests umfassen die Umbenennung anhand einer nachgebildeten Installation von 0.3.15, einen blockierten Programmzugriff, Namenskonflikte, Reparatur, Verschieben, Deinstallation und Schutz fremder Einträge. Keine Änderung der echten Installation oder der Anmeldeoptionen.
 * Anwendungsarchiv und Stream-Deck-ZIP gegen die vorgesehenen Inhalte geprüft. Setup und Deinstaller rekonstruiert, alle vier Prüfsummen abgeglichen. Der Modultest mit simulierter Schnittstelle und die Offline-Validierung des entpackten Moduls waren erfolgreich. Die Prüfung am physischen Stream Deck bleibt offen.
-* Die Kopfzeile der Dokumentation nutzt das Anwendungszeichen und eine schematische Darstellung mit zwei erfundenen Profilen. Die lokale Prüfung der Windows-Abhängigkeiten ergab für die ausgewählten Pakete und Versionen passende Einträge in der Lizenzliste. Eine Freigabe zur öffentlichen Verteilung steht weiterhin aus.
+* Die Kopfzeile der Dokumentation nutzt das Anwendungszeichen und eine schematische Darstellung mit zwei erfundenen Profilen. Die lokale Prüfung der Windows-Abhängigkeiten ergab für die ausgewählten Pakete und Versionen passende Einträge in der Lizenzliste. Die erste Ausgabe erfolgte im privaten Repository.
+
+### Öffentliche Freigabe von 0.4.0
+
+Die Freigabe gilt für den unveränderten Tag `v0.4.0` und die fünf vorhandenen Downloads. Beide READMEs und der GitHub-Release nennen die fehlende digitale Signatur und den Stand der Tests unter Windows 11 x64 mit simulierten Monitoren. Offen bleiben Windows 10, reale Monitor- und Dock-Konfigurationen mit unterschiedlichen Skalierungen, das physische Stream Deck und ein vollständiger Durchlauf mit der Windows-Sprachausgabe.
+
+Die [Quellenübersicht](SOURCES-0.4.0.md) verweist auf den Tag und die 37 Quellarchive für das Windows-Ziel. Die lokalen und die von crates.io abgerufenen Archive stimmen mit den Prüfsummen in `Cargo.lock` überein. Die [Hinweise zu den Laufzeitbibliotheken](../licenses/Runtime-0.4.0.txt) ergänzen die mitgelieferten Lizenztexte. Für die nächste Version die ergänzenden Hinweise auch in die Paketprüfung und die Paketliste aufnehmen.
 
 ## Verifikation der Vorschau 0.3.15
 

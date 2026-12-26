@@ -2,22 +2,22 @@
 
 ## Git und Datenschutz
 
-Das GitHub-Repository **DDCFlow** bleibt privat. Für freigegebene Versionen gilt der [Release-Ablauf](#private-releases). Die lokale Lesereferenz bleibt unverändert. Zwischenstände nur auf ausdrücklichen Auftrag übertragen.
+Das GitHub-Repository **DDCFlow** ist öffentlich. Für freigegebene Versionen gilt der [Release-Ablauf](#releases). Die lokale Lesereferenz bleibt unverändert. Zwischenstände nur auf ausdrücklichen Auftrag übertragen.
 
 - Nur im geprüften Projektordner arbeiten. Fremde Arbeitsverzeichnisse und deren Git-Daten bleiben unverändert. Keine Übernahme von Git-Objekten oder lokalen Berichten. Eine ausdrücklich beauftragte Übernahme von Einstellungen bleibt im privaten Konfigurationsordner der Vorschau. Vorher die Zieldaten sichern, anschließend Zuordnungen und unveränderte Quelle prüfen.
 - Beiträge für Leser schreiben, die DDCFlow zum ersten Mal sehen. Kommentare erläutern den Code, seine Wirkung und seine Grenzen. Keine Projektvergleiche, historischen Versionsverweise oder privaten Entstehungsnotizen. Erforderliche Lizenz- und Urheberhinweise erhalten.
 - Vor jedem Commit effektiven Autor und Committer einschließlich Umgebungsvariablen und Signaturen prüfen. Ausschließlich DokuKaefer und die bestätigte Noreply-Adresse verwenden. Keine globalen Änderungen.
 - Dateien einzeln vormerken und den vollständigen Git-Index inhaltlich und mit dem lokalen Prüfer kontrollieren. Keine persönlichen Namen, Mailadressen, Benutzer- oder Rechnernamen, privaten Pfade, Zugangsdaten, echten Gerätekennungen, EDID-Datensätze, Profile, private Koordinaten, Sicherungen oder Protokolle einchecken. Ausschließlich erfundene Testdaten. Die Offline-Ortssuche enthält ausschließlich gerundete, öffentliche Ortsmittelpunkte aus GeoNames. Keine Suchanfragen, Ortswahl oder Nutzerstandorte aufnehmen. Funde nur maskiert melden.
 - Pfade im Build ersetzen. EXE inklusive UTF-16, Debug-Sektionen und PDB-Verweisen sowie spätere Pakete samt entpackten Inhalten getrennt prüfen. Buildausgaben und Aufnahmen des Desktops bleiben lokal. Für die READMEs ausschließlich geprüfte Vektorgrafiken oder direkt vom Simulator erzeugte PNGs verwenden. Vor der Aufnahme in Git alle Sprach- und Farbvarianten auf Inhalte und Metadaten kontrollieren. Die Freigabe je Dateiname und Prüfsumme ist in [INTERNAL.md](INTERNAL.md#bilder-für-die-readmes) beschrieben. Bei unklaren Funden anhalten.
-- Vor einem genehmigten Push Kontozuordnung, Zieladresse, private Sichtbarkeit und erwarteten Stand kontrollieren. Gesamte erreichbare Historie einschließlich Dateinamen, Nachrichten und Tag-Metadaten prüfen. Nur den überprüften Hauptbranch und den zum Versionsauftrag gehörenden Tag übertragen.
-- Eine öffentliche Veröffentlichung ist eine eigene Entscheidung. Dafür Kontosichtbarkeit, Name, rechtliche Angaben, Lizenzen und Datenschutz einzeln prüfen.
+- Vor einem genehmigten Push Kontozuordnung, Zieladresse, öffentliche Sichtbarkeit und erwarteten Stand kontrollieren. Gesamte erreichbare Historie einschließlich Dateinamen, Nachrichten und Tag-Metadaten prüfen. Nur den überprüften Hauptbranch und den zum Versionsauftrag gehörenden Tag übertragen.
+- Für jede freigegebene Version die Lizenzhinweise und den Zugang zu den passenden Quellen prüfen. Testgrenzen und Signaturstatus direkt bei den Downloads angeben.
 
-## Private Releases
+## Releases
 
 1. Zu jeder neuen freigegebenen Version den Changelog für Anwender abschließen und die Änderungen in `docs/RELEASE-<Version>.md` zusammenfassen. In beiden READMEs den Link `/releases/latest` mit der aktuellen Versionsnummer beschriften und die direkten Downloadlinks abgleichen.
-2. Setup, EXE, App-ZIP, Stream-Deck-ZIP und SHA-256-Datei prüfen. Nach den lokalen Datenschutzprüfungen den Versionscommit und den annotierten Tag `v<Version>` gemeinsam ins private Repository übertragen.
+2. Setup, EXE, App-ZIP, Stream-Deck-ZIP und SHA-256-Datei prüfen. Nach den lokalen Datenschutzprüfungen den Versionscommit und den annotierten Tag `v<Version>` gemeinsam ins öffentliche Repository übertragen.
 3. Den Release zum Tag mit den geprüften Dateien und den Release-Notizen anlegen. Die neueste Version regulär als **Latest** kennzeichnen. Nur auf ausdrücklichen Wunsch einen Pre-Release erstellen. Ein Pre-Release ersetzt den letzten regulären Release nicht.
-4. Private Sichtbarkeit, Zielcommit, Release-Text, Dateinamen und SHA-256-Werte auf GitHub kontrollieren. Für die neueste reguläre Version zusätzlich prüfen, dass `/releases/latest` auf ihren Tag verweist. Bei reinen Textkorrekturen den bestehenden Release bearbeiten und Tag sowie Downloads beibehalten.
+4. Öffentliche Sichtbarkeit, Zielcommit, Release-Text, Dateinamen und SHA-256-Werte auf GitHub kontrollieren. Für die neueste reguläre Version zusätzlich prüfen, dass `/releases/latest` auf ihren Tag verweist. Bei reinen Textkorrekturen den bestehenden Release bearbeiten und Tag sowie Downloads beibehalten.
 
 ## Anwendung
 
@@ -27,7 +27,7 @@ Die Windows-App hat eine native Rust-Oberfläche. Anthrazit, türkise Akzente, d
 2. Profile, Eingänge, Steuerung, Automatisierung, Diagnose, Einstellungen und Changelog in vier Sprachen. Unbestätigte Bearbeitung und Navigation dürfen keine Gerätebefehle auslösen.
 3. Tests mit virtuellen Geräten. Windows-Geräte ausschließlich nach Auswahl einlesen. Die Betriebsart darf gespeichert werden. Direkte Eingaben in der App und im Infobereich dürfen die ausgewählten Monitore steuern. Die Freigabe für Automatik und externe Änderungen gilt nur für die Sitzung. Bei Hardwareprüfungen nur lesen. Für Schreibtests ist ein gesonderter Auftrag nötig.
 4. Tastatur, Infobereich, Skalen, Bildschirmhinweise, Zeitpläne, Import und Schnittstellen einzeln prüfen. Den Teststand und offene Punkte in [INTERNAL.md](INTERNAL.md) festhalten.
-5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung sind Geräte- und Kompatibilitätstests, Paketprüfung, Barrierefreiheit und vollständige Lizenzunterlagen erforderlich.
+5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung Pakete und Lizenzunterlagen prüfen. Den Stand der Geräte-, Kompatibilitäts- und Barrierefreiheitstests dokumentieren. Für 0.4.0 sind die [offenen Prüfungen](INTERNAL.md#verifikation-der-vorschau-040) bei der Freigabe ausdrücklich berücksichtigt.
 
 ## Übergabe zu DDCFlow 0.4.0
 

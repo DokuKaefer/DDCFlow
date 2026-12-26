@@ -47,12 +47,18 @@
 
 ## Erste Schritte
 
-Für die Simulation genügt Windows 10 oder 11 (x64). Um echte Monitore zu steuern, muss **DDC/CI** im Bildschirmmenü aktiviert sein. Welche Funktionen verfügbar sind, hängt vom Monitor und der Verbindung ab. Jeder Rechner braucht eine eigene Bildverbindung zu den Monitoren, die er nutzen soll.
+DDCFlow ist für Windows 10 und 11 (x64) ausgelegt. Um echte Monitore zu steuern, muss **DDC/CI** im Bildschirmmenü aktiviert sein. Welche Funktionen verfügbar sind, hängt vom Monitor und der Verbindung ab. Jeder Rechner braucht eine eigene Bildverbindung zu den Monitoren, die er nutzen soll.
 
 | Variante | So startest du |
 | --- | --- |
 | [Windows-Setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe) | Installiere DDCFlow für dein Windows-Konto. Startmenüeintrag, optionales Desktopsymbol und Autostart im Infobereich sind im Setup enthalten. |
 | [ZIP ohne Installation](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip) | Entpacke das gesamte Archiv. Starte `DDCFlow-0.4.0.exe`. Die Einstellungen liegen zunächst im Benutzerordner. Den portablen Modus kannst du später einschalten. |
+
+**Teststand für 0.4.0** · Wir haben diese Version unter Windows 11 (x64) mit simulierten Monitoren getestet. Tests unter Windows 10, mit echten Monitoren bei unterschiedlicher Skalierung, mit Dockingstationen und mit einem physischen Stream Deck stehen noch aus. Auch ein vollständiger Test mit der Windows-Sprachausgabe ist noch offen.
+
+**Vor dem Start** · App und Setup sind nicht digital signiert. Vergleiche die SHA-256-Prüfsumme deines Downloads mit der [Prüfsummenliste](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-SHA256SUMS.txt). Bei einer Abweichung starte die Datei nicht.
+
+[Quellcode als ZIP · v0.4.0](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.4.0.zip) · [Abhängigkeiten und Build-Anleitung](docs/SOURCES-0.4.0.md) · [Lizenzen der Laufzeitbibliotheken](licenses/Runtime-0.4.0.txt)
 
 ### In einer Minute ausprobieren
 
