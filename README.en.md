@@ -14,11 +14,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe"><img src="docs/setup-en.svg" height="48" alt="Download Windows setup for x64"></a><br>
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip">App ZIP</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-StreamDeck.zip">Stream Deck</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/latest">Release v0.4.0</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-SHA256SUMS.txt">SHA-256</a>
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1-Setup-x64.exe"><img src="docs/setup-en.svg" height="48" alt="Download Windows setup for x64"></a><br>
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1.zip">App ZIP</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1-StreamDeck.zip">Stream Deck</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/latest">Release v0.4.1</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1-SHA256SUMS.txt">SHA-256</a>
 </p>
 <p align="center">
   <a href="#getting-started">Getting started</a> ·
@@ -51,14 +51,14 @@ DDCFlow targets Windows 10 and 11 (x64). To control real displays, enable **DDC/
 
 | Download | How to start |
 | --- | --- |
-| [Windows setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe) | Install DDCFlow for your Windows account. Setup adds a Start menu entry and offers a desktop shortcut and the option to start in the tray at sign-in. |
-| [App ZIP](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip) | Extract the entire archive and run `DDCFlow-0.4.0.exe`. Settings go to your user folder by default. You can enable portable mode later. |
+| [Windows setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1-Setup-x64.exe) | Install DDCFlow for your Windows account. Setup adds a Start menu entry and offers a desktop shortcut and the option to start in the tray at sign-in. |
+| [App ZIP](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1.zip) | Extract the entire archive and run `DDCFlow-0.4.1.exe`. Settings go to your user folder by default. You can enable portable mode later. |
 
-**Testing for 0.4.0** · We tested this version on Windows 11 (x64) with simulated monitors. We haven’t yet tested it on Windows 10, with physical displays at different scaling settings, with docking stations or with a physical Stream Deck. A full walkthrough with Windows Narrator is also pending.
+**Testing for 0.4.1** · We tested this version on Windows 11 (x64) with simulated monitors. We haven’t yet tested it on Windows 10, with physical displays at different scaling settings, with docking stations or with a physical Stream Deck. A full walkthrough with Windows Narrator is also pending.
 
-**Before you start** · The app and installer are unsigned. Compare the SHA-256 hash of your download with the [published checksums](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-SHA256SUMS.txt). If the values differ, do not run the file.
+**Before you start** · The app and installer are unsigned. Compare the SHA-256 hash of your download with the [published checksums](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1-SHA256SUMS.txt). If the values differ, do not run the file.
 
-[Source ZIP · v0.4.0](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.4.0.zip) · [Dependency sources and build instructions](docs/SOURCES-0.4.0.md) · [Runtime licences](licenses/Runtime-0.4.0.txt)
+[Source ZIP · v0.4.1](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.4.1.zip) · [Dependency sources and build instructions](docs/SOURCES-0.4.1.md) · [Runtime licences](licenses/Runtime-0.4.1.txt)
 
 ### Try it in a minute
 
@@ -79,9 +79,11 @@ For a read-only check, quit DDCFlow from the tray and start the installed `DDCFl
 To control real displays after a read-only check, restart DDCFlow without `--read-only`. **Lock automation** leaves manual control available. Choose **Read only** to block manual changes too. Your session continues while DDCFlow runs in the tray.
 
 <details>
-<summary>Update from 0.3.15 or transfer existing settings</summary>
+<summary>Updating DDCFlow and transferring existing settings</summary>
 
-**Updating from 0.3.15** · Quit DDCFlow from the system tray first. Setup detects the previous installation and keeps your settings. Recreate your own profile shortcuts because the installed program is now called `DDCFlow.exe`. If a separate edition already uses the same Start menu shortcut, rename that shortcut and choose an empty folder for this installation.
+**Updating to 0.4.1** · Quit DDCFlow from the system tray first. Setup detects the previous installation and keeps your settings and profiles. If you use the ZIP with portable storage, extract it into the same folder and update your shortcuts to point to the new executable.
+
+**If you are upgrading directly from 0.3.15**, recreate your profile shortcuts because the installed program is now called `DDCFlow.exe`. If a separate edition already uses the same Start menu shortcut, rename that shortcut and choose an empty folder for this installation.
 
 To copy settings from a separate older installation, see the [migration guide in German](GUIDE.md#vorhandene-einstellungen-übernehmen). Review the display mappings and active rules afterwards.
 
@@ -187,7 +189,7 @@ Select **Profiles → Import ClickMonitorDDC XML settings** and choose your `Cli
 
 ## Stream Deck and local API
 
-1. Extract the [Stream Deck module](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-StreamDeck.zip) for Stream Deck 7.1 or later. Keep DDCFlow running while you use it.
+1. Extract the [Stream Deck module](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.1/DDCFlow-0.4.1-StreamDeck.zip) for Stream Deck 7.1 or later. Keep DDCFlow running while you use it.
 2. Enable **Settings → Stream Deck and local API → Allow local access**. Choose **Open API tester** to check the connection and read the profile list without switching inputs.
 3. The first press selects the first profile. Hold the key for at least **0.75 seconds** to cycle through profiles. Tap to request the selected profile. You may still need to confirm the switch in DDCFlow.
 
@@ -221,7 +223,7 @@ Run the following examples individually from the installation folder.
 
 ## Privacy
 
-**Update checks in development after 0.4.0** · Choose **Settings → Updates → Check for updates** to check the latest stable release once. Automatic checks stay off until you confirm them. You can choose once a day, once a week or every 30 days. A bell by the changelog and in the tray menu leads to the changes. Choose **Later** to hide the reminder until the next successful check or **Skip this version** to dismiss it for that release.
+**Update checks** · Choose **Settings → Updates → Check for updates** to check the latest stable release once. Automatic checks stay off until you confirm them. You can choose once a day, once a week or every 30 days. A bell by the changelog and in the tray menu leads to the changes. Choose **Later** to hide the reminder until the next successful check or **Skip this version** to dismiss it for that release.
 
 GitHub sees your IP address during each check. DDCFlow uses no sign-in or cookies and sends no device data, usage data or installation ID. It compares versions locally. Only **Open release on GitHub** opens your browser, which uses its own privacy settings. The notice does not independently verify the release. DDCFlow never downloads or installs updates.
 
@@ -243,4 +245,4 @@ Right-click the DDCFlow icon in the tray and choose **Quit** in the lower right.
 
 </details>
 
-[Manual in German](GUIDE.md) · [Source code for v0.4.0](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.0) · [License](LICENSE) · [Dependencies and city data](licenses/Dependencies.md) · [Icons](licenses/Lucide.txt)
+[Manual in German](GUIDE.md) · [Source code for v0.4.1](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.1) · [License](LICENSE) · [Dependencies and city data](licenses/Dependencies.md) · [Icons](licenses/Lucide.txt)

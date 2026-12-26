@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.0.exe out/DDCFlow-0.4.0.zip out/DDCFlow-0.4.0-StreamDeck.zip out/DDCFlow-0.4.0-Setup-x64.exe out/DDCFlow-0.4.0-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.1.exe out/DDCFlow-0.4.1.zip out/DDCFlow-0.4.1-StreamDeck.zip out/DDCFlow-0.4.1-Setup-x64.exe out/DDCFlow-0.4.1-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +54,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-**DDCFlow 0.4.0** ist für die öffentliche Verteilung freigegeben. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.1** ergänzt die freiwillige Update-Suche. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 
@@ -70,7 +70,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
 
-## Update-Suche im Entwicklungsstand
+## Update-Suche in 0.4.1
 
 Die Update-Suche läuft getrennt von Geräteaufträgen, Profilen, Automatisierung und lokalem Changelog. Die isolierte Simulation und der API-Test starten keine Online-Prüfung. Im normalen Betrieb erlaubt nur ein manueller Klick oder die bestätigte Option eine Anfrage. Die Automatik ist anfangs aus. Die Intervalle betragen 24 Stunden, sieben oder 30 Tage ab dem letzten abgeschlossenen Versuch. Der Sekundentimer prüft die Fälligkeit und übernimmt fertige Ergebnisse. Manuelle und automatische Anfragen teilen einen Hintergrundthread pro laufender Prüfung.
 
@@ -105,7 +105,7 @@ Alle zehn lokalen Datenschutztests bestanden. GitHub hat die drei Vorlagen einsc
 
 ## Codesignierung mit der SignPath Foundation
 
-Zurückgestellt. Version 0.4.0 bleibt unsigniert. Die [SignPath Foundation](https://signpath.org/) kommt für die kostenlose Signierung der Windows-Dateien infrage. Im Zertifikat steht die Stiftung als Herausgeber. Für Desktop-Apps prüft sie die Reputation des Projekts. Eine Aufnahme ist offen. Bei der Wiedervorlage die [Bedingungen](https://signpath.org/terms) mit der öffentlichen Release-Historie und den bisherigen Rückmeldungen abgleichen.
+Zurückgestellt. Die Versionen 0.4.0 und 0.4.1 sind unsigniert. Die [SignPath Foundation](https://signpath.org/) kommt für die kostenlose Signierung der Windows-Dateien infrage. Im Zertifikat steht die Stiftung als Herausgeber. Für Desktop-Apps prüft sie die Reputation des Projekts. Eine Aufnahme ist offen. Bei der Wiedervorlage die [Bedingungen](https://signpath.org/terms) mit der öffentlichen Release-Historie und den bisherigen Rückmeldungen abgleichen.
 
 1. Vor einem Antrag die Rollen für Änderungen, Prüfung und Freigabe, Mehrfaktorauthentifizierung sowie die Angaben zum Datenschutz klären. Die geforderte „Code signing policy“ auf der Projektseite und bei den Downloads einplanen.
 2. Für die [GitHub-Integration](https://docs.signpath.io/trusted-build-systems/github) müssen alle Jobs bis zur Signaturanfrage auf von GitHub bereitgestellten Runnern laufen. Den Build aus dem freigegebenen Quellstand nachvollziehbar machen und jede Signierung manuell freigeben. Die bisherige lokale Erstellung allein genügt dafür nicht.
@@ -124,6 +124,13 @@ Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnel
 
 Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft. Die separate Erzeugung der Bilder und der Testlauf mit 18 Kern- und 126 Anwendungstests sowie Formatprüfung und Clippy waren erfolgreich. Die neun Datenschutztests prüfen auch, dass eine umbenannte oder veränderte PNG-Datei und der Wechsel zum ausführbaren Dateimodus gesperrt sind. Kein Zugriff auf physische Monitore.
 
+## Verifikation von 0.4.1
+
+* Unter Windows 11 x64 bestanden die Formatprüfung, 23 Kerntests, 132 Anwendungstests, der separate Kerntestlauf, Clippy mit Warnungen als Fehler und zehn Datenschutztests. Die Monitore waren simuliert. Die Grenzen für Windows 10, physische Monitore, Dockingstationen, Stream Deck und Windows-Sprachausgabe gelten weiterhin.
+* Alle sechs isolierten Setup-Tests bestanden, einschließlich der Assistentenseiten in vier Sprachen. Ein zusätzlicher Test mit zwei Testassistenten und den Versionsangaben 0.4.0 und 0.4.1 erhielt die simulierten Optionen, Verknüpfungen und portablen Testdateien. Die neuen Lizenzhinweise wurden ergänzt. Die Testdateien blieben auch bei der Deinstallation erhalten.
+* Beide ZIP-Archive, die installierten Dateien und der Deinstaller wurden geprüft. Das entpackte Stream-Deck-Modul enthält das erwartete Manifest, die Symbole und dieselbe EXE. Der Modulversuch mit lokal simuliertem Gegenüber und der Vergleich aller vier SHA-256-Werte bestanden.
+* Die [Quellenübersicht](SOURCES-0.4.1.md) und die 37 lokalen Quellarchive stimmen mit den festgeschriebenen Abhängigkeiten überein. Die [Laufzeithinweise](../licenses/Runtime-0.4.1.txt) liegen im Setup und beiden ZIP-Archiven unter `licenses/Runtime.txt`. Die 24 freigegebenen PNG-Dateien sind unverändert und wurden anhand der Prüfsummen und Metadaten kontrolliert.
+
 ## Verifikation der Vorschau 0.4.0
 
 * Formatierung und Clippy mit Warnungen als Fehler bestanden. 18 Kerntests und 125 Anwendungstests bestanden, außerdem der separate Lauf der 18 Kerntests und acht Tests des Datenschutzprüfers. Ausschließlich Simulation und isolierte Testdaten. Kein Test an realen Monitoren.
@@ -135,7 +142,7 @@ Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft
 
 Die Freigabe gilt für den unveränderten Tag `v0.4.0` und die fünf vorhandenen Downloads. Beide READMEs und der GitHub-Release nennen die fehlende digitale Signatur und den Stand der Tests unter Windows 11 x64 mit simulierten Monitoren. Offen bleiben Windows 10, reale Monitor- und Dock-Konfigurationen mit unterschiedlichen Skalierungen, das physische Stream Deck und ein vollständiger Durchlauf mit der Windows-Sprachausgabe.
 
-Die [Quellenübersicht](SOURCES-0.4.0.md) verweist auf den Tag und die 37 Quellarchive für das Windows-Ziel. Die lokalen und die von crates.io abgerufenen Archive stimmen mit den Prüfsummen in `Cargo.lock` überein. Die [Hinweise zu den Laufzeitbibliotheken](../licenses/Runtime-0.4.0.txt) ergänzen die mitgelieferten Lizenztexte. Für die nächste Version die ergänzenden Hinweise auch in die Paketprüfung und die Paketliste aufnehmen.
+Die [Quellenübersicht](SOURCES-0.4.0.md) verweist auf den Tag und die 37 Quellarchive für das Windows-Ziel. Die lokalen und die von crates.io abgerufenen Archive stimmen mit den Prüfsummen in `Cargo.lock` überein. Die [Hinweise zu den Laufzeitbibliotheken](../licenses/Runtime-0.4.0.txt) ergänzen die mitgelieferten Lizenztexte. Seit 0.4.1 sind diese Hinweise auch in den Paketen und ihrer Prüfung enthalten.
 
 ## Verifikation der Vorschau 0.3.15
 

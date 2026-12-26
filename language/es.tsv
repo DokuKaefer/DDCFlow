@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-0.4.0.exe --profile "Laptop" o DDCFlow-0.4.0.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-0.4.1.exe --profile "Laptop" o DDCFlow-0.4.1.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -829,6 +829,7 @@ timeDone	Listo
 nextPage	Página siguiente
 previousPage	Página anterior
 dateFormat	AAAA-MM-DD
+buildDay27	27 de diciembre de 2026
 buildDay26	26 de diciembre de 2026
 buildDay25	25 de diciembre de 2026
 buildDay24	24 de diciembre de 2026
@@ -1015,5 +1016,7 @@ updateBrowser	Abrir versión en GitHub
 updateLater	Más tarde
 updateSkip	Omitir esta versión
 updateBrowserError	No se pudo abrir la página de GitHub.
+newsUpdatesTitle	Búsqueda opcional de actualizaciones
+newsUpdatePrivacy	La búsqueda automática está desactivada de forma predeterminada. GitHub ve tu dirección IP en cada consulta. Tú decides cuándo descargar e instalar una actualización.
 newsUpdateChecks	En Ajustes puedes buscar actualizaciones en GitHub manualmente o con la frecuencia que elijas. Una campana junto al registro de cambios y en la bandeja indica que hay una nueva versión.
 newsUnreleased	Sin publicar

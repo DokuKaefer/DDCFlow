@@ -97,13 +97,13 @@ def checked_zip(path, files, names):
 
 NOTICES = ["LICENSE", "README.md", "CHANGELOG.md", "licenses/Dependencies.md",
               "licenses/Lucide.txt", "licenses/Rust-MIT.txt", "licenses/windows-link-0.2.1-MIT.txt",
-              "licenses/windows-sys-0.61.2-MIT.txt"]
+              "licenses/windows-sys-0.61.2-MIT.txt", "licenses/Runtime.txt"]
 
 
 def notices():
     # Keep the offline manual self-contained, without GitHub navigation or images.
-    return {name: (ROOT / ("GUIDE.md" if name == "README.md" else name)).read_bytes()
-            for name in NOTICES}
+    sources = {"README.md": "GUIDE.md", "licenses/Runtime.txt": f"licenses/Runtime-{VERSION}.txt"}
+    return {name: (ROOT / sources.get(name, name)).read_bytes() for name in NOTICES}
 
 
 def main():

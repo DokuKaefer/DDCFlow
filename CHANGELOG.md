@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.4.1](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.1) · 27. Dezember 2026
+
 ### Added
 
 * Unter **Einstellungen → Updates** kannst du bei GitHub nach neuen Versionen suchen. Auf Wunsch prüft DDCFlow täglich, wöchentlich oder alle 30 Tage. Die automatische Suche ist anfangs ausgeschaltet. Bei jeder Prüfung sieht GitHub deine IP-Adresse.
