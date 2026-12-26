@@ -1,6 +1,6 @@
 **Ein Profil wechselt alle Bildschirme vom PC zum Notebook.** Mit DDCFlow für Windows 10 und 11 (x64) kannst du außerdem Helligkeit, Kontrast und Lautstärke direkt am Rechner regeln, soweit deine Monitore DDC/CI unterstützen.
 
-### In dieser Vorschau
+### Neu in DDCFlow 0.4.0
 
 - **Profile und Schnellwechsel** · Lege pro Monitor einen Eingang fest und wechsle über das Hauptfenster oder das Symbol im Infobereich.
 - **Verlauf mit Wiederherstellung** · Das Uhrsymbol öffnet die letzten Änderungen am gewählten Monitor. Klicke einen früheren Wert an und bestätige einmal, um ihn wiederherzustellen. DDCFlow speichert bis zu 100 Änderungen und bündelt Mausradschritte nach 1,5 Sekunden Pause.
@@ -19,9 +19,9 @@
 
 ### Umstieg von 0.3.15
 
-Beende die Vorschau über den Infobereich. Das Setup erkennt deine bisherige Installation. Die Einstellungen bleiben erhalten. App und Setup heißen jetzt **DDCFlow**. Erstelle eigene Profilverknüpfungen nach der Aktualisierung neu, weil die installierte Datei nun `DDCFlow.exe` heißt.
+Beende DDCFlow über den Infobereich. Das Setup erkennt deine bisherige Installation. Die Einstellungen bleiben erhalten. App und Setup heißen jetzt **DDCFlow**. Erstelle eigene Profilverknüpfungen nach der Aktualisierung neu, weil die installierte Datei nun `DDCFlow.exe` heißt.
 
 > [!IMPORTANT]
-> Die Vorschau wurde mit KI-Unterstützung entwickelt. Ein unabhängiges Sicherheitsaudit liegt nicht vor. Starte zum Ausprobieren in der Simulation. Prüfe vor dem ersten Eingangswechsel, wie du den bisherigen Anschluss am Monitor selbst wieder auswählst. Bei einem Eingang ohne Signal bleibt der Bildschirm möglicherweise dunkel.
+> **DDCFlow wurde mit KI-Unterstützung entwickelt.** Ein unabhängiges Sicherheitsaudit liegt nicht vor. Wir empfehlen, die Funktionen zunächst in der Simulation auszuprobieren. Prüfe vor dem ersten Eingangswechsel, wie du den bisherigen Anschluss am Monitor manuell wieder auswählst. Bei einem Eingang ohne Signal kann der Bildschirm dunkel bleiben.
 
-[Alle Änderungen](https://github.com/DokuKaefer/DDCFlow/blob/v0.4.0/CHANGELOG.md) · [Erste Schritte](https://github.com/DokuKaefer/DDCFlow/blob/v0.4.0/README.md#erste-schritte) · [Handbuch](https://github.com/DokuKaefer/DDCFlow/blob/v0.4.0/GUIDE.md) · [English](https://github.com/DokuKaefer/DDCFlow/blob/v0.4.0/README.en.md)
+[Alle Änderungen](https://github.com/DokuKaefer/DDCFlow/blob/v0.4.0/CHANGELOG.md) · [Erste Schritte](https://github.com/DokuKaefer/DDCFlow/blob/main/README.md#erste-schritte) · [Handbuch](https://github.com/DokuKaefer/DDCFlow/blob/v0.4.0/GUIDE.md) · [English](https://github.com/DokuKaefer/DDCFlow/blob/main/README.en.md)

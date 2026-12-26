@@ -17,7 +17,7 @@
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe"><img src="docs/setup-de.svg" height="48" alt="Windows-Setup für x64 herunterladen"></a><br>
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip">ZIP ohne Installation</a> &nbsp; · &nbsp;
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-StreamDeck.zip">Stream Deck</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.0">Vorschau 0.4.0</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/latest">Release v0.4.0</a> &nbsp; · &nbsp;
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-SHA256SUMS.txt">SHA-256</a>
 </p>
 <p align="center">
@@ -33,8 +33,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Vor dem ersten Wechsel**
-> DDCFlow ist eine mit KI-Unterstützung entwickelte Vorschau. Ein unabhängiges Sicherheitsaudit liegt nicht vor. Teste deine Profile zuerst in der **Simulation**. Prüfe, wie du den Eingang am Monitor von Hand zurückstellst. Nach einem Wechsel kann das Bild ausbleiben oder der bisherige Rechner den Monitor nicht mehr erreichen.
+> **DDCFlow wurde mit KI-Unterstützung entwickelt.** Ein unabhängiges Sicherheitsaudit liegt nicht vor. Wir empfehlen, die Funktionen zunächst in der Simulation auszuprobieren. Prüfe vor dem ersten Eingangswechsel, wie du den bisherigen Anschluss am Monitor manuell wieder auswählst. Bei einem Eingang ohne Signal kann der Bildschirm dunkel bleiben.
 
 ## Erste Schritte
 
@@ -43,7 +42,7 @@
 3. **Geräte prüfen.** Aktiviere DDC/CI im Bildschirmmenü. Beende die App über den Infobereich und starte die installierte `DDCFlow.exe` mit `--read-only`. Wähle unter **Einstellungen → Betriebsart** die Windows-Monitore. Unter **Diagnose → Werte auslesen** siehst du, was der Monitor über die aktuelle Verbindung meldet.
 4. **Selbst steuern.** Wähle beim normalen Start unter **Einstellungen → Betriebsart** die Windows-Monitore. Die Direktsteuerung kann jetzt echte Werte ändern. Aktiviere die Automatik erst, wenn du alle Ziele geprüft hast. Die Freigabe gilt für diese Sitzung.
 
-**Update von 0.3.15** · Beende die Vorschau über den Infobereich. Das Setup erkennt deine Installation und behält die Einstellungen. Erstelle eigene Profilverknüpfungen neu, da die installierte Datei nun `DDCFlow.exe` heißt. Für den Umstieg von einer separat installierten Ausgabe siehe [Installation und Datenübernahme](GUIDE.md#start).
+**Update von 0.3.15** · Beende DDCFlow über den Infobereich. Das Setup erkennt deine Installation und behält die Einstellungen. Erstelle eigene Profilverknüpfungen neu, da die installierte Datei nun `DDCFlow.exe` heißt. Für den Umstieg von einer separat installierten Ausgabe siehe [Installation und Datenübernahme](GUIDE.md#start).
 
 ## Profile und Verlauf
 
@@ -53,7 +52,7 @@ Ein Profil speichert pro Monitor einen Eingang. Im Beispiel oben wechselt **Note
 | --- | --- |
 | Mehrere Eingänge umschalten | Lege unter **Profile → Neues Profil** die Ziele fest. Speichern ändert noch keinen Eingang. Rufe das Profil über den Schnellwechsel oder im Infobereich auf. |
 | Einen früheren Wert wiederherstellen | Öffne **Verlauf** oder das Uhrsymbol am Monitor. Klicke den vorherigen Prozentwert an und bestätige. Die Wiederherstellung erzeugt einen neuen Eintrag. |
-| Abends die Helligkeit senken | Lege einen Zeitplan mit Uhrzeit oder Sonnenuntergang an. Die Ortssuche arbeitet offline. Prüfe die Vorschau, bevor du die Automatik freigibst. |
+| Abends die Helligkeit senken | Lege einen Zeitplan mit Uhrzeit oder Sonnenuntergang an. Die Ortssuche arbeitet offline. Prüfe die Zeitplanvorschau, bevor du die Automatik freigibst. |
 | Stream Deck verwenden | Entpacke das separate Modul für Stream Deck 7.1 oder neuer und aktiviere den lokalen Zugriff in DDCFlow. Der erste Druck wählt ein Profil, Halten blättert weiter und kurzes Drücken fordert den Wechsel an. |
 
 Der **Werteverlauf** zeigt die letzten 100 Änderungen mit Zeitpunkt, Monitor und Auslöser. Mausradschritte für denselben Monitor und Regler werden nach 1,5 Sekunden Pause zusammengefasst.
@@ -66,4 +65,4 @@ Die unterstützten Funktionen hängen auch von Kabel, Dock und Adapter ab. Prüf
 
 Simulation und Windows-Monitore haben getrennte lokale Einstellungen. Sicherungen können eigene Namen, Gerätezuordnungen, Verlauf und einen gewählten Ort enthalten. Prüfe Diagnoseberichte vor der Weitergabe. Schalte die lokale Schnittstelle nur ein, wenn andere Programme deines Windows-Kontos auf Profile und Monitorwerte zugreifen sollen.
 
-[Handbuch](GUIDE.md) · [Daten und Sicherungen](GUIDE.md#daten-und-sicherungen) · [Quellcode der Vorschau](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.0) · [Lizenz](LICENSE) · [Drittsoftware und Ortsdaten](licenses/Dependencies.md) · [Symbole](licenses/Lucide.txt)
+[Handbuch](GUIDE.md) · [Daten und Sicherungen](GUIDE.md#daten-und-sicherungen) · [Quellcode zu v0.4.0](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.0) · [Lizenz](LICENSE) · [Drittsoftware und Ortsdaten](licenses/Dependencies.md) · [Symbole](licenses/Lucide.txt)

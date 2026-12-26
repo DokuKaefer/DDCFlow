@@ -17,7 +17,7 @@
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe"><img src="docs/setup-en.svg" height="48" alt="Download Windows setup for x64"></a><br>
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip">App ZIP</a> &nbsp; · &nbsp;
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-StreamDeck.zip">Stream Deck</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.0">Preview 0.4.0</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/latest">Release v0.4.0</a> &nbsp; · &nbsp;
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-SHA256SUMS.txt">SHA-256</a>
 </p>
 <p align="center">
@@ -33,8 +33,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Before switching inputs**
-> DDCFlow is a preview developed with AI assistance. It has not undergone an independent security audit. Try your profiles in **Simulation** first. Make sure you know how to select the original input using the monitor buttons. Switching inputs can leave the display blank or prevent the first computer from reaching it.
+> **DDCFlow was developed with AI assistance.** It has not undergone an independent security audit. We recommend trying the features in Simulation first. Before switching inputs for the first time, make sure you know how to select the original input using the monitor’s controls. The screen may stay blank if the selected input has no signal.
 
 ## Getting started
 
@@ -43,7 +42,7 @@
 3. **Check your hardware.** Enable DDC/CI in your monitor menu. Quit DDCFlow from the tray and start the installed `DDCFlow.exe` with `--read-only`. Select **Windows monitors** in **Settings → Operating mode**. Open **Diagnostics** to see which controls respond over your connection.
 4. **Take control.** On a normal start, select **Windows monitors** in **Settings → Operating mode**. Direct control can now change real monitor settings. Review targets and rules before enabling automation. This permission lasts for the current session.
 
-**Updating from 0.3.15** · Quit the preview from the tray first. Setup detects the previous installation and keeps your settings. Recreate your own profile shortcuts because the installed program is now called `DDCFlow.exe`. If a separate edition already uses the same Start menu shortcut, rename that shortcut and choose an empty folder for this installation.
+**Updating from 0.3.15** · Quit DDCFlow from the system tray first. Setup detects the previous installation and keeps your settings. Recreate your own profile shortcuts because the installed program is now called `DDCFlow.exe`. If a separate edition already uses the same Start menu shortcut, rename that shortcut and choose an empty folder for this installation.
 
 ## Profiles and history
 
@@ -53,7 +52,7 @@ A profile assigns one input to each display you want to switch. In the example a
 | --- | --- |
 | Switch several monitors | Choose **Profiles → New profile** and select inputs. Saving leaves your monitors unchanged. Use quick switch or the tray to apply the profile. |
 | Restore a value | Open **History** or the clock next to a monitor. Select a previous percentage and confirm. Restoring a value creates a new entry. |
-| Dim displays in the evening | Schedule a change at a fixed time or at sunset. City lookup works offline. Review the preview before enabling automation. |
+| Dim displays in the evening | Schedule a change at a fixed time or at sunset. City lookup works offline. Review the schedule before enabling automation. |
 | Use Stream Deck | Extract the separate module for Stream Deck 7.1 or later and allow local access in DDCFlow. The first press selects a profile. Hold to cycle and tap to request a switch. |
 
 History keeps the latest 100 brightness, contrast and volume changes, including the time, display and trigger. Wheel movements on the same display and control form one entry after a 1.5-second pause.
@@ -66,4 +65,4 @@ Check DDC/CI on the display and try a direct cable connection. Docks and adapter
 
 Simulation and Windows monitors use separate local settings. Backups can include your labels, display mappings, history and chosen location. Review diagnostic reports before sharing them. Enable the local API only if other programs running under your Windows account should have access to profiles and monitor values.
 
-[Manual in German](GUIDE.md) · [Source for this preview](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.0) · [License](LICENSE) · [Dependencies and city data](licenses/Dependencies.md) · [Icons](licenses/Lucide.txt)
+[Manual in German](GUIDE.md) · [Source code for v0.4.0](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.0) · [License](LICENSE) · [Dependencies and city data](licenses/Dependencies.md) · [Icons](licenses/Lucide.txt)
