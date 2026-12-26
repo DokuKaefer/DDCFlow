@@ -1457,6 +1457,13 @@ fn render_synthetic_views() {
             750,
             &format!("{lang}-monitor-history"),
         );
+        review.action(Act::RestoreValue(0)).unwrap();
+        snapshot(
+            &Scene::compose(&review, 750, 540),
+            750,
+            &format!("{lang}-restore-value"),
+        );
+        review.action(Act::Cancel).unwrap();
         review.action(Act::Nav(Page::History)).unwrap();
         for (i, (name, key, reason, outcome)) in [
             (

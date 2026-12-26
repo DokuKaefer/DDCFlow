@@ -45,8 +45,15 @@ struct Pending {
     due: Instant,
 }
 
+pub struct Restore {
+    pub entry: ValueChange,
+    pub current: u8,
+    pub scroll: i32,
+}
+
 #[derive(Default)]
 pub struct History {
+    pub restore: Option<Restore>,
     pub device: Option<String>,
     pub field: Option<usize>,
     pending: Vec<Pending>,
@@ -227,46 +234,51 @@ impl App {
         Ok((current, target))
     }
 
-    pub fn restore_value(&mut self, index: usize) -> Check<()> {
-        self.restore_with(index, Self::confirm)
+    pub fn begin_restore(&mut self, index: usize) -> Check<()> {
+        if self.page != Page::History || self.tab == 2 || self.dialog.is_some() {
+            return Err("invalidChange");
+        }
+        let entry = self.cfg.changes.get(index).ok_or("invalidChange")?;
+        let (current, _) = self.restore_target(entry)?;
+        // A wheel timer can insert or evict a row while the question is open.
+        // Keep the exact choice and never resolve its list index a second time.
+        self.timeline.restore = Some(Restore {
+            entry: entry.clone(),
+            current,
+            scroll: self.scroll,
+        });
+        self.dialog = Some(Dialog::HistoryRestore);
+        self.scroll = 0;
+        self.notify("", false);
+        Ok(())
     }
 
-    fn restore_with(
-        &mut self,
-        index: usize,
-        confirm: impl FnOnce(&Self, &str, &str) -> bool,
-    ) -> Check<()> {
-        let v = self.cfg.changes.get(index).ok_or("invalidChange")?;
-        let (current, target) = self.restore_target(v)?;
-        let question = self
-            .t("restoreValueQuestion")
-            .replace("{field}", self.t(LEVELS[v.field]))
-            .replace("{value}", &target.to_string())
-            .replace("{current}", &current.to_string());
-        let mut message = format!("{}\n{question}", self.history_name(&v.device));
-        if v.field == 0
-            && self
-                .cfg
-                .sync
-                .as_ref()
-                .is_some_and(|(source, _)| source == &v.device)
-        {
-            message.push_str("\n\n");
-            message.push_str(self.t("restoreSyncHint"));
+    pub fn finish_restore(&mut self, confirm: bool) -> Check<()> {
+        if self.dialog != Some(Dialog::HistoryRestore) {
+            return Err("invalidChange");
         }
-        if !confirm(self, self.t("restoreValue"), &message) {
+        self.dialog = None;
+        let request = self.timeline.restore.take().ok_or("invalidChange")?;
+        self.scroll = request.scroll;
+        if !confirm {
             return Ok(());
         }
+        let entry = request.entry;
+        let (current, target) = self.restore_target(&entry)?;
+        if current != request.current {
+            return Err("restoreChanged");
+        }
         let mut update = commands::Update {
-            id: v.device.clone(),
+            id: entry.device,
             ..Default::default()
         };
-        update.levels[v.field] = Some(target);
-        let source = v.source;
+        update.levels[entry.field] = Some(target);
         self.direct_change(vec![update], false)?;
         if let Some(job) = self.job_runs.back_mut() {
-            job.restore_from = Some(source);
+            job.restore_from = Some(entry.source);
         }
+        self.notify("restorePending", false);
+        self.scroll = 0;
         Ok(())
     }
 
@@ -334,19 +346,34 @@ mod tests {
                 assert_eq!(button.action, Act::RestoreValue(1));
                 assert!(button.enabled && button.name.contains(&a.name(1)));
                 assert!(button.name.contains(a.t("brightness")) && button.name.contains("25"));
-                a.restore_with(1, |app, title, text| {
-                    assert_eq!(title, app.t("restoreValue"));
-                    assert!(text.contains(&app.name(1)) && text.contains(app.t("brightness")));
-                    assert!(text.contains("25") && text.contains("65") && !text.contains("50"));
-                    assert!(text.contains(app.t("restoreSyncHint")));
-                    false
-                })
-                .unwrap();
+                a.action(button.action).unwrap();
+                let prompt = view::Scene::compose(&a, 750, 540);
+                let text = prompt
+                    .shapes
+                    .iter()
+                    .filter_map(|s| match s {
+                        view::Shape::Text(_, text, ..) => Some(text.as_str()),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                assert!(text.contains(a.t("restoreValue")));
+                assert!(text.contains(&a.name(1)) && text.contains(a.t("brightness")));
+                assert!(text.contains("25") && text.contains("65") && !text.contains("50"));
+                assert!(text.contains(a.t("restoreSyncHint")));
+                assert!(
+                    prompt
+                        .nodes
+                        .iter()
+                        .any(|n| n.action == Act::ConfirmRestore && n.enabled)
+                );
+                a.action(Act::Cancel).unwrap();
             }
         }
         assert_eq!(a.jobs, 0);
         assert_eq!(a.cfg.changes.len(), 2);
-        a.restore_with(1, |_, _, _| true).unwrap();
+        a.action(Act::RestoreValue(1)).unwrap();
+        a.action(Act::ConfirmRestore).unwrap();
         assert_eq!(a.jobs, 1);
         assert_eq!(a.cfg.changes.len(), 2);
         let start = Instant::now();
@@ -390,10 +417,8 @@ mod tests {
         let mut a = App::new(null_mut(), true);
         a.action(Act::Nav(Page::History)).unwrap();
         let blocked = |a: &mut App| {
-            assert!(
-                a.restore_with(0, |_, _, _| panic!("unexpected confirmation"))
-                    .is_err()
-            );
+            assert!(a.action(Act::RestoreValue(0)).is_err());
+            assert!(a.dialog.is_none() && a.timeline.restore.is_none());
             let scene = view::Scene::compose(a, 750, 540);
             assert!(
                 !scene
@@ -436,6 +461,27 @@ mod tests {
     }
 
     #[test]
+    fn changed_or_blocked_monitor_cannot_receive_an_outdated_confirmation() {
+        let mut a = App::new(null_mut(), true);
+        let id = a.current().id.clone();
+        a.cfg.changes.push(delta(&id, 0, 40, 56));
+        a.action(Act::Nav(Page::History)).unwrap();
+        a.scroll = 101;
+        a.action(Act::RestoreValue(0)).unwrap();
+        a.action(Act::Cancel).unwrap();
+        assert_eq!(a.scroll, 101);
+        a.action(Act::RestoreValue(0)).unwrap();
+        a.panels[0].brightness = Some(70);
+        assert_eq!(a.action(Act::ConfirmRestore), Err("restoreChanged"));
+        assert!(a.dialog.is_none() && a.timeline.restore.is_none());
+        a.action(Act::RestoreValue(0)).unwrap();
+        a.panels[0].blocked = true;
+        assert_eq!(a.action(Act::ConfirmRestore), Err("monitorMissing"));
+        assert!(a.dialog.is_none() && a.timeline.restore.is_none());
+        assert_eq!(a.jobs, 0);
+    }
+
+    #[test]
     fn failed_restore_never_adds_a_history_entry() {
         let mut a = App::new(null_mut(), true);
         let id = a.current().id.clone();
@@ -445,7 +491,8 @@ mod tests {
         let (results, incoming) = std::sync::mpsc::channel();
         a.worker.send = out;
         a.worker.receive = incoming;
-        a.restore_with(0, |_, _, _| true).unwrap();
+        a.action(Act::RestoreValue(0)).unwrap();
+        a.action(Act::ConfirmRestore).unwrap();
         let Job::Apply(ops) = jobs.try_recv().unwrap() else {
             panic!("expected direct change")
         };

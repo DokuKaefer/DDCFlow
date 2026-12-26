@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.14.exe --profile "Notebook" und DDCFlow-Rust-0.3.14.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-Rust-0.3.15.exe --profile "Notebook" und DDCFlow-Rust-0.3.15.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -973,11 +973,15 @@ newsValueChanges	Im Verlauf siehst du, wann sich Helligkeit, Kontrast oder Lauts
 newsHistoryMove	Die bisherigen Einträge aus der Automatisierung findest du jetzt unter „Verlauf → Automatisierungen“.
 historyDue	Geplant
 restoreValue	Wert wiederherstellen
+restorePending	Wert wird wiederhergestellt …
+restoreChanged	Der angezeigte Wert hat sich geändert. Prüfe den Verlauf erneut.
 restoreValueLabel	{monitor} · {field} auf {value} % zurücksetzen
 restoreValueQuestion	{field} auf {value} % zurücksetzen? Zuletzt angezeigt waren {current} %.
 restoreSyncHint	Beim nächsten Helligkeitsabgleich kann die Zielgruppe diesen Wert übernehmen.
 valueAlreadySet	Dieser Wert ist bereits eingestellt.
 changeRestore	Wiederherstellung
+newsHistoryPrompt	Wiederherstellung im Hauptfenster
+newsHistoryConfirm	Beim Zurücksetzen eines Werts bestätigst du direkt im Verlauf. Die Rückfrage schließt sich beim ersten Klick und du siehst, wenn die Änderung noch läuft.
 newsPromptTitle	Rückfragen reagieren sofort
 newsPromptClick	Beim Wiederherstellen eines Werts aus dem Verlauf schließt sich die Rückfrage schon beim ersten Klick auf „Bestätigen“ oder „Abbrechen“.
 newsRestoreTitle	Werte aus dem Verlauf wiederherstellen

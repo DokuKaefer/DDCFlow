@@ -4,11 +4,11 @@ Mit DDCFlow wählst du Monitore in ihrer Windows-Anordnung aus, wechselst Eingä
 
 ## Start
 
-**Setup für Windows x64** · Öffne **DDCFlow-Rust-0.3.14-Setup-x64.exe**. Der Assistent richtet DDCFlow Rust für dein Windows-Konto mit einem eigenen Eintrag im Startmenü ein. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Im Startmenü heißt das Programm **DDCFlow Rust**, im Installationsordner **DDCFlow-Rust.exe**.
+**Setup für Windows x64** · Öffne **DDCFlow-Rust-0.3.15-Setup-x64.exe**. Der Assistent richtet DDCFlow Rust für dein Windows-Konto mit einem eigenen Eintrag im Startmenü ein. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Im Startmenü heißt das Programm **DDCFlow Rust**, im Installationsordner **DDCFlow-Rust.exe**.
 
 Beende eine laufende Rust-Vorschau vor dem Update über den Infobereich. Mit demselben Setup kannst du die Installation reparieren oder in einen leeren Ordner verschieben. Bei portabler Speicherung aktualisierst du im bisherigen Ordner. Eigene Profilverknüpfungen nach einem Umzug neu erstellen. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
 
-**Direkt starten** · Starte **DDCFlow-Rust-0.3.14.exe**. Bei einer ZIP-Datei entpackst du zuerst den gesamten Inhalt in einen eigenen Ordner. Wenn schon eine Rust-Vorschau geöffnet ist, beende sie über das Symbol im Infobereich, bevor du diese Datei startest. Eine laufende Vorschau kann sonst den zweiten Start übernehmen.
+**Direkt starten** · Starte **DDCFlow-Rust-0.3.15.exe**. Bei einer ZIP-Datei entpackst du zuerst den gesamten Inhalt in einen eigenen Ordner. Wenn schon eine Rust-Vorschau geöffnet ist, beende sie über das Symbol im Infobereich, bevor du diese Datei startest. Eine laufende Vorschau kann sonst den zweiten Start übernehmen.
 
 DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt hast. Im Windows-Modus beginnt der normale Start mit der **Direktsteuerung**. Ein Klick auf den Modus in der Seitenleiste führt zu **Einstellungen → Betriebsart**. Dort schaltest du auf **Nur lesen** oder gibst die Automatik für die Sitzung frei.
 
@@ -27,7 +27,7 @@ Mit **Automatik sperren** kehrst du zur Direktsteuerung zurück. Für eine volls
 
 ### Vorhandene Einstellungen übernehmen
 
-Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-Rust-0.3.14.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
+Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-Rust-0.3.15.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
 
 * Vor dem Ersetzen sichert DDCFlow die vorhandenen Rust-Konfigurationen im eigenen Unterordner `backups`. Du erreichst ihn unter **Einstellungen → Sicherungen öffnen**. Die Simulation bleibt separat nutzbar. Wiederhole die Übernahme nur, wenn du die Windows-Einstellungen erneut ersetzen möchtest. Bei einer Installation lautet der Befehl im Installationsordner `.\DDCFlow-Rust.exe --import-settings`.
 * Die Übernahme umfasst Monitor- und Eingangsnamen, Profile, Favoriten, gespeicherte Tastenkombinationen, Gruppen, Mausrad, Bildschirmanzeige, Zeitpläne und Regeln. Prüfe vor dem Freigeben der Steuerung alle Ziele und aktiven Regeln. Die lokale API, die Registrierung globaler Profilkürzel und der Windows-Autostart werden durch die Übernahme nicht eingeschaltet.
@@ -42,7 +42,7 @@ Beende die Rust-Vorschau vor der direkten Übernahme. Führe im entpackten Ordne
 3. Wenn sich die Windows-Anordnung ändert, aktualisiert DDCFlow die Übersicht. Speichere oder verwirf ausstehende Änderungen zuerst und prüfe anschließend die Zuordnung. Nach einer erkannten Änderung ist die Steuerung wieder gesperrt.
 4. Mit der **Direktsteuerung** kannst du Eingänge und Profile umschalten und Werte per Klick, Ziehen oder Mausrad ändern. Ein Eingang ohne Signal kann den Bildschirm dunkel lassen. Zum erneuten Freigeben nach einem Wechsel der Anordnung wähle **Direktsteuerung aktivieren**.
 5. Prüfe Zuordnungen, Regeln und Zeitpläne, bevor du **Automatik freigeben** wählst. Die Freigabe gilt für die Sitzung und ermöglicht auch globale Aktionen, Desktoplinks, externe Befehle und Profilwechsel über die aktivierte lokale API. Mit **Automatik sperren** bleibt die Direktsteuerung verfügbar. **Nur lesen** sperrt beide Arten von Änderungen.
-6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-Rust-0.3.14.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
+6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-Rust-0.3.15.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
 
 ### Wenn eine Abfrage fehlschlägt
 
@@ -50,7 +50,7 @@ Bei fehlender Verbindung kannst du unter **Monitore** oder **Diagnose** erneut n
 
 Auch ohne verbundene Monitore bleiben gespeicherte Profile, Regeln, Verlauf, Einstellungen und Changelog zugänglich. Bereits zugeordnete Eingänge bleiben im Profil erhalten. Sobald Windows wieder Monitore meldet, prüfe die Zuordnung vor der Freigabe.
 
-Für eine einmalige Prüfung ohne Fenster beende die laufende Rust-Vorschau und verwende `.\DDCFlow-Rust-0.3.14.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
+Für eine einmalige Prüfung ohne Fenster beende die laufende Rust-Vorschau und verwende `.\DDCFlow-Rust-0.3.15.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
 
 ### Fenster und Skalierung
 
@@ -89,7 +89,7 @@ Verschiebe das Fenster zwischen Bildschirmen mit unterschiedlicher Windows-Skali
 * **Werteänderungen** zeigt die letzten 100 erfolgreichen Änderungen an Helligkeit, Kontrast und Lautstärke mit Datum, Uhrzeit, Monitor, bisherigem und neuem Wert sowie Auslöser. Ein Strich steht für einen unbekannten Ausgangswert. Über **Alle Werte** kannst du nach einer Einstellung filtern.
 * **Automatisierungen** enthält die bisherigen 100 Vorgänge mit ihrem Ergebnis. Ein laufender Auftrag bleibt bis zur Rückmeldung offen. Bei einem Eingangswechsel bedeutet **Ausgeführt**, dass der Befehl erfolgreich gesendet wurde. Ob am neuen Eingang ein Bildsignal anliegt, kann DDCFlow dabei nicht prüfen. Ältere Einträge ohne Monitorzuordnung findest du unter **Alle Monitore**.
 
-Klicke unter **Alle** oder **Werteänderungen** auf den vorherigen Prozentwert links vom Pfeil. Prüfe in der Rückfrage den Monitor, die Einstellung und den Zielwert. Erst **Bestätigen** setzt diesen einzelnen Wert zurück. Wenn die Änderung erfolgreich war, erscheint sie als neuer Eintrag **Wiederherstellung**. Wenn du die Helligkeit einer Abgleichquelle änderst, kann deren Gruppe den Wert beim nächsten Abgleich übernehmen.
+Klicke unter **Alle** oder **Werteänderungen** auf den vorherigen Prozentwert links vom Pfeil. Prüfe in der Rückfrage direkt im Hauptfenster den Monitor, die Einstellung und den Zielwert. Ein Klick auf **Bestätigen** startet die Wiederherstellung. **Abbrechen** oder die Esc-Taste schließen die Rückfrage ohne Änderung. Wenn die Änderung erfolgreich war, erscheint sie als neuer Eintrag **Wiederherstellung**. Wenn du die Helligkeit einer Abgleichquelle änderst, kann deren Gruppe den Wert beim nächsten Abgleich übernehmen.
 
 Bei fehlendem Monitor, nicht verfügbarem Regler, gesperrter Bedienung oder bereits angezeigtem Zielwert ist die Schaltfläche deaktiviert.
 

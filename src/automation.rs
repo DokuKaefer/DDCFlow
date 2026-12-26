@@ -544,6 +544,9 @@ impl App {
             changed |= self.drain_replies();
         }
         changed |= self.check_layout()?;
+        if self.dialog == Some(Dialog::HistoryRestore) {
+            return Ok(changed);
+        }
         if let Some(result) = self.api.result()
             && self.dialog == Some(Dialog::Api)
         {

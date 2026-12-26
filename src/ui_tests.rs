@@ -606,6 +606,32 @@ fn native_controls_and_messages_on_hidden_test_window() {
         wait(&mut a);
         assert_eq!(a.current().brightness, Some(39));
         assert_eq!(a.current().contrast, Some(60));
+        APP.set(Some(a));
+        dispatch(Act::MonitorHistory);
+        dispatch(Act::RestoreValue(0));
+        assert_eq!(GetFocus(), child(hwnd, id_for(Act::Cancel) + 1));
+        let confirm = child(hwnd, id_for(Act::ConfirmRestore));
+        assert_eq!(GetParent(confirm), hwnd);
+        assert_ne!(IsWindowEnabled(hwnd), 0);
+        // Two queued notifications from the same native button must not
+        // activate navigation after the first one closes the question.
+        SendMessageW(confirm, WM_LBUTTONDOWN, 1, 10 | (10 << 16));
+        SendMessageW(confirm, WM_LBUTTONUP, 0, 10 | (10 << 16));
+        SendMessageW(confirm, BM_CLICK, 0, 0);
+        for _ in 0..2 {
+            assert_ne!(PeekMessageW(&mut m, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+            DispatchMessageW(&m);
+            APP.with_borrow(|a| {
+                let a = a.as_ref().unwrap();
+                assert!(a.dialog.is_none());
+                assert_eq!(a.page, Page::History);
+                assert_eq!(a.jobs, 1);
+            });
+        }
+        let mut a = APP.take().unwrap();
+        wait(&mut a);
+        assert_eq!(a.current().brightness, Some(61));
+        assert!(a.cfg.changes[0].restored);
         assert_eq!(IsWindowVisible(hwnd), 0);
         DestroyWindow(hwnd);
         UnregisterClassW(class.lpszClassName, instance);
@@ -2371,4 +2397,64 @@ fn sidebar_fits_above_the_footer_and_clock_has_its_own_hit_area() {
                     && n.rect.0 >= left + w)
         );
     }
+}
+
+#[test]
+fn history_confirmation_uses_the_main_window_and_queues_one_request() {
+    // Exercise Windows-mode permissions without giving the worker a real device.
+    let mut a = simulated();
+    let (out, requests) = std::sync::mpsc::channel();
+    a.worker.send = out;
+    a.real = true;
+    a.manual = true;
+    let id = a.panels[1].id.clone();
+    a.cfg.record_change(workspace::ValueChange {
+        date: "2020-03-05".into(),
+        second: 120,
+        device: id.clone(),
+        name: "Studio".into(),
+        field: 0,
+        before: Some(31),
+        after: 65,
+        source: workspace::ChangeSource::Slider,
+        restored: false,
+        run: None,
+    });
+    a.action(Act::Nav(Page::History)).unwrap();
+    let button = |a: &App, key: &str| {
+        Scene::compose(a, 750, 540)
+            .nodes
+            .into_iter()
+            .find(|n| n.enabled && n.value == a.t(key))
+            .expect("answer the question directly in the main window")
+            .action
+    };
+    for lang in ["de", "en"] {
+        a.cfg.lang = lang.into();
+        a.action(Act::RestoreValue(0)).unwrap();
+        let cancel = button(&a, "cancel");
+        a.action(cancel).unwrap();
+        assert!(a.dialog.is_none() && requests.try_recv().is_err());
+    }
+    a.action(Act::RestoreValue(0)).unwrap();
+    let confirm = button(&a, "proceed");
+    assert!(requests.try_recv().is_err());
+    // A pending wheel burst may take the first row while we are reading.
+    let mut next = a.cfg.changes[0].clone();
+    next.device = a.current().id.clone();
+    next.before = Some(45);
+    next.second += 1;
+    a.cfg.record_change(next);
+    a.action(confirm).unwrap();
+    assert!(a.dialog.is_none());
+    let engine::Job::Apply(ops) = requests.try_recv().unwrap() else {
+        panic!("expected direct change")
+    };
+    assert_eq!(ops.len(), 1);
+    assert_eq!(ops[0].id, id);
+    assert_eq!(ops[0].levels, [Some(31), None, None]);
+    assert!(ops[0].input.is_none());
+    let _ = a.action(confirm);
+    assert!(requests.try_recv().is_err());
+    assert_eq!(a.jobs, 1);
 }

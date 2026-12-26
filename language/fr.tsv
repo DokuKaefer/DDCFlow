@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.14.exe --profile "Laptop" ou DDCFlow-Rust-0.3.14.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-Rust-0.3.15.exe --profile "Laptop" ou DDCFlow-Rust-0.3.15.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -973,11 +973,15 @@ newsValueChanges	L’historique indique quand la luminosité, le contraste ou le
 newsHistoryMove	Les anciennes entrées d’automatisation se trouvent dans Historique → Automatisations.
 historyDue	Prévu
 restoreValue	Rétablir la valeur
+restorePending	Rétablissement de la valeur…
+restoreChanged	La valeur affichée a changé. Vérifiez à nouveau l’historique.
 restoreValueLabel	{monitor} · Rétablir {field} à {value} %
 restoreValueQuestion	Rétablir {field} à {value} % ? La dernière valeur affichée était de {current} %.
 restoreSyncHint	Le groupe cible pourra reprendre cette valeur lors de la prochaine synchronisation de la luminosité.
 valueAlreadySet	Cette valeur est déjà appliquée.
 changeRestore	Restauration
+newsHistoryPrompt	Rétablissement dans la fenêtre principale
+newsHistoryConfirm	Confirmez directement dans l’historique. La demande se ferme dès le premier clic et un message indique si la modification est encore en cours.
 newsPromptTitle	Confirmation dès le premier clic
 newsPromptClick	Lorsque vous rétablissez une valeur depuis l’historique, la fenêtre se ferme dès le premier clic sur « Confirmer » ou « Annuler ».
 newsRestoreTitle	Rétablir une valeur depuis l’historique

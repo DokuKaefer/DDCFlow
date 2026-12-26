@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.14.exe out/DDCFlow-Rust-0.3.14.zip out/DDCFlow-Rust-0.3.14-StreamDeck.zip out/DDCFlow-Rust-0.3.14-Setup-x64.exe out/DDCFlow-Rust-0.3.14-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-Rust-0.3.15.exe out/DDCFlow-Rust-0.3.15.zip out/DDCFlow-Rust-0.3.15-StreamDeck.zip out/DDCFlow-Rust-0.3.15-Setup-x64.exe out/DDCFlow-Rust-0.3.15-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +54,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-Die lokale Vorschau 0.3.14 korrigiert die verzögerte Reaktion auf die erste Antwort in Rückfragen. Der erste Punkt aus dem [Arbeitsplan](PLAN.md#übergabe-nach-0310) ist seit 0.3.11 umgesetzt. Die weiteren Vorschläge für diesen Entwicklungsabschnitt sind offen. Ältere Prüfprotokolle beschreiben den jeweiligen damaligen Stand. Die installierte oder laufende Version kann vom letzten Build abweichen.
+Die lokale Vorschau 0.3.15 verarbeitet die Bestätigung einer Wiederherstellung aus dem Verlauf direkt im Hauptfenster. Der erste Punkt aus dem [Arbeitsplan](PLAN.md#übergabe-nach-0310) ist seit 0.3.11 umgesetzt. Die weiteren Vorschläge für diesen Entwicklungsabschnitt sind offen. Ältere Prüfprotokolle beschreiben den jeweiligen damaligen Stand. Die installierte oder laufende Version kann vom letzten Build abweichen.
 
 * **Verlauf.** `src/engine.rs` meldet erfolgreiche Wertänderungen mit lokalem Monitorschlüssel. `src/timeline.rs` ordnet die Rückmeldungen den Bedienhandlungen zu, bündelt Mausradschritte und verwaltet die Filter. `src/activity.rs` stellt die Einträge gemeinsam mit den Automatisierungen dar. In `src/workspace.rs` begrenzt die Konfiguration beide Listen unabhängig auf je 100 Einträge. Die Wiederherstellung verwendet den Monitorschlüssel und die Einstellung des Eintrags und läuft nach Bestätigung als einzelne direkte Änderung. `restored` kennzeichnet sie zusätzlich zum ursprünglichen Auslöser. Die Vorschau 0.3.12 ignoriert dieses Feld und lässt es beim erneuten Speichern weg.
 * **Hauptfenster.** `src/placement.rs` liest und schreibt `window.json` im aktiven Konfigurationsordner getrennt von den Einstellungen der Betriebsarten. `GetWindowPlacement` liefert die normale Fenstergröße auch bei Maximierung. Die Umrechnung in Bildschirmkoordinaten berücksichtigt eine links oder oben angeordnete Taskleiste. Die gespeicherten Außenmaße werden mit der DPI des Zielbildschirms skaliert und auf die Arbeitsfläche begrenzt. Ohne gültige Daten bleibt es beim zentrierten Start mit bis zu 1120 × 756 logischen Pixeln.
@@ -62,6 +62,14 @@ Die lokale Vorschau 0.3.14 korrigiert die verzögerte Reaktion auf die erste Ant
 * **Monitorauswahl.** `App::targets` und `src/commands.rs` unterstützen Nummer, Name und Modell. Der XML-Import in `src/import.rs` nutzt bereits eine lokale Zuordnung über `unit_code`. Bei der Erweiterung der Befehlszeile die Sichtbarkeit von Argumenten im Shellverlauf beachten.
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
+
+## Verifikation der Vorschau 0.3.15
+
+* Der gemeldete Fehler trat im Windows-Modus weiter auf. Die Rückfrage blieb laut Rückmeldung beim ersten Klick offen. In der Simulation ließ sich der ausbleibende Klick mit 0.3.14 nicht reproduzieren. Nachstellbar war die Blockade des Hauptfensters. Eine noch ausstehende Mausradänderung wurde trotz abgelaufener Frist erst nach dem Schließen des separaten Fensters gespeichert.
+* Für die Wiederherstellung einzelner Werte verwendet `Dialog::HistoryRestore` die normale Ereignisverarbeitung des Hauptfensters. Die Auswahl enthält den ursprünglichen Eintrag und den beim Öffnen bekannten Wert. Die Bestätigung verbraucht diese Auswahl einmalig und prüft Verfügbarkeit, Freigabe und Wert erneut. Die Schaltflächen wechseln beim Öffnen und Schließen ihre Fensterhandles, damit alte Klickmeldungen keine andere Aktion auslösen. Die übrigen Rückfragen bleiben unverändert.
+* Der Test mit simulierten Windows-Berechtigungen und abgefangenen Aufträgen prüft einen einzigen Auftrag auch nach einer Verschiebung der Liste. Das versteckte Testfenster prüft den Fokus auf Abbrechen und zwei Klickmeldungen vor der nächsten Verarbeitung. Zusätzliche Tests decken zwischenzeitliche Wertänderungen und gesperrte Ziele ab.
+* Auf einem separaten Windows-Desktop mit temporärer portabler Simulation wurden die deutsche und englische EXE mit Maustastenmeldungen, Leertaste, Abbrechen, Escape, Fensterschließen und Neustart geprüft. Ein ausstehender Mausradeintrag wurde bei offener Rückfrage gespeichert. Die einmalige Bestätigung verwendete den gewählten alten Wert. Bei 100 Einträgen blieben nach Abbruch die Bildlaufposition und nach Bestätigung das richtige Ziel erhalten.
+* Formatierung, Clippy, 18 Kerntests, 125 Anwendungstests und acht Datenschutztests bestanden. Der lokale Paketprüfer kontrollierte EXE, beide ZIP-Dateien, Setup und Deinstaller. Die vier Prüfsummen, die Modultests und die Offline-Validierung des entpackten Stream-Deck-Moduls waren erfolgreich. Keine Installation und kein DDC-Zugriff auf reale Geräte.
 
 ## Verifikation der Vorschau 0.3.14
 

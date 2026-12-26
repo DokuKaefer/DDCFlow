@@ -662,6 +662,7 @@ impl App {
         self.scroll = 0;
         self.nav_dirty = false;
         self.dialog = None;
+        self.timeline.restore = None;
         self.delete_pending = false;
         self.delete_from_list = false;
         self.staged_groups.clear();

@@ -197,8 +197,13 @@ fn sync(a: &mut App) {
 }
 fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT) {
     unsafe {
+        // A queued CLICK carries the native button handle. Don't recycle it
+        // across the confirmation boundary for an unrelated navigation action.
+        let restoring =
+            |items: &[view::Node]| items.iter().any(|n| n.action == Act::ConfirmRestore);
+        let change_dialog = restoring(&old.nodes) != restoring(nodes);
         for (i, n) in old.nodes.iter().enumerate() {
-            if nodes.get(i).is_none_or(|m| kind(m.style) != kind(n.style)) {
+            if change_dialog || nodes.get(i).is_none_or(|m| kind(m.style) != kind(n.style)) {
                 DestroyWindow(child(hwnd, i + 1));
             }
         }
@@ -306,6 +311,21 @@ fn dispatch(act: Act) {
         a.action(act)?;
         Ok(true)
     });
+    if matches!(act, Act::RestoreValue(_)) {
+        let cancel = CURRENT.with_borrow(|s| {
+            s.nodes
+                .iter()
+                .position(|n| n.action == Act::Cancel && !n.value.is_empty())
+        });
+        if let Some(i) = cancel
+            && let Some(hwnd) = APP.with_borrow(|app| app.as_ref().map(|a| a.hwnd))
+        {
+            unsafe {
+                SetFocus(child(hwnd, i + 1));
+            }
+        }
+        return;
+    }
     let field = match act {
         Act::ClearHistorySearch
         | Act::Programs(
@@ -926,6 +946,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 return commands_ui::incoming(lp);
             }
             WM_CLOSE => event(|a| {
+                if a.dialog == Some(Dialog::HistoryRestore) {
+                    a.action(Act::Cancel)?;
+                    return Ok(true);
+                }
                 if a.cfg.hide && tray::ready() {
                     a.action(Act::Hide)?;
                 } else {

@@ -38,6 +38,7 @@ impl Scene {
             Vacation => ("vacation", false),
             Session => ("sessionRules", false),
             Restore => ("backupPreview", false),
+            HistoryRestore => ("restoreValue", false),
             Import => ("importTitle", false),
             Api => ("apiTool", false),
         };
@@ -112,13 +113,13 @@ impl Scene {
             840
         } else if matches!(d, Vacation | Schedule(_)) {
             550
-        } else if matches!(d, Profile(_)) {
+        } else if matches!(d, Profile(_) | HistoryRestore) {
             490
         } else {
             620
         });
         let x = self.x + (self.w - w) / 2;
-        let top = if matches!(d, Vacation | Schedule(_)) {
+        let top = if matches!(d, Vacation | Schedule(_) | HistoryRestore) {
             0
         } else if let Profile(i) = d {
             let count =
@@ -585,6 +586,41 @@ impl Scene {
                 self.hint((left, y, fw, 53), t("locationHint"));
                 y += 60;
             }
+            HistoryRestore => {
+                if let Some(request) = &a.timeline.restore
+                    && let Some(target) = request.entry.before
+                {
+                    let entry = &request.entry;
+                    let label = a.history_name(&entry.device);
+                    self.glyph((left, y, 22, 24), "monitor", self.colors.key);
+                    for line in paint::lines(&label, fw - 40) {
+                        self.words((left + 30, y, fw - 30, 24), line, 14, 600, self.colors.ink);
+                        y += 24;
+                    }
+                    y += 8;
+                    let question = t("restoreValueQuestion")
+                        .replace("{field}", t(LEVELS[entry.field]))
+                        .replace("{value}", &target.to_string())
+                        .replace("{current}", &request.current.to_string());
+                    for line in paint::lines(&question, fw - 6) {
+                        self.text((left, y, fw, 22), line);
+                        y += 22;
+                    }
+                    if entry.field == 0
+                        && cfg
+                            .sync
+                            .as_ref()
+                            .is_some_and(|(source, _)| source == &entry.device)
+                    {
+                        y += 12;
+                        for line in paint::lines(t("restoreSyncHint"), fw - 6) {
+                            self.words((left, y, fw, 22), line, 14, 400, self.colors.warn);
+                            y += 22;
+                        }
+                    }
+                    y += 12;
+                }
+            }
             Restore | Import => {
                 y = self.preview_rows(a, (left, y, fw, 0));
             }
@@ -644,6 +680,8 @@ impl Scene {
         } else if d != Api {
             let (width, label) = if d == Templates {
                 (197, t("accept").into())
+            } else if d == HistoryRestore {
+                (132, t("proceed").to_owned())
             } else if d == Restore {
                 (221, t("backupRestore").to_owned())
             } else if d == Import {
@@ -663,9 +701,13 @@ impl Scene {
                 label,
                 "check",
                 Primary,
-                Act::Save,
+                if d == HistoryRestore {
+                    Act::ConfirmRestore
+                } else {
+                    Act::Save
+                },
             )
-            .enabled = profile_valid;
+            .enabled = profile_valid && (d != HistoryRestore || a.timeline.restore.is_some());
         }
         self.bottom = y + 59;
         if d == Vacation {
@@ -696,7 +738,7 @@ impl Scene {
                 14,
             ),
         );
-        if matches!(d, Vacation | Schedule(_)) {
+        if matches!(d, Vacation | Schedule(_) | HistoryRestore) {
             let shift = ((self.h - self.bottom) / 2).max(12);
             for item in &mut self.shapes {
                 item.shift(shift);

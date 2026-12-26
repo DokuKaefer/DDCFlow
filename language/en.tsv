@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.14.exe --profile "Laptop" or DDCFlow-Rust-0.3.14.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-Rust-0.3.15.exe --profile "Laptop" or DDCFlow-Rust-0.3.15.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -973,11 +973,15 @@ newsValueChanges	History shows when brightness, contrast or volume changed. Sele
 newsHistoryMove	Previous automation entries are now under History → Automations.
 historyDue	Scheduled
 restoreValue	Restore value
+restorePending	Restoring value…
+restoreChanged	The displayed value has changed. Check History again.
 restoreValueLabel	{monitor} · Restore {field} to {value}%
 restoreValueQuestion	Restore {field} to {value}%? The last displayed value was {current}%.
 restoreSyncHint	The target group may adopt this value the next time brightness is synced.
 valueAlreadySet	This value is already set.
 changeRestore	Restored from history
+newsHistoryPrompt	Restore values in the main window
+newsHistoryConfirm	Confirm a restore directly in History. The prompt closes on the first click and shows when the change is still in progress.
 newsPromptTitle	Prompts respond immediately
 newsPromptClick	When restoring a value from History, the prompt closes on the first click of Confirm or Cancel.
 newsRestoreTitle	Restore values from history

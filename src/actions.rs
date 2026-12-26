@@ -301,6 +301,15 @@ impl App {
     }
     pub fn action(&mut self, act: Act) -> Check<()> {
         use Act::*;
+        if self.dialog == Some(Dialog::HistoryRestore) {
+            match act {
+                ConfirmRestore => return self.finish_restore(true),
+                Cancel => return self.finish_restore(false),
+                Hide | Quit => self.finish_restore(false)?,
+                Open => {}
+                _ => return Err("trayLocked"),
+            }
+        }
         if self.delete_pending && !matches!(act, Cancel | ConfirmRemove | Quit | Hide | Open) {
             return Err("invalidChange");
         }
@@ -345,7 +354,8 @@ impl App {
             HistoryMonitor => self.pick_history_monitor(),
             HistoryField => self.pick_history_field(),
             ClearValues => self.clear_values()?,
-            RestoreValue(i) => self.restore_value(i)?,
+            RestoreValue(i) => self.begin_restore(i)?,
+            ConfirmRestore | Edit(Dialog::HistoryRestore) => return Err("invalidChange"),
             Nav(page) => {
                 self.timeline.device = None;
                 self.timeline.field = None;

@@ -37,6 +37,7 @@ pub enum Dialog {
     Session,
     Import,
     Restore,
+    HistoryRestore,
     Api,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,6 +48,7 @@ pub enum Act {
     HistoryField,
     ClearValues,
     RestoreValue(usize),
+    ConfirmRestore,
     Tab(usize),
     Select(usize),
     Refresh,
