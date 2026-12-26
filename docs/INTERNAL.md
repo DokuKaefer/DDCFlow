@@ -70,6 +70,14 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
 
+## Öffentliche Rückmeldungen auf GitHub
+
+Unter [Neues Issue](https://github.com/DokuKaefer/DDCFlow/issues/new/choose) stehen drei deutsch-englische Formulare für Fehler, Funktionswünsche und Monitor-Kompatibilität bereit. Alle weisen auf die öffentliche Sichtbarkeit hin und verlangen eine Bestätigung zum Datenschutz. Für Kompatibilitätsberichte genügen Modellreihe, Anschluss und bereits beobachtetes Verhalten. Keine neuen Gerätetests anfordern. Die Formulare ersetzen keine inhaltliche Prüfung von Freitext und Kommentaren.
+
+Die [GitHub-Konfiguration](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository#configuring-the-template-chooser) blendet leere Issues für Personen ohne Schreibrechte aus. Der lokale Git-Prüfer akzeptiert dafür ausschließlich die reguläre Datei `.github/ISSUE_TEMPLATE/config.yml` mit der einzelnen Zeile `blank_issues_enabled: false` und abschließendem LF. Andere Konfigurationsdateien und Paketregeln bleiben gesperrt.
+
+Alle zehn lokalen Datenschutztests bestanden. GitHub hat die drei Vorlagen einschließlich der Pflichtfelder als gültig ausgewiesen. Die neun Topics und die Aktivierung von Issues wurden am öffentlichen Repository geprüft. Kein Testbeitrag wurde veröffentlicht.
+
 ## Codesignierung mit der SignPath Foundation
 
 Zurückgestellt. Version 0.4.0 bleibt unsigniert. Die [SignPath Foundation](https://signpath.org/) kommt für die kostenlose Signierung der Windows-Dateien infrage. Im Zertifikat steht die Stiftung als Herausgeber. Für Desktop-Apps prüft sie die Reputation des Projekts. Eine Aufnahme ist offen. Bei der Wiedervorlage die [Bedingungen](https://signpath.org/terms) mit der öffentlichen Release-Historie und den bisherigen Rückmeldungen abgleichen.

@@ -107,6 +107,25 @@ class Checks(unittest.TestCase):
             self.assertIn("binary", p.tree(f"100644 alt 0\t{path}\0".encode(), [], seen))
         self.assertIn("unknown", p.package(path, data, []))
 
+    def test_issue_chooser_accepts_only_the_fixed_public_setting(self):
+        path = ".github/ISSUE_TEMPLATE/config.yml"
+        setting = b"blank_issues_enabled: false\n"
+
+        def scan(filename=path, data=setting, mode="100644"):
+            with patch.object(p, "git", return_value=data):
+                return p.tree(f"{mode} abc 0\t{filename}\0".encode(), [], set())
+
+        self.assertFalse(scan())
+        self.assertIn("excluded", scan(data=b"blank_issues_enabled: true\n"))
+        self.assertIn("excluded", scan(data=setting + b"# added\n"))
+        self.assertIn("excluded", scan(mode="100755"))
+        self.assertIn("excluded", scan(mode="120000"))
+        for name in ["config.yml", ".github/config.yml", path.lower(), path + ".bak"]:
+            self.assertIn("excluded", scan(filename=name))
+        self.assertIn("excluded", p.package(path, setting, []))
+        self.assertIn("email", scan(filename=".github/ISSUE_TEMPLATE/bug.yml",
+                                    data=b"fiction" + b"@example.invalid"))
+
     def test_index_uses_blob_not_working_copy(self):
         with patch.object(p, "git", return_value=b"user" + b"@example.invalid") as read:
             self.assertIn("email", p.tree(b"100644 abc 0\tREADME.md\0", [], set()))

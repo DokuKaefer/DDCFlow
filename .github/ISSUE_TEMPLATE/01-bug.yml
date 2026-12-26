@@ -1,0 +1,75 @@
+name: "Fehlerbericht / Bug report"
+description: "Unerwartetes Verhalten melden. / Report unexpected behaviour."
+title: "[Bug] "
+labels:
+  - "bug"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Dieses Issue ist öffentlich. / This issue is public.**
+        Du kannst auf Deutsch oder Englisch schreiben. / You can write in German or English.
+
+        Bitte auch im Titel keine Namen, E-Mail-Adressen, lokalen Pfade, Seriennummern, Gerätekennungen oder EDID-Daten angeben. Keine Screenshots, Protokolle, Diagnoseberichte oder Konfigurationsdateien anhängen. Für Beispiele erfundene Daten verwenden.
+
+        Keep names, email addresses, local paths, serial numbers, device IDs and EDID data out of the title and report. Do not attach screenshots, logs, diagnostics or settings files. Use fictional examples.
+  - type: input
+    id: version
+    attributes:
+      label: "DDCFlow-Version / DDCFlow version"
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: "Windows-Version / Windows version"
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "Andere oder unbekannt / Other or unknown"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: "Betriebsart / Mode"
+      options:
+        - "Simulation"
+        - "Windows-Monitore / Windows monitors"
+        - "Beide / Both"
+        - "Start oder Setup / Startup or setup"
+        - "Unbekannt / Unknown"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Schritte / Steps to reproduce"
+      description: "Was hast du gemacht? Ein erneuter Test am Gerät ist nicht nötig. / What did you do? No need to repeat it on hardware."
+      placeholder: "Verlauf öffnen, einen älteren Wert wählen … / Open History, select an earlier value …"
+      render: "text"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Erwartetes Ergebnis / Expected result"
+      render: "text"
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "Tatsächliches Ergebnis / Actual result"
+      description: "Beschreibe die Meldung in eigenen Worten. / Paraphrase any message you saw."
+      render: "text"
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "Datenschutz / Privacy"
+      options:
+        - label: "Titel und Text enthalten keine privaten Daten. / The title and text contain no private data."
+          required: true

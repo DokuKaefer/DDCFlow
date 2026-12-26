@@ -216,10 +216,14 @@ def tree(entries, names, seen):
         oid = b if a == "blob" else a
         path = raw.decode()
         hits |= inspect_text(path, names)
-        if mode not in ("100644", "100755") or BLOCKED.search(path):
+        # Only this exact public setting may use a blocked config filename in Git.
+        issue_chooser = path == ".github/ISSUE_TEMPLATE/config.yml" and mode == "100644"
+        if mode not in ("100644", "100755") or (BLOCKED.search(path) and not issue_chooser):
             hits.add("excluded")
         elif (mode, path, oid) not in seen:
             data = git("cat-file", "blob", oid)
+            if issue_chooser and data != b"blank_issues_enabled: false\n":
+                hits.add("excluded")
             if path.startswith("docs/screens/"):
                 if mode != "100644" or (path, hashlib.sha256(data).hexdigest()) not in REVIEWED_SCREENS:
                     hits.add("binary")
