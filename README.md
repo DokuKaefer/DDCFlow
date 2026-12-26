@@ -23,13 +23,23 @@
 <p align="center">
   <a href="#erste-schritte">Erste Schritte</a> ·
   <a href="#profile-und-verlauf">Profile und Verlauf</a> ·
-  <a href="#datenschutz">Datenschutz</a> ·
+  <a href="#schnellmenü-und-mausrad">Schnellmenü</a> ·
+  <a href="#automatisierung">Automatisierung</a> ·
+  <a href="#von-clickmonitorddc-wechseln">XML-Import</a> ·
+  <a href="#stream-deck-und-lokale-api">Stream Deck</a> ·
+  <a href="#fehler-beheben">Fehler beheben</a><br>
   <a href="GUIDE.md">Handbuch</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="#datenschutz">Datenschutz</a> ·
+  <a href="LICENSE">Lizenz</a>
 </p>
 
 <p align="center">
-  <img src="docs/switch.svg" width="900" alt="Beispielprofil. Der Desktop-PC nutzt zweimal DisplayPort. Das Notebook verwendet am ersten Monitor HDMI 1, am zweiten HDMI 2.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/home-de-dark.png">
+    <img src="docs/screens/home-de-light.png" width="100%" alt="Vier simulierte Monitore in ihrer Windows-Anordnung. Der mittlere Bildschirm ist ausgewählt und auf 56 % Helligkeit eingestellt.">
+  </picture>
+  <br><sub>Simulation mit vier Bildschirmen. Wähle einen Monitor, um Eingang, Helligkeit, Kontrast oder Lautstärke zu ändern.</sub>
 </p>
 
 > [!IMPORTANT]
@@ -37,32 +47,190 @@
 
 ## Erste Schritte
 
-1. **Installieren oder entpacken.** Das Setup richtet DDCFlow für dein Windows-Konto ein. Alternativ entpackst du das komplette ZIP und startest `DDCFlow-0.4.0.exe`. Auch das ZIP speichert Einstellungen zunächst im Benutzerordner.
-2. **Ausprobieren.** Ohne gespeicherte Auswahl startet die Simulation. Wähle einen Bildschirm in der Übersicht, ändere die Helligkeit und öffne das Uhrsymbol neben dem Monitornamen.
-3. **Geräte prüfen.** Aktiviere DDC/CI im Bildschirmmenü. Beende die App über den Infobereich und starte die installierte `DDCFlow.exe` mit `--read-only`. Wähle unter **Einstellungen → Betriebsart** die Windows-Monitore. Unter **Diagnose → Werte auslesen** siehst du, was der Monitor über die aktuelle Verbindung meldet.
-4. **Selbst steuern.** Wähle beim normalen Start unter **Einstellungen → Betriebsart** die Windows-Monitore. Die Direktsteuerung kann jetzt echte Werte ändern. Aktiviere die Automatik erst, wenn du alle Ziele geprüft hast. Die Freigabe gilt für diese Sitzung.
+Für die Simulation genügt Windows 10 oder 11 (x64). Um echte Monitore zu steuern, muss **DDC/CI** im Bildschirmmenü aktiviert sein. Welche Funktionen verfügbar sind, hängt vom Monitor und der Verbindung ab. Jeder Rechner braucht eine eigene Bildverbindung zu den Monitoren, die er nutzen soll.
+
+| Variante | So startest du |
+| --- | --- |
+| [Windows-Setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe) | Installiere DDCFlow für dein Windows-Konto. Startmenüeintrag, optionales Desktopsymbol und Autostart im Infobereich sind im Setup enthalten. |
+| [ZIP ohne Installation](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip) | Entpacke das gesamte Archiv. Starte `DDCFlow-0.4.0.exe`. Die Einstellungen liegen zunächst im Benutzerordner. Den portablen Modus kannst du später einschalten. |
+
+### In einer Minute ausprobieren
+
+1. **Simulation starten.** Ohne gespeicherte Auswahl öffnet DDCFlow die Demo. Du erkennst sie am Zusatz **Demo** unter **Changelog**. Deine Einstellungen für Windows-Monitore bleiben getrennt.
+2. **Profil wechseln.** Klicke im Schnellwechsel auf **Notebook** und dann auf **Konsole**. Beobachte, wie nur der rechte Monitor zu HDMI 1 wechselt.
+3. **Einen Wert zurückholen.** Wähle **Mitte**, ändere die Helligkeit mit dem Mausrad und warte nach dem Scrollen 1,5 Sekunden. Öffne das Uhrsymbol neben **Mitte** und klicke den vorherigen Prozentwert an. Bestätige die Wiederherstellung.
+
+### Windows-Monitore einrichten
+
+Für einen ersten Lesetest beende DDCFlow im Infobereich und starte die installierte `DDCFlow.exe` mit `--read-only`. Wähle **Einstellungen → Betriebsart → Windows-Monitore verwenden**. Über **Identifizieren** ordnest du die Bildschirme zu. Unter **Diagnose → Werte auslesen** siehst du, welche Funktionen über die aktuelle Verbindung antworten.
+
+| Betriebsart | Was du damit tun kannst |
+| --- | --- |
+| **Nur lesen** | Monitore abfragen und Profile bearbeiten. Mit `--read-only` bleibt die Gerätesteuerung bis zum Beenden gesperrt. |
+| **Direktsteuerung** | Eingänge und Werte im Fenster oder im Schnellmenü ändern. Wenn du zuletzt Windows-Monitore ausgewählt hast, ist dieser Modus beim normalen Start aktiv. |
+| **Automatik freigeben** | Zusätzlich Zeitpläne, Programmregeln, Helligkeitsabgleich und externe Steuerung für die laufende Sitzung zulassen. Prüfe vorher alle Ziele. |
+
+Starte DDCFlow nach dem Lesetest ohne `--read-only` neu, um die Monitore zu steuern. **Automatik sperren** lässt die Direktsteuerung aktiv. Wähle **Nur lesen**, um auch manuelle Änderungen zu sperren. Solange DDCFlow im Infobereich weiterläuft, bleibt die Sitzung bestehen.
+
+<details>
+<summary>Von 0.3.15 aktualisieren oder vorhandene Einstellungen übernehmen</summary>
 
 **Update von 0.3.15** · Beende DDCFlow über den Infobereich. Das Setup erkennt deine Installation und behält die Einstellungen. Erstelle eigene Profilverknüpfungen neu, da die installierte Datei nun `DDCFlow.exe` heißt. Für den Umstieg von einer separat installierten Ausgabe siehe [Installation und Datenübernahme](GUIDE.md#start).
 
+Bei einer separaten älteren Installation kannst du die [Einstellungen übernehmen](GUIDE.md#vorhandene-einstellungen-übernehmen). Prüfe anschließend die Zuordnung aller Monitore und die aktiven Regeln.
+
+</details>
+
 ## Profile und Verlauf
 
-Ein Profil speichert pro Monitor einen Eingang. Im Beispiel oben wechselt **Notebook** den linken Bildschirm auf HDMI 1 und den rechten auf HDMI 2. Der Rückweg führt über das Profil **Desktop**. Du kannst einen Bildschirm auch auslassen.
+### Ein Profil für jeden Rechner
 
-| Du möchtest … | So geht’s |
+Mit **Profile → Neues Profil** beginnst du mit einer leeren Zuordnung. Wenn alle Bildschirme bereits die richtigen Eingänge verwenden, wähle **Monitore → Schnellwechsel → Neues Profil**. So übernimmst du die bestätigten Eingänge. Speichern allein schaltet keinen Monitor um.
+
+Die drei Profile aus der Simulation zeigen, wie du auch nur einen Teil deines Schreibtischs umschaltest.
+
+| Profil | Mitte, oben und links | Rechts |
+| --- | --- | --- |
+| **Notebook** | DisplayPort 1 | DisplayPort 1 |
+| **Desktop** | HDMI 1 | HDMI 1 |
+| **Konsole** | Unverändert | HDMI 1 |
+
+Wähle für deine eigenen Profile die tatsächlich verkabelten Anschlüsse. Unter **Eingänge** kannst du Monitore umbenennen und einem Anschluss einen verständlichen Namen geben. Markiere häufig verwendete Profile mit dem Stern, damit sie im Schnellmenü erscheinen.
+
+<details>
+<summary>Profil „Konsole“ im Editor ansehen</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/editor-de-dark.png">
+    <img src="docs/screens/editor-de-light.png" width="100%" alt="Beim Profil Konsole bleiben drei Monitore unverändert. Nur der rechte wechselt auf HDMI 1.">
+  </picture>
+</p>
+
+</details>
+
+### Einen früheren Wert wiederherstellen
+
+**Verlauf → Werteänderungen** zeigt die letzten 100 erfolgreichen Änderungen an Helligkeit, Kontrast und Lautstärke. Mit dem **Uhrsymbol am Monitor** öffnest du direkt dessen Verlauf. Über **Alle Werte** filterst du nach einer bestimmten Einstellung.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/history-de-dark.png">
+    <img src="docs/screens/history-de-light.png" width="100%" alt="Der Verlauf zeigt die Änderung der Helligkeit von 50 auf 56 Prozent durch das Mausrad sowie zwei weitere Wertänderungen.">
+  </picture>
+</p>
+
+Im ersten Eintrag ist die Helligkeit von **50 % auf 56 %** gestiegen. Klicke links vom Pfeil auf **50 %**, prüfe Monitor und Zielwert und wähle **Bestätigen**. Die erfolgreiche Wiederherstellung wird als neuer Eintrag gespeichert. Bei aktivem Helligkeitsabgleich können weitere Bildschirme dem Wert folgen.
+
+Mausradschritte wirken sofort. DDCFlow fasst sie pro Monitor und Regler nach **1,5 Sekunden Pause** zusammen. Kommst du innerhalb derselben Bewegung zum Ausgangswert zurück, entsteht kein Eintrag. Unter **Automatisierungen** findest du getrennt davon die letzten 100 automatischen Vorgänge und ihre Ergebnisse.
+
+## Schnellmenü und Mausrad
+
+Ein **Rechtsklick** auf das DDCFlow-Symbol im Infobereich öffnet die Schnellsteuerung. Wähle oben den Monitor, passe einen Wert an oder rufe einen Favoriten auf. Die Stecknadel hält das Menü beim Wechsel in eine andere App offen. Ein **Linksklick** auf das DDCFlow-Symbol bringt dich zurück ins Hauptfenster.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/tray-de-dark.png">
+    <img src="docs/screens/tray-de-light.png" width="430" alt="Schnellsteuerung für den mittleren Monitor mit drei Reglern, Eingang und den Favoriten Notebook und Desktop.">
+  </picture>
+</p>
+
+Unter **Steuerung** kannst du Mausrad und Mittelklick für einen Monitor oder eine Gruppe belegen. Möchtest du beim Lesen die Helligkeit ändern, kannst du dafür zum Beispiel **Strg + Alt + Mausrad** einrichten. Die Bildschirmanzeige blendet den Wert kurz ein. Über **Taskleistensymbole** lässt sich ein Wert dauerhaft neben der Uhr anzeigen.
+
+## Automatisierung
+
+### Helligkeit mehrerer Monitore abgleichen
+
+Lege unter **Steuerung → Monitorgruppen** eine Gruppe an. Wähle in **Automatisierung** die Funktion **Helligkeit synchronisieren**, den Quellmonitor und die Zielgruppe. Im Beispiel gibt **Mitte** die Helligkeit vor. **Links** und **Rechts** folgen, während **Oben** unabhängig bleibt.
+
+<details>
+<summary>Quelle und Zielmonitore im Helligkeitsabgleich ansehen</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/sync-de-dark.png">
+    <img src="docs/screens/sync-de-light.png" width="100%" alt="Die türkise Quelle Mitte steuert die blauen Zielmonitore Links und Rechts. Der obere Bildschirm ist nicht verknüpft.">
+  </picture>
+</p>
+
+</details>
+
+### Zeitpläne und Programmregeln
+
+- **Abends dimmen.** Lege unter **Neuer Zeitplan** einen Termin zum Sonnenuntergang an. Wähle einen Ort über die Offline-Suche, die gewünschten Wochentage, die Zielgruppe und einen Helligkeitswert. Mit einem Übergang ändert sich der Wert schrittweise.
+- **Beim Programmstart wechseln.** Unter **Automatisierung → Regeln** kannst du eine Anwendung auswählen und beim Start oder Maximieren ein Profil aufrufen. Ein Folgeprofil legt fest, was danach passieren soll.
+- **Eine Pause einlegen.** Mit **Einmal überspringen** setzt du einen einzelnen Termin aus. Der **Urlaubsmodus** pausiert die Automatisierung für einen Zeitraum.
+
+Zeitpläne benötigen eine laufende App. Der Infobereich genügt. Verpasste Termine werden nicht nachgeholt.
+
+## Von ClickMonitorDDC wechseln
+
+Öffne **Profile → ClickMonitorDDC XML Konfig importieren** und wähle deine `ClickMonitorDDC.xml`. Prüfe vor dem Import die Zuordnung der Monitore und die vorgeschlagenen Profilnamen. DDCFlow übernimmt reine Eingangswechsel. Gemischte Befehle und einzelne Helligkeitsbefehle werden übersprungen. Der Import legt Profile an und lässt die aktiven Eingänge unverändert.
+
+<details>
+<summary>Import mit zwei passenden Einträgen und einem übersprungenen Befehl ansehen</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/import-de-dark.png">
+    <img src="docs/screens/import-de-light.png" width="100%" alt="Zwei Eingangswechsel sind zum Import ausgewählt. Ein Helligkeitsbefehl wird mit Begründung übersprungen.">
+  </picture>
+</p>
+
+</details>
+
+## Stream Deck und lokale API
+
+1. Entpacke das [Stream-Deck-Modul](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-StreamDeck.zip) für Stream Deck ab Version 7.1. Lass DDCFlow während der Verwendung laufen.
+2. Aktiviere **Einstellungen → Stream Deck und lokale API → Lokalen Zugriff erlauben**. Über **API-Test öffnen** kannst du die Verbindung prüfen und Profile auslesen, ohne etwas umzuschalten.
+3. Der erste Tastendruck wählt das erste Profil. Halte die Taste mindestens **0,75 Sekunden** gedrückt, um weiterzublättern. Ein kurzer Druck fordert das ausgewählte Profil an. Eine Rückfrage in DDCFlow kann noch ausstehen.
+
+Für externe Profilwechsel an Windows-Monitoren muss die Automatik freigegeben sein. Die lokale API erlaubt Programmen unter deinem Windows-Konto, Profilnamen und Monitorwerte abzufragen. Schalte sie nur ein, wenn du sie nutzt.
+
+<details>
+<summary>Desktopverknüpfungen und PowerShell-Befehle</summary>
+
+Wähle beim gewünschten Profil **Desktopverknüpfung erstellen**. Im Profileditor kannst du auch eine eigene Tastenkombination hinterlegen. Öffne DDCFlow zuerst. Für externe Profilaufrufe und globale Tastenkürzel an Windows-Monitoren muss die Automatik für die Sitzung freigegeben sein.
+
+Diese Beispiele kannst du im Installationsordner einzeln ausführen.
+
+| Befehl | Wirkung |
 | --- | --- |
-| Mehrere Eingänge umschalten | Lege unter **Profile → Neues Profil** die Ziele fest. Speichern ändert noch keinen Eingang. Rufe das Profil über den Schnellwechsel oder im Infobereich auf. |
-| Einen früheren Wert wiederherstellen | Öffne **Verlauf** oder das Uhrsymbol am Monitor. Klicke den vorherigen Prozentwert an und bestätige. Die Wiederherstellung erzeugt einen neuen Eintrag. |
-| Abends die Helligkeit senken | Lege einen Zeitplan mit Uhrzeit oder Sonnenuntergang an. Die Ortssuche arbeitet offline. Prüfe die Zeitplanvorschau, bevor du die Automatik freigibst. |
-| Stream Deck verwenden | Entpacke das separate Modul für Stream Deck 7.1 oder neuer und aktiviere den lokalen Zugriff in DDCFlow. Der erste Druck wählt ein Profil, Halten blättert weiter und kurzes Drücken fordert den Wechsel an. |
+| `.\DDCFlow.exe --sandbox` | Öffnet eine isolierte Simulation ohne gespeicherte Einstellungen. |
+| `.\DDCFlow.exe --sandbox --api-test` | Öffnet den API-Test mit erfundenen Antworten. |
+| `.\DDCFlow.exe --read-only` | Startet bei geschlossener App mit gesperrter Gerätesteuerung. |
+| `.\DDCFlow.exe --profile "Notebook"` | Fordert das gleichnamige Profil an. Bei freigegebener Steuerung kann dies echte Eingänge umschalten. |
 
-Der **Werteverlauf** zeigt die letzten 100 Änderungen mit Zeitpunkt, Monitor und Auslöser. Mausradschritte für denselben Monitor und Regler werden nach 1,5 Sekunden Pause zusammengefasst.
+</details>
 
-## Wenn ein Monitor nicht reagiert
+## Fehler beheben
 
-Die unterstützten Funktionen hängen auch von Kabel, Dock und Adapter ab. Prüfe DDC/CI am Gerät und teste eine direkte Verbindung. **Gesendet** bestätigt die Übermittlung. Mit **Neu einlesen** kontrollierst du, welchen Eingang der Monitor tatsächlich meldet. Bei fehlendem Bild wähle den vorherigen Anschluss über die Monitortasten.
+| Beobachtung | Nächster Schritt |
+| --- | --- |
+| Der Bildschirm bleibt nach dem Wechsel dunkel. | Stelle den vorherigen Eingang am Bildschirm selbst wieder ein. Prüfe, ob der andere Rechner ein Signal liefert. |
+| DDCFlow zeigt **Gesendet**. | Klicke auf **Neu einlesen**. Erst die Rückmeldung des Monitors zeigt, welchen Eingang er meldet. |
+| Ein Eingang fehlt. | Wähle **Eingänge → Eingänge neu erkennen**. Prüfe DDC/CI am Gerät und teste eine direkte Verbindung ohne Dock oder Adapter. |
+| Ein einzelner Regler reagiert nicht. | Öffne **Diagnose → Werte auslesen**. Im VCP-Explorer kannst du einzelne Funktionen über **Code lesen** abfragen, etwa `0x10` für die Helligkeit. |
+| Der alte Prozentwert ist ausgegraut. | Prüfe, ob der Monitor erreichbar ist, der Regler unterstützt wird und Änderungen erlaubt sind. Ist der Zielwert bereits eingestellt, bleibt die Schaltfläche ebenfalls gesperrt. |
 
 ## Datenschutz
 
-Simulation und Windows-Monitore haben getrennte lokale Einstellungen. Sicherungen können eigene Namen, Gerätezuordnungen, Verlauf und einen gewählten Ort enthalten. Prüfe Diagnoseberichte vor der Weitergabe. Schalte die lokale Schnittstelle nur ein, wenn andere Programme deines Windows-Kontos auf Profile und Monitorwerte zugreifen sollen.
+DDCFlow speichert die Einstellungen für Simulation und Windows-Monitore getrennt. Sicherungen können eigene Namen, Gerätezuordnungen, Verlauf und einen gewählten Ort enthalten. Prüfe auch Diagnoseberichte vor der Weitergabe. Die Screenshots auf dieser Seite verwenden ausschließlich simulierte Monitore und Beispieldaten.
+
+<details>
+<summary>Speicherort wechseln und Einstellungen sichern</summary>
+
+Wähle **Einstellungen → Konfiguration sichern → JSON exportieren**. Über **Sicherungen öffnen** findest du die gespeicherten Dateien. Bei **JSON importieren** kannst du die Monitorzuordnung vor der Wiederherstellung prüfen. Dein lokaler Verlauf bleibt erhalten.
+
+Mit **Portablen Modus verwenden** speicherst du deine Daten neben der Programmdatei. Prüfe vor dem Wechsel, ob am Ziel bereits Einstellungen liegen. Vor dem Überschreiben legt DDCFlow eine Sicherung an. Wenn du DDCFlow weitergeben möchtest, verwende das unveränderte ZIP aus dem Release. So bleiben deine Einstellungen und Sicherungen bei dir.
+
+</details>
+
+<details>
+<summary>Wie beende ich DDCFlow vollständig?</summary>
+
+Öffne das Schnellmenü mit einem Rechtsklick auf das DDCFlow-Symbol und wähle unten rechts **Beenden**. Wenn du das Fenster nur in den Infobereich schließt, laufen freigegebene Zeitpläne und Regeln weiter.
+
+</details>
 
 [Handbuch](GUIDE.md) · [Daten und Sicherungen](GUIDE.md#daten-und-sicherungen) · [Quellcode zu v0.4.0](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.0) · [Lizenz](LICENSE) · [Drittsoftware und Ortsdaten](licenses/Dependencies.md) · [Symbole](licenses/Lucide.txt)

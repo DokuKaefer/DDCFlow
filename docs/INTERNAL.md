@@ -70,6 +70,17 @@ Die private Vorschau 0.4.0 trägt den Produktnamen **DDCFlow**. Für den Wechsel
 * **Pakete.** `src/store.rs` erkennt `.portable` neben der EXE und verwendet dann `DDCFlow-Rust.data`. `scripts/package.py` legt den Marker derzeit nicht ins App-Archiv. Das Stream-Deck-Modul nutzt `src/deck.rs` und die eigene lokale Schnittstelle. Für die Profilauswahl auch `scripts/test_deck.py` und die Moduldateien im entpackten Archiv prüfen.
 * **Diagnose und Eingaben.** Die vier Grundwerte sind Helligkeit, Kontrast, Eingang und Lautstärke. Die Funktionsliste entscheidet über zusätzliche Leseaufrufe. Bereits angezeigte Antworten bleiben beim Abbruch erhalten. Profil-, Gruppen-, Eingangs-, Monitor- und Zeitplannamen erlauben bis zu 64 Zeichen, EXE-Dateinamen bis zu 96. Beim XML-Import gilt für Profilnamen eine eigene Grenze von 48 Zeichen.
 
+## Bilder für die READMEs
+
+Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnellsteuerung, Werteverlauf, Helligkeitsabgleich und XML-Import. Das Element `picture` wählt je nach Farbschema die dunkle oder helle Variante. Die Programmoberfläche rendert jedes Bild direkt in einen Speicherpuffer. Die Aufnahme erfasst weder den Windows-Desktop noch andere Fenster. Der Test verwendet nur die isolierte Simulation, eine feste Beispielhistorie und erfundene XML-Einträge.
+
+1. In der lokalen Testumgebung `DDCFLOW_README` für den Testprozess auf `1` setzen und `cargo test --locked --release --bin DDCFlow-Preview paint::render_readme_views -- --exact` ausführen. Die BMP-Dateien mit dem Präfix `readme-` liegen anschließend unter `out/views`.
+2. Mit `System.Drawing` verlustfrei als PNG speichern und das Präfix im Dateinamen weglassen. Alle Varianten auf lesbare Texte und ausschließlich erfundene Daten prüfen. Nur die Bildblöcke IHDR, IDAT und IEND sowie standardisierte Angaben zu Farbraum, Gamma und Pixeldichte zulassen. Keine Kommentare, eingebetteten Profile oder Aufnahmedaten übernehmen.
+3. Erst nach Sicht- und Metadatenprüfung die ausgewählten Bilder unter `docs/screens` ablegen. In `scripts/privacy.py` pro Bild den genauen Dateinamen und SHA-256-Wert ergänzen. Ältere geprüfte Einträge für die Historienprüfung erhalten. Die Freigabe gilt ausschließlich für reguläre Dateien im Git-Baum und ändert die Prüfung der Release-Pakete nicht.
+4. Beide READMEs mit Alternativtexten und den passenden lokalen Bildverweisen prüfen. Die PNGs gehören ausschließlich zur Online-Dokumentation. Das mitgelieferte Handbuch bleibt eigenständig.
+
+Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft. Die separate Erzeugung der Bilder und der Testlauf mit 18 Kern- und 126 Anwendungstests sowie Formatprüfung und Clippy waren erfolgreich. Die neun Datenschutztests prüfen auch, dass eine umbenannte oder veränderte PNG-Datei und der Wechsel zum ausführbaren Dateimodus gesperrt sind. Kein Zugriff auf physische Monitore.
+
 ## Verifikation der Vorschau 0.4.0
 
 * Formatierung und Clippy mit Warnungen als Fehler bestanden. 18 Kerntests und 125 Anwendungstests bestanden, außerdem der separate Lauf der 18 Kerntests und acht Tests des Datenschutzprüfers. Ausschließlich Simulation und isolierte Testdaten. Kein Test an realen Monitoren.

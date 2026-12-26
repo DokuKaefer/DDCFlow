@@ -23,13 +23,23 @@
 <p align="center">
   <a href="#getting-started">Getting started</a> ·
   <a href="#profiles-and-history">Profiles and history</a> ·
-  <a href="#privacy">Privacy</a> ·
+  <a href="#tray-and-mouse-controls">Tray</a> ·
+  <a href="#automation">Automation</a> ·
+  <a href="#import-from-clickmonitorddc">XML import</a> ·
+  <a href="#stream-deck-and-local-api">Stream Deck</a> ·
+  <a href="#troubleshooting">Troubleshooting</a><br>
   <a href="GUIDE.md">Manual (DE)</a> ·
-  <a href="CHANGELOG.md">Changelog (DE)</a>
+  <a href="CHANGELOG.md">Changelog (DE)</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="LICENSE">License</a>
 </p>
 
 <p align="center">
-  <img src="docs/switch.svg" width="900" alt="Example profile. The desktop uses DisplayPort on both monitors. The laptop uses HDMI 1 on one monitor and HDMI 2 on the other.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/home-en-dark.png">
+    <img src="docs/screens/home-en-light.png" width="100%" alt="Four simulated monitors in their Windows layout. The center display is selected and its brightness is set to 56%.">
+  </picture>
+  <br><sub>Demo with four displays. Select one to change its input, brightness, contrast or volume.</sub>
 </p>
 
 > [!IMPORTANT]
@@ -37,32 +47,190 @@
 
 ## Getting started
 
-1. **Install or extract.** Run the Windows installer for your account or extract the entire ZIP and run `DDCFlow-0.4.0.exe`. The ZIP also stores settings in your user folder by default.
-2. **Try the demo.** With no saved mode, DDCFlow starts in Simulation. Select a display, adjust its brightness and open the clock next to the monitor name.
-3. **Check your hardware.** Enable DDC/CI in your monitor menu. Quit DDCFlow from the tray and start the installed `DDCFlow.exe` with `--read-only`. Select **Windows monitors** in **Settings → Operating mode**. Open **Diagnostics** to see which controls respond over your connection.
-4. **Take control.** On a normal start, select **Windows monitors** in **Settings → Operating mode**. Direct control can now change real monitor settings. Review targets and rules before enabling automation. This permission lasts for the current session.
+The simulation runs on Windows 10 and 11 (x64). To control real displays, enable **DDC/CI** in each monitor’s menu. Available controls depend on the monitor and the connection. Each computer needs a video connection to every display it will use.
+
+| Download | How to start |
+| --- | --- |
+| [Windows setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-Setup-x64.exe) | Install DDCFlow for your Windows account. Setup adds a Start menu entry and offers a desktop shortcut and the option to start in the tray at sign-in. |
+| [App ZIP](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0.zip) | Extract the entire archive and run `DDCFlow-0.4.0.exe`. Settings go to your user folder by default. You can enable portable mode later. |
+
+### Try it in a minute
+
+1. **Start in Simulation.** With no saved mode, DDCFlow opens the demo. Look for **Demo** below **Changelog**. Your settings for Windows monitors stay separate.
+2. **Switch profiles.** Under **Quick switch**, select **Laptop**, then **Console**. Watch just the right display switch to HDMI 1.
+3. **Restore a value.** Select **Center**, adjust brightness with the mouse wheel and pause for 1.5 seconds. Open the clock next to **Center**, select the previous percentage and confirm.
+
+### Set up Windows monitors
+
+For a read-only check, quit DDCFlow from the tray and start the installed `DDCFlow.exe` with `--read-only`. Choose **Settings → Operating mode → Use Windows monitors**. Select **Identify** to match the tiles to your displays. **Diagnostics → Read values** shows which controls respond over your current connection.
+
+| Mode | What you can do |
+| --- | --- |
+| **Read only** | Read monitor values and edit profiles. Starting with `--read-only` keeps monitor changes locked until you quit. |
+| **Manual control** | Change inputs and values in the main window or tray. This is the normal startup mode when you previously selected Windows monitors. |
+| **Enable automation** | Also allow schedules, application rules, brightness sync and external control for the current session. Review your targets first. |
+
+To control real displays after a read-only check, restart DDCFlow without `--read-only`. **Lock automation** leaves manual control available. Choose **Read only** to block manual changes too. Your session continues while DDCFlow runs in the tray.
+
+<details>
+<summary>Update from 0.3.15 or transfer existing settings</summary>
 
 **Updating from 0.3.15** · Quit DDCFlow from the system tray first. Setup detects the previous installation and keeps your settings. Recreate your own profile shortcuts because the installed program is now called `DDCFlow.exe`. If a separate edition already uses the same Start menu shortcut, rename that shortcut and choose an empty folder for this installation.
 
+To copy settings from a separate older installation, see the [migration guide in German](GUIDE.md#vorhandene-einstellungen-übernehmen). Review the display mappings and active rules afterwards.
+
+</details>
+
 ## Profiles and history
 
-A profile assigns one input to each display you want to switch. In the example above, **Notebook** selects HDMI 1 on the left monitor and HDMI 2 on the right. **Desktop** switches both back to DisplayPort. You can also leave a display out of the profile.
+### One profile per computer
 
-| To … | Try this |
+Choose **Profiles → New profile** to start with no assignments. If the displays are already using the inputs you want, choose **Monitors → Quick switch → New profile** to capture the confirmed inputs. Saving a profile leaves the active inputs unchanged.
+
+The three demo profiles show how to switch all your displays or just one.
+
+| Profile | Center, top and left | Right |
+| --- | --- | --- |
+| **Laptop** | DisplayPort 1 | DisplayPort 1 |
+| **Desktop** | HDMI 1 | HDMI 1 |
+| **Console** | Unchanged | HDMI 1 |
+
+Choose the actual connections for your own profiles. Under **Inputs**, you can rename displays and give each port a descriptive label. Use the star to add your favorite profiles to the tray menu.
+
+<details>
+<summary>See the Console profile in the editor</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/editor-en-dark.png">
+    <img src="docs/screens/editor-en-light.png" width="100%" alt="The Console profile switches only the right display to HDMI 1. The other three remain unchanged.">
+  </picture>
+</p>
+
+</details>
+
+### Restore an earlier value
+
+**History → Value changes** lists the last 100 successful changes to brightness, contrast and volume. The **clock next to the monitor name** opens that display’s history. Use **All values** to filter by control.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/history-en-dark.png">
+    <img src="docs/screens/history-en-light.png" width="100%" alt="The first entry shows the mouse wheel changing brightness from 50 to 56 percent. Contrast and volume changes follow.">
+  </picture>
+</p>
+
+In the first entry, brightness went from **50% to 56%**. Select **50%** to the left of the arrow, check the monitor and value, then select **Confirm**. A successful restore adds a new entry. If you restore brightness on a sync source, other displays in the group may follow.
+
+Mouse wheel changes take effect immediately. After a **1.5-second pause**, DDCFlow groups the steps for each display and control into one entry. Returning to the original value in the same gesture leaves no entry. **Automations** keeps a separate list of the last 100 runs and their outcomes.
+
+## Tray and mouse controls
+
+**Right-click** the DDCFlow icon in the Windows notification area to open quick controls. Choose a monitor at the top, adjust a value or activate a favorite profile. Pin the menu to keep it open when you switch apps. **Left-click** the DDCFlow icon to return to the main window.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/tray-en-dark.png">
+    <img src="docs/screens/tray-en-light.png" width="430" alt="Quick controls for the center display with three sliders, an input selector and two favorite profiles, Laptop and Desktop.">
+  </picture>
+</p>
+
+Under **Controls**, assign the mouse wheel and middle button to one monitor or a group. For example, set up **Ctrl + Alt + wheel** to adjust brightness while reading. The on-screen display briefly shows the new value. Under **Tray icons**, you can keep a value visible next to the clock.
+
+## Automation
+
+### Match brightness across displays
+
+Create a group in **Controls → Monitor groups**. Under **Automation**, choose **Sync brightness**, a source display and a target group. In this example, **Left** and **Right** follow the brightness of **Center**. **Top** stays independent.
+
+<details>
+<summary>See the source and targets in the brightness sync dialog</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/sync-en-dark.png">
+    <img src="docs/screens/sync-en-light.png" width="100%" alt="The teal center monitor is the source. The blue left and right displays follow it. The top display is unlinked.">
+  </picture>
+</p>
+
+</details>
+
+### Schedules and application rules
+
+- **Dim your displays in the evening.** Choose **New schedule** and select sunset. Use the offline city search, choose the days, target group and brightness level, then set a gradual transition.
+- **Switch when an app opens.** Under **Automation → Rules**, choose an app and a profile to activate when the app starts or its window is maximized. Choose a follow-up profile for when the condition ends.
+- **Take a break.** Select **Skip once** to miss a single occurrence. **Vacation mode** pauses automation for a date range.
+
+Schedules require DDCFlow to be running. Keeping it in the tray is enough. Missed events are skipped.
+
+## Import from ClickMonitorDDC
+
+Select **Profiles → Import ClickMonitorDDC XML settings** and choose your `ClickMonitorDDC.xml`. Review the display mappings and suggested profile names. DDCFlow imports entries that only switch inputs. It skips mixed commands and brightness changes. Importing creates profiles and leaves the active inputs unchanged.
+
+<details>
+<summary>See two valid entries and one skipped command</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/import-en-dark.png">
+    <img src="docs/screens/import-en-light.png" width="100%" alt="Two input switches are selected for import. A brightness command is skipped with an explanation.">
+  </picture>
+</p>
+
+</details>
+
+## Stream Deck and local API
+
+1. Extract the [Stream Deck module](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.0/DDCFlow-0.4.0-StreamDeck.zip) for Stream Deck 7.1 or later. Keep DDCFlow running while you use it.
+2. Enable **Settings → Stream Deck and local API → Allow local access**. Choose **Open API tester** to check the connection and read the profile list without switching inputs.
+3. The first press selects the first profile. Hold the key for at least **0.75 seconds** to cycle through profiles. Tap to request the selected profile. You may still need to confirm the switch in DDCFlow.
+
+External profile requests for Windows monitors require automation to be enabled. The local API lets programs running under your Windows account read profile names and monitor values. Enable it only when needed.
+
+<details>
+<summary>Desktop shortcuts and PowerShell commands</summary>
+
+Choose **Create desktop shortcut** for the profile you want. You can also assign a keyboard shortcut in the profile editor. Open DDCFlow first. External profile requests and global shortcuts for Windows monitors require automation to be enabled for the session.
+
+Run the following examples individually from the installation folder.
+
+| Command | Effect |
 | --- | --- |
-| Switch several monitors | Choose **Profiles → New profile** and select inputs. Saving leaves your monitors unchanged. Use quick switch or the tray to apply the profile. |
-| Restore a value | Open **History** or the clock next to a monitor. Select a previous percentage and confirm. Restoring a value creates a new entry. |
-| Dim displays in the evening | Schedule a change at a fixed time or at sunset. City lookup works offline. Review the schedule before enabling automation. |
-| Use Stream Deck | Extract the separate module for Stream Deck 7.1 or later and allow local access in DDCFlow. The first press selects a profile. Hold to cycle and tap to request a switch. |
+| `.\DDCFlow.exe --sandbox` | Opens an isolated simulation without saved settings. |
+| `.\DDCFlow.exe --sandbox --api-test` | Opens the API tester with simulated responses. |
+| `.\DDCFlow.exe --read-only` | Starts with monitor changes locked. Quit any running instance first. |
+| `.\DDCFlow.exe --profile "Laptop"` | Requests the named profile. This can switch real inputs when control is enabled. |
 
-History keeps the latest 100 brightness, contrast and volume changes, including the time, display and trigger. Wheel movements on the same display and control form one entry after a 1.5-second pause.
+</details>
 
-## If a monitor does not respond
+## Troubleshooting
 
-Check DDC/CI on the display and try a direct cable connection. Docks and adapters can limit support. A sent command does not guarantee the input changed. Refresh the monitor to check its reported input. Use the physical monitor buttons if your screen goes blank.
+| What you see | What to try |
+| --- | --- |
+| The screen stays blank after switching. | Select the previous input using the monitor buttons. Check whether the other computer is sending a video signal. |
+| DDCFlow shows **Sent**. | Select **Refresh** to see which input the monitor reports. |
+| An input is missing. | Choose **Inputs → Detect inputs again**. Check DDC/CI on the display and try a direct connection without a dock or adapter. |
+| A slider has no effect. | Open **Diagnostics → Read values**. In the VCP explorer, use **Read code** to query one function, such as `0x10` for brightness. |
+| A previous percentage is unavailable. | Check that the monitor is connected, the control is supported and changes are allowed. The button is also disabled if the display is already at the target value. |
 
 ## Privacy
 
-Simulation and Windows monitors use separate local settings. Backups can include your labels, display mappings, history and chosen location. Review diagnostic reports before sharing them. Enable the local API only if other programs running under your Windows account should have access to profiles and monitor values.
+DDCFlow stores separate settings for Simulation and Windows monitors. Backups can contain your labels, display mappings, history and chosen location. Review diagnostic reports before sharing them. All screenshots on this page use simulated displays and example data.
+
+<details>
+<summary>Change storage location and back up settings</summary>
+
+Choose **Settings → Configuration backups → Export JSON**. Use **Open backups** to find the saved files. When you select **Import JSON**, you can check display mappings before restoring settings. Your local history is preserved.
+
+Choose **Use portable mode** to store data alongside the executable. Check for existing settings at the destination before switching. DDCFlow creates a backup before replacing them. If you want to share DDCFlow, use the original ZIP from the release so your settings and backups stay private.
+
+</details>
+
+<details>
+<summary>How do I quit DDCFlow completely?</summary>
+
+Right-click the DDCFlow icon in the tray and choose **Quit** in the lower right. Closing the window to the tray keeps enabled schedules and rules running.
+
+</details>
 
 [Manual in German](GUIDE.md) · [Source code for v0.4.0](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.0) · [License](LICENSE) · [Dependencies and city data](licenses/Dependencies.md) · [Icons](licenses/Lucide.txt)

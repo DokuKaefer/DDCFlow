@@ -87,6 +87,26 @@ class Checks(unittest.TestCase):
             archive.writestr("settings.json", "{}")
         self.assertTrue({"excluded", "email"} <= p.package("result.zip", data.getvalue(), []))
 
+    def test_only_reviewed_screenshots_at_their_exact_paths_are_accepted(self):
+        from pathlib import Path
+        path = "docs/screens/home-de-light.png"
+        data = (Path(__file__).resolve().parents[1] / path).read_bytes()
+        seen = set()
+
+        def scan(filename, mode="100644"):
+            return p.tree(f"{mode} abc 0\t{filename}\0".encode(), [], seen)
+
+        with patch.object(p, "git", return_value=data):
+            self.assertFalse(scan(path))
+            self.assertIn("binary", scan(path, "100755"))
+            self.assertIn("binary", scan("docs/screens/home-en-dark.png"))
+            self.assertIn("binary", scan("other.png"))
+        with patch.object(p, "git", return_value=data + b"x"):
+            self.assertIn("binary", p.tree(f"100644 def 0\t{path}\0".encode(), [], seen))
+        with patch.object(p, "git", return_value=b"not an image"):
+            self.assertIn("binary", p.tree(f"100644 alt 0\t{path}\0".encode(), [], seen))
+        self.assertIn("unknown", p.package(path, data, []))
+
     def test_index_uses_blob_not_working_copy(self):
         with patch.object(p, "git", return_value=b"user" + b"@example.invalid") as read:
             self.assertIn("email", p.tree(b"100644 abc 0\tREADME.md\0", [], set()))

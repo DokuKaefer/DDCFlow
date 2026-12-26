@@ -176,6 +176,36 @@ def identity():
     return expected
 
 
+# Only the exact simulated images reviewed for the READMEs may enter Git.
+# Retain older pairs to validate history. Package checks are separate.
+REVIEWED_SCREENS = {
+    ("docs/screens/home-de-dark.png", "a956cab07420d536500eb22aa588d6919cf360ae391311af9ac9e68a9575ad01"),
+    ("docs/screens/home-de-light.png", "fec49784505d78ff78b201d10a68ddbb1c0b5f3565b52d9e9f883f7ac9e3cf06"),
+    ("docs/screens/home-en-dark.png", "4f7136ddc083246a7b6b5fb96d72f5d8863c12b6ae24f3e5277375f17f2de5ea"),
+    ("docs/screens/home-en-light.png", "95d955c9efd2406d1f230789d85e6a9b63e2038d4a421104cecaa6d8631b7e22"),
+    ("docs/screens/editor-de-dark.png", "473c8be656efbb2c1b96b06ce10eeafc8343d78ce49b400e418bc0d5f625d7d6"),
+    ("docs/screens/editor-de-light.png", "d76567c132492fbcae58b8750a8ad03d55fbc24187e65254cb451bf8d11b42d5"),
+    ("docs/screens/editor-en-dark.png", "7cf6bdfbcbc1942c8e0a7307c7ede2c283c33b19ca165ec140b8a0deef97ff65"),
+    ("docs/screens/editor-en-light.png", "bc6432a340295ebf6547caf01efe21c80f47ac19d57b51c0f5115a5a07163b22"),
+    ("docs/screens/tray-de-dark.png", "e4eaedd6900d6a5bab36c965039e2d045e69076eaa06a33527157e46114fc42d"),
+    ("docs/screens/tray-de-light.png", "80f37c9cc339377f0f3556682c1a0b3c4cc6f0492ad58f5743060f2554598c9a"),
+    ("docs/screens/tray-en-dark.png", "9e808b41dc405db5f5b8f78e3dae5c80f838cf826b4c7560d6042f8ac476781c"),
+    ("docs/screens/tray-en-light.png", "488fe75fa4f9917d580e5a2351f2b336e425d1e342736ee8b5cbdb7f58d29390"),
+    ("docs/screens/history-de-dark.png", "69a4d5685d22d0d964eec54d72a9b5fe5d8e46a143657c2f1e2610dded240275"),
+    ("docs/screens/history-de-light.png", "c8f98e80c336bc1016ca6a4cfbc152ce352b01884216e3da1dcfe3ff01309f68"),
+    ("docs/screens/history-en-dark.png", "49a2574ee1b499b248ccdec67b7b35a7c1b62bcf518c42ba45735c538309a06b"),
+    ("docs/screens/history-en-light.png", "a7caf1ecd5c7e11e36373a554b39d131091723ca74e0d35358de70a7b9685e80"),
+    ("docs/screens/sync-de-dark.png", "d8527a5d6684e1b7681175ff6b182e436736c091effce3d40aaeabe031c875fa"),
+    ("docs/screens/sync-de-light.png", "31154abd735f5b3559797eb3a5f243780e73a7943fc72021a8d98e6ba4143c1c"),
+    ("docs/screens/sync-en-dark.png", "bbf752c75b7d26a18aebf36aa9591573af6354defdf289b74728acdd7a92e9d7"),
+    ("docs/screens/sync-en-light.png", "8056a313d855984a6099adcf7a6416f651a30bf2a124e38ba6085ba44e9d7bcc"),
+    ("docs/screens/import-de-dark.png", "bac55349123f75022948057809fecd96d1ad7f7881f92e06e929ebae7a591321"),
+    ("docs/screens/import-de-light.png", "10ff4e38e3dcdda93c8354308d12c12f4dbbd3520885cf36e481d5712a89f082"),
+    ("docs/screens/import-en-dark.png", "bc97205f045c93d51d744cdb85bfc2ccecf15067d6328ec91f43bff95a6cf923"),
+    ("docs/screens/import-en-light.png", "4569b324a6c4822a8718bbaf071ed84172a92c209d776daedd5261aa67ed6310"),
+}
+
+
 def tree(entries, names, seen):
     hits = set()
     for entry in entries.rstrip(b"\0").split(b"\0"):
@@ -188,9 +218,14 @@ def tree(entries, names, seen):
         hits |= inspect_text(path, names)
         if mode not in ("100644", "100755") or BLOCKED.search(path):
             hits.add("excluded")
-        elif oid not in seen:
-            hits |= inspect_bytes(git("cat-file", "blob", oid), names)
-            seen.add(oid)
+        elif (mode, path, oid) not in seen:
+            data = git("cat-file", "blob", oid)
+            if path.startswith("docs/screens/"):
+                if mode != "100644" or (path, hashlib.sha256(data).hexdigest()) not in REVIEWED_SCREENS:
+                    hits.add("binary")
+            else:
+                hits |= inspect_bytes(data, names)
+            seen.add((mode, path, oid))
     return hits
 
 

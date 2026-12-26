@@ -1204,6 +1204,9 @@ fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
     fs::create_dir_all("out/views").unwrap();
     fs::write(format!("out/views/{name}.bmp"), bmp).unwrap();
 }
+#[cfg(test)]
+const DEMO_IMPORT: &[u8] = br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="&quot;Nova 27Q&quot; s HDMI" m_editbuffer15="HDMI" m_editbuffer1="&quot;Vela 24&quot; s DP1" m_editbuffer16="DP" m_editbuffer2="b 10" m_editbuffer17="Test"/></settings>"#;
+
 #[test]
 fn render_synthetic_views() {
     if std::env::var_os("DDCFLOW_VIEWS").is_none() {
@@ -1551,7 +1554,7 @@ fn render_synthetic_views() {
             1120,
             &format!("{lang}-xml-open"),
         );
-        a.preview_xml(br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="&quot;Nova 27Q&quot; s HDMI" m_editbuffer15="HDMI" m_editbuffer1="&quot;Vela 24&quot; s DP1" m_editbuffer16="DP" m_editbuffer2="b 10" m_editbuffer17="Test"/></settings>"#).unwrap();
+        a.preview_xml(DEMO_IMPORT).unwrap();
         snapshot(
             &Scene::compose(&a, 1120, 756),
             1120,
@@ -1725,6 +1728,73 @@ fn render_synthetic_views() {
                 );
             }
             a.reset();
+        }
+    }
+}
+
+#[test]
+fn render_readme_views() {
+    if std::env::var_os("DDCFLOW_README").is_none() {
+        return;
+    }
+    let _session = vector::Session::start();
+    for lang in ["de", "en"] {
+        for theme in ["light", "dark"] {
+            let mut a = App::new(null_mut(), true);
+            assert!(a.store.sandbox && !a.real);
+            a.cfg.lang = lang.into();
+            a.cfg.theme = theme.into();
+            let name = |view: &str| format!("readme-{view}-{lang}-{theme}");
+            let page = |a: &App, view: &str, height| {
+                snapshot(&Scene::compose(a, 1120, height), 1120, &name(view));
+            };
+            page(&a, "home", 756);
+            snapshot(&popup::scene(&a), 430, &name("tray"));
+
+            a.action(Act::Nav(Page::Profiles)).unwrap();
+            a.action(Act::Edit(Dialog::Profile(2))).unwrap();
+            page(&a, "editor", 756);
+            a.reset();
+            a.action(Act::Xml).unwrap();
+            a.preview_xml(DEMO_IMPORT).unwrap();
+            page(&a, "import", 756);
+            a.reset();
+
+            a.action(Act::Nav(Page::History)).unwrap();
+            a.action(Act::Tab(1)).unwrap();
+            for (i, (before, source)) in [
+                (50, workspace::ChangeSource::Wheel),
+                (70, workspace::ChangeSource::Slider),
+                (30, workspace::ChangeSource::MiddleClick),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                a.cfg.record_change(workspace::ValueChange {
+                    date: "2026-12-26".into(),
+                    second: 3600 * 11 + 12 * 60 + 31 - i as u32 * 413,
+                    device: a.panels[i].id.clone(),
+                    name: a.name(i),
+                    field: i,
+                    before: Some(before),
+                    after: engine::levels(&a.panels[i])[i].unwrap(),
+                    source,
+                    restored: false,
+                    run: None,
+                });
+            }
+            assert_eq!(a.cfg.changes.len(), 3);
+            page(&a, "history", 540);
+
+            a.cfg.groups.push(workspace::Group {
+                id: "screens".into(),
+                name: "Studio".into(),
+                members: vec!["demo-1".into(), "demo-3".into(), "demo-4".into()],
+            });
+            a.cfg.sync = Some(("demo-1".into(), "screens".into()));
+            a.action(Act::Nav(Page::Auto)).unwrap();
+            a.action(Act::Edit(Dialog::Sync)).unwrap();
+            page(&a, "sync", 756);
         }
     }
 }
