@@ -30,6 +30,18 @@ Ohne gespeicherte Auswahl startet die Simulation. Du erkennst sie an „Demo“ 
 
 Mit **Automatik sperren** kehrst du zur Direktsteuerung zurück. Für eine vollständige Schreibsperre wählst du **Nur lesen**. Wenn du das Fenster in den Infobereich schließt, läuft die Sitzung weiter. Nach dem Beenden startet DDCFlow mit Windows-Monitoren normalerweise wieder in der Direktsteuerung. Für einen festen Lesemodus beim Start verwende `--read-only`. Das gesondert bestätigte Anmeldeprofil ist unten unter **Bedienung** beschrieben.
 
+### Nach Updates suchen
+
+Unter **Einstellungen → Updates** siehst du die installierte Version, den Zeitpunkt der letzten Prüfung und das Ergebnis. **Nach Updates suchen** fragt einmalig die neueste reguläre Veröffentlichung bei GitHub ab. Die Prüfung vergleicht die Versionen auf deinem Rechner. Vorabversionen bleiben außen vor.
+
+GitHub sieht bei jeder Prüfung deine IP-Adresse. Die App fragt ohne Anmeldung und Cookies an. Sie sendet weder die installierte Version noch eine Installationskennung, Geräte- oder Nutzungsdaten. Ohne manuelle Suche oder deine Zustimmung zur automatischen Prüfung stellt diese Funktion keine Verbindung her.
+
+* **Automatisch nach Updates suchen** ist anfangs aus. Bestätige den Hinweis, um die Prüfung im Hintergrund einzuschalten. Sie läuft nur bei geöffneter App, auch im Infobereich. Voreingestellt ist einmal täglich. Du kannst auch einmal pro Woche oder alle 30 Tage wählen. Die Frist beginnt mit der letzten Prüfung, auch wenn sie manuell war oder fehlgeschlagen ist.
+* **Änderungen anzeigen** öffnet den Changelog mit einem kurzen Auszug von GitHub. Eine Glocke in der Seitenleiste und im Infobereich weist auf die neue Version hin. **Später** blendet den Hinweis bis zur nächsten erfolgreichen Prüfung aus. **Version überspringen** gilt nur für die angezeigte Version. Die Änderungen bleiben über die Einstellungen erreichbar.
+* **Release auf GitHub öffnen** ruft die Seite der angezeigten Version im Standardbrowser auf. Dort gelten die Anmelde- und Cookie-Einstellungen des Browsers. Die Veröffentlichung wurde nicht unabhängig geprüft. DDCFlow lädt und installiert keine Updates.
+
+Ohne Internet funktionieren die Monitorsteuerung und der lokale Changelog weiter. Nach einem Fehler bleibt der letzte bekannte Hinweis erhalten. Eine erneute manuelle Prüfung ist jederzeit möglich, sobald die laufende Prüfung endet. Die Einstellung zur Update-Suche gilt pro Speicherort gemeinsam für Simulation und Windows-Monitore. Ein Import deiner Profile ändert die Einstellung nicht. In der isolierten Testumgebung mit `--sandbox` bleiben die Online-Funktionen gesperrt.
+
 ### Vorhandene Einstellungen übernehmen
 
 Beende die Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-0.4.0.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.

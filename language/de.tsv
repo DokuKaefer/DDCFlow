@@ -988,3 +988,32 @@ newsRestoreTitle	Werte aus dem Verlauf wiederherstellen
 newsRestoreValue	Klicke im Verlauf auf den vorherigen Prozentwert. Nach deiner Bestätigung setzt DDCFlow diese Einstellung am betreffenden Monitor zurück. Die Wiederherstellung erscheint als neuer Eintrag.
 newsNameTitle	DDCFlow für Windows
 newsNameChange	App und Setup heißen jetzt DDCFlow. Deine Einstellungen bleiben erhalten. Erstelle eigene Profilverknüpfungen nach dem Update neu.
+updates	Updates
+updateCheck	Nach Updates suchen
+updateAuto	Automatisch nach Updates suchen
+updateConsent	Automatische Prüfung aktivieren?
+updatePrivacy	Bei jeder Prüfung sieht GitHub deine IP-Adresse. DDCFlow sendet keine Geräte- oder Nutzungsdaten. Es lädt und installiert keine Updates.
+updateInterval	Prüfintervall
+updateDaily	Einmal täglich
+updateWeekly	Einmal pro Woche
+updateMonthly	Alle 30 Tage
+updateLast	Letzte Prüfung
+updateChecking	Prüfung läuft …
+updateNever	Noch nicht geprüft
+updateCurrent	Keine neuere Version gefunden
+updateAvailable	Version {version} verfügbar
+updateSkipped	Version {version} übersprungen
+updateConnection	Verbindung zu GitHub fehlgeschlagen
+updateInvalid	Keine gültige Antwort von GitHub
+updateBusy	GitHub begrenzt Anfragen. Versuche es später erneut.
+updateStorage	Speichern fehlgeschlagen. Prüfe die Option beim nächsten Start.
+updateDetails	Änderungen anzeigen
+updatePreview	Auszug von GitHub
+updateNoNotes	Für diese Version liegt keine Beschreibung vor.
+updateTrust	Die Veröffentlichung auf GitHub wurde nicht unabhängig geprüft.
+updateBrowser	Release auf GitHub öffnen
+updateLater	Später
+updateSkip	Version überspringen
+updateBrowserError	Die GitHub-Seite konnte nicht geöffnet werden.
+newsUpdateChecks	Unter Einstellungen kannst du manuell oder auf Wunsch regelmäßig bei GitHub nach Updates suchen. Neue Versionen erkennst du an der Glocke beim Changelog und im Infobereich.
+newsUnreleased	Noch nicht veröffentlicht

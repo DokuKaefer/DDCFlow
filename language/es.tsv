@@ -988,3 +988,32 @@ newsRestoreTitle	Restaurar valores desde el historial
 newsRestoreValue	Haz clic en el porcentaje anterior del historial. Tras tu confirmación, DDCFlow restaura ese ajuste en el monitor indicado y añade una entrada al historial.
 newsNameTitle	DDCFlow para Windows
 newsNameChange	La aplicación y el instalador ahora se llaman DDCFlow. Se conserva tu configuración. Vuelve a crear los accesos directos a tus perfiles tras actualizar.
+updates	Actualizaciones
+updateCheck	Buscar actualizaciones
+updateAuto	Buscar actualizaciones automáticamente
+updateConsent	¿Activar la búsqueda automática?
+updatePrivacy	GitHub ve tu dirección IP en cada consulta. DDCFlow no envía datos de uso ni de tus dispositivos. No descarga ni instala actualizaciones.
+updateInterval	Frecuencia de búsqueda
+updateDaily	Una vez al día
+updateWeekly	Una vez por semana
+updateMonthly	Cada 30 días
+updateLast	Última búsqueda
+updateChecking	Buscando actualizaciones…
+updateNever	Aún no se ha comprobado
+updateCurrent	No hay versiones más recientes
+updateAvailable	Versión {version} disponible
+updateSkipped	Versión {version} omitida
+updateConnection	No se pudo conectar con GitHub
+updateInvalid	Respuesta de GitHub no válida
+updateBusy	GitHub limita las consultas. Inténtalo más tarde.
+updateStorage	No se guardó el cambio. Revisa la opción al reiniciar.
+updateDetails	Ver cambios
+updatePreview	Extracto de GitHub
+updateNoNotes	No hay descripción de esta versión.
+updateTrust	La versión publicada en GitHub no se ha verificado de forma independiente.
+updateBrowser	Abrir versión en GitHub
+updateLater	Más tarde
+updateSkip	Omitir esta versión
+updateBrowserError	No se pudo abrir la página de GitHub.
+newsUpdateChecks	En Ajustes puedes buscar actualizaciones en GitHub manualmente o con la frecuencia que elijas. Una campana junto al registro de cambios y en la bandeja indica que hay una nueva versión.
+newsUnreleased	Sin publicar

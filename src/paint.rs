@@ -768,7 +768,11 @@ impl Canvas {
                 if active || hover {
                     self.fill(full, 8, if active { c.soft } else { c.panel });
                 }
-                let ink = if active { c.key } else { c.muted };
+                let ink = if active || n.icon == "bell" {
+                    c.key
+                } else {
+                    c.muted
+                };
                 let mut lines = n.value.lines();
                 self.glyph((7, 0, 22, h), n.icon, 16, ink);
                 self.text(

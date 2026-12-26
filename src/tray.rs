@@ -237,7 +237,12 @@ fn tray_contrast_and_antialiasing() {
     }
 }
 pub fn update(a: &mut App) {
-    let mut items = BTreeMap::from([(1, (a.t("title").to_string(), None))]);
+    let mut title = a.t("title").to_string();
+    if let Some(label) = a.update_label() {
+        title.push_str(" · ");
+        title.push_str(&label);
+    }
+    let mut items = BTreeMap::from([(1, (title, None))]);
     for (i, m) in a.panels.iter().enumerate() {
         if let Some(device) = a.cfg.devices.get(&m.id) {
             for (k, v) in engine::levels(m).iter().enumerate() {

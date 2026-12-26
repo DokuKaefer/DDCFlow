@@ -221,6 +221,10 @@ Diese Beispiele kannst du im Installationsordner einzeln ausführen.
 
 ## Datenschutz
 
+**Update-Suche im Entwicklungsstand nach 0.4.0** · Unter **Einstellungen → Updates** prüfst du mit **Nach Updates suchen** einmalig die neueste reguläre Version. Die automatische Suche ist ausgeschaltet, bis du sie bestätigst. Wähle zwischen täglich, wöchentlich und alle 30 Tage. Eine Glocke beim Changelog und im Infobereich führt zu den Änderungen. [So funktionieren die Hinweise](GUIDE.md#nach-updates-suchen).
+
+Bei einer Prüfung sieht GitHub deine IP-Adresse. DDCFlow fragt ohne Anmeldung und Cookies an und sendet weder Geräte- noch Nutzungsdaten oder eine Installationskennung. Der Versionsvergleich erfolgt lokal. Erst ein Klick auf **Release auf GitHub öffnen** startet deinen Browser mit dessen eigenen Datenschutzeinstellungen. Der Hinweis ist keine unabhängige Bestätigung der Freigabe. DDCFlow lädt und installiert keine Updates.
+
 DDCFlow speichert die Einstellungen für Simulation und Windows-Monitore getrennt. Sicherungen können eigene Namen, Gerätezuordnungen, Verlauf und einen gewählten Ort enthalten. Prüfe auch Diagnoseberichte vor der Weitergabe. Die Screenshots auf dieser Seite verwenden ausschließlich simulierte Monitore und Beispieldaten.
 
 <details>

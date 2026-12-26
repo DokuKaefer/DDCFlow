@@ -51,6 +51,11 @@ Fensterzustand und Werteverlauf sind umgesetzt. Die Bestätigung beim ersten Kli
 - [ ] **Portables ZIP.** Entscheiden, ob das frisch entpackte App-Archiv mit `.portable` starten soll. Erststart, vorhandene Zieldaten und schreibgeschützte Ordner getrennt prüfen. Reguläre Installation und bestehende Nutzerdaten schützen.
 - [ ] **Desktopverknüpfungen.** Beim Start ohne laufende App blockiert die gesperrte Automatik den Profilaufruf. Eine verständliche Rückmeldung oder eine ausdrücklich bestätigte Einmalaktion vorsehen. Keine stillschweigende Automatikfreigabe. Die Schreibsperre muss uneingeschränkt gelten.
 
+### Update-Suche
+
+- [x] **Stufe 1 im Entwicklungsstand.** Manuelle Suche und ausdrücklich bestätigte, standardmäßig ausgeschaltete Intervallprüfung beim öffentlichen GitHub-Projekt. Versionsvergleich und übersprungene Version bleiben lokal. Nur Klartext, Hinweise am Changelog und im Infobereich und eine bewusst geöffnete Release-Seite. [Umsetzung und Prüfgrenzen](INTERNAL.md#update-suche-im-entwicklungsstand).
+- [ ] **Stufe 2 zurückgestellt.** Integrierten Download und Installation erst mit unabhängig signierten Update-Metadaten vorsehen. Separaten geschützten Schlüssel außerhalb von GitHub, eingebauten Vertrauensanker, Prüfsummen, Schutz vor Rückstufung sowie veralteten Metadaten, Schlüsselwechsel und sichere Fehlerbehandlung planen. TUF prüfen. Bei einem übernommenen GitHub-Konto reichen HTTPS und SHA-256 vom selben Release allein nicht. Windows-Codesignierung und SignPath separat behandeln. Erst nach Bestätigung installieren. Setup und portable Variante, Erhalt von Einstellungen und Profilen und Wiederherstellung nach fehlgeschlagenem Update berücksichtigen. [Offene Sicherheitsfragen](INTERNAL.md#stufe-2-bleibt-zurückgestellt).
+
 ### Später prüfen
 
 - [ ] **Codesignierung mit der SignPath Foundation.** Sobald öffentliche Rückmeldungen und die bisherige Projektpflege eine Einschätzung erlauben, die Aufnahmebedingungen für die kostenlose Signierung von App und Setup erneut prüfen. Antrag und Umstellung des Release-Ablaufs bleiben zurückgestellt. [Voraussetzungen und technische Schritte](INTERNAL.md#codesignierung-mit-der-signpath-foundation).

@@ -432,9 +432,10 @@ impl Scene {
             action,
         );
     }
-    fn heading(&mut self, a: &App, y: i32, key: &str) {
+    pub fn heading(&mut self, a: &App, y: i32, key: &str) {
         let icon = match key {
             "appearance" => "palette",
+            "updates" => "refresh-cw",
             "storage" => "hard-drive",
             "win" => "monitor",
             "languageHelp" => "languages",
@@ -1688,6 +1689,9 @@ impl Scene {
             Act::Toggle("showChangelogOnUpdate"),
         );
         self.hint((x + 21, 317, w - 42, 28), t("changelogOnUpdateHint"));
+        self.update_settings(a, 384);
+        let shapes = self.shapes.len();
+        let nodes = self.nodes.len();
         self.panel((x, 384, w, 215));
         self.heading(a, 384, "storage");
         self.shapes.push(Shape::Panel(
@@ -1836,6 +1840,13 @@ impl Scene {
         );
         self.button((r - 161, 1691, 140, 36), t("appQuit"), "", Plain, Act::Quit);
         self.access_panel(a, 1762);
+        for shape in &mut self.shapes[shapes..] {
+            shape.shift(update_ui::SPACE);
+        }
+        for node in &mut self.nodes[nodes..] {
+            node.rect.1 += update_ui::SPACE;
+        }
+        self.bottom += update_ui::SPACE;
     }
 
     fn access_panel(&mut self, a: &App, top: i32) {
@@ -1998,7 +2009,24 @@ impl Scene {
         }
         let filter = a.field(0).trim().to_lowercase();
         let mut y = self.row_start() + 2;
+        if filter.is_empty() {
+            y = self.update_news(a, y);
+        }
         let first_y = y;
+        // Keep pending changes separate from the installed release history.
+        if ["newsUnreleased", "newsUpdateChecks"]
+            .iter()
+            .any(|k| t(k).to_lowercase().contains(&filter))
+        {
+            let lines = paint::lines(t("newsUpdateChecks"), w - 54);
+            let height = 60 + lines.len() as i32 * 20;
+            self.panel((x, y, w, height));
+            self.sub((x + 21, y + 11, w - 42, 26), t("newsUnreleased"));
+            for (i, line) in lines.into_iter().enumerate() {
+                self.text((x + 21, y + 41 + i as i32 * 20, w - 42, 20), line);
+            }
+            y += height + 16;
+        }
         let left = x + 32;
         let width = w - 32;
         let mut dot = None;

@@ -231,6 +231,13 @@ impl App {
     pub fn confirm(&self, title: &str, text: &str) -> bool {
         self.ask(title, scene(self, title, text)) == 2
     }
+    pub fn confirm_update_checks(&self) -> bool {
+        let title = self.t("updateConsent");
+        let text = self.t("updatePrivacy");
+        let mut question = scene(self, title, text);
+        question.nodes[1].name = format!("{} · {title} · {text}", self.t("proceed"));
+        self.ask(title, question) == 2
+    }
     pub fn storage_choice(
         &self,
         folder: &std::path::Path,

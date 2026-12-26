@@ -309,6 +309,21 @@ pub fn scene(a: &App) -> Scene {
     let quit = s.button((382, 380, 31, 31), "", "power", Icon, Act::Quit);
     quit.name = t("appQuit").into();
     quit.enabled = !a.busy && !locked;
+    if !locked
+        && !editing
+        && (!a.error || a.notice.is_empty())
+        && CONFIRM.with_borrow(Option::is_none)
+        && let Some(entry) = a.updates.state.notice()
+    {
+        s.button(
+            (214, 378, 122, 35),
+            format!("v{}", entry.version),
+            "bell",
+            Link,
+            Act::Nav(Page::News),
+        )
+        .name = format!("{} · {}", t("changelog"), a.update_label().unwrap());
+    }
     if locked && !a.busy {
         s.nodes.retain(|n| n.rect.1 < 372 || n.rect.0 >= 344);
         s.words((16, 373, 322, 44), t("trayLocked"), 12, 500, c.warn);

@@ -2,31 +2,17 @@
 use crate::{
     api_client,
     api_protocol::{PIPE, Request},
+    http::Handle,
 };
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    ffi::c_void,
     ptr::{null, null_mut},
     time::{Duration, Instant},
 };
 use windows_sys::{Win32::Networking::WinHttp::*, w};
 
 const ACTION: &str = "com.dokukaefer.ddcflowrust.activate";
-struct Handle(*mut c_void);
-impl Handle {
-    fn take(p: *mut c_void) -> Option<Self> {
-        if p.is_null() { None } else { Some(Self(p)) }
-    }
-}
-impl Drop for Handle {
-    fn drop(&mut self) {
-        // SAFETY: each handle was received on success and has one owning wrapper.
-        unsafe {
-            WinHttpCloseHandle(self.0);
-        }
-    }
-}
 struct Socket {
     ws: Handle,
     _connection: Handle,

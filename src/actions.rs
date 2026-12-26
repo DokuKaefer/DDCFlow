@@ -220,6 +220,7 @@ impl App {
                 let conflict = can_load || target.file(!self.real).is_file();
                 if let Some(load) = self.storage_choice(target.dir(), conflict, can_load) {
                     self.cfg = self.store.switch(&c, self.real, load)?;
+                    self.updates.relocate(&self.store);
                     self.languages = lang::Languages::load(&self.store, false).unwrap_or_default();
                     if load {
                         self.unlocked = false;
@@ -336,6 +337,7 @@ impl App {
             return Ok(());
         }
         match act {
+            Updates(action) => self.update_action(action)?,
             ModeSettings => {
                 if self.page == Page::Diagnostics {
                     self.clear_reports();
@@ -343,7 +345,7 @@ impl App {
                 self.page = Page::Settings;
                 self.tab = 0;
                 self.reset();
-                self.scroll = 1735;
+                self.scroll = 1735 + update_ui::SPACE;
             }
             MonitorHistory => {
                 let id = self.current().id.clone();

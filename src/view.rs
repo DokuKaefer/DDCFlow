@@ -101,6 +101,7 @@ pub enum Act {
     More,
     Mode,
     ModeSettings,
+    Updates(update_ui::Action),
     Unlock,
     ManualMode,
     Test,
@@ -533,7 +534,7 @@ impl Scene {
                 Act::ModeSettings,
             );
         }
-        v.button(
+        let history = v.button(
             (
                 14,
                 if a.store.sandbox && !a.real {
@@ -554,10 +555,17 @@ impl Scene {
                     t("demo")
                 )
             },
-            news.2,
+            if a.updates.state.notice().is_some() {
+                "bell"
+            } else {
+                news.2
+            },
             Style::History(a.page == Page::News),
             Act::Nav(Page::News),
         );
+        if let Some(label) = a.update_label() {
+            history.name = format!("{} · {label}", history.name);
+        }
         let mut offset = v.shapes.len();
         let mut fixed = v.nodes.len();
         {

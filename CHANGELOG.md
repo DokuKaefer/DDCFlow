@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+* Unter **Einstellungen → Updates** kannst du bei GitHub nach neuen Versionen suchen. Auf Wunsch prüft DDCFlow täglich, wöchentlich oder alle 30 Tage. Die automatische Suche ist anfangs ausgeschaltet. Bei jeder Prüfung sieht GitHub deine IP-Adresse.
+* Eine Glocke am Changelog und im Infobereich weist auf neue Versionen hin. Du kannst die Änderungen lesen, den Hinweis auf später verschieben, diese Version überspringen oder die Release-Seite im Browser öffnen. Download und Installation bleiben bei dir.
+
 ## [0.4.0](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.0) · 26. Dezember 2026
 
 **Erste private Vorschau im neuen Repository.** Wechsle die Eingänge mehrerer Monitore mit einem Profil und stelle frühere Werte direkt im Verlauf wieder her. Ohne gespeicherte Auswahl startet DDCFlow in der Simulation.

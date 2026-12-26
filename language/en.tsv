@@ -988,3 +988,32 @@ newsRestoreTitle	Restore values from history
 newsRestoreValue	Select the previous percentage in History. After you confirm, DDCFlow restores that setting on the monitor shown and records the change as a new entry.
 newsNameTitle	DDCFlow for Windows
 newsNameChange	The app and installer are now called DDCFlow. Your settings are preserved. Recreate your profile shortcuts after updating.
+updates	Updates
+updateCheck	Check for updates
+updateAuto	Check for updates automatically
+updateConsent	Enable automatic checks?
+updatePrivacy	GitHub sees your IP address each time you check. DDCFlow sends no device or usage data. It never downloads or installs updates.
+updateInterval	Check frequency
+updateDaily	Once a day
+updateWeekly	Once a week
+updateMonthly	Every 30 days
+updateLast	Last checked
+updateChecking	Checking for updates…
+updateNever	Not checked yet
+updateCurrent	No newer version found
+updateAvailable	Version {version} available
+updateSkipped	Version {version} skipped
+updateConnection	Could not connect to GitHub
+updateInvalid	Invalid response from GitHub
+updateBusy	GitHub is limiting requests. Try again later.
+updateStorage	Could not save. Check the setting at next launch.
+updateDetails	View changes
+updatePreview	Excerpt from GitHub
+updateNoNotes	No description is available for this release.
+updateTrust	This GitHub release has not been independently verified.
+updateBrowser	Open release on GitHub
+updateLater	Later
+updateSkip	Skip this version
+updateBrowserError	Could not open the GitHub page.
+newsUpdateChecks	Check GitHub for updates in Settings, manually or on a schedule you choose. A bell by the changelog and in the tray menu indicates a new version.
+newsUnreleased	Unreleased

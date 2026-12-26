@@ -16,6 +16,7 @@ mod dropdown;
 mod edit;
 mod engine;
 mod forms;
+mod http;
 mod import;
 mod lang;
 mod model;
@@ -30,6 +31,7 @@ mod program_list;
 mod programs;
 mod prompt;
 mod scale;
+mod update_ui;
 mod vcp_report;
 use scale::px;
 mod shortcut;
@@ -198,12 +200,21 @@ fn sync(a: &mut App) {
 fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT) {
     unsafe {
         // A queued CLICK carries the native button handle. Don't recycle it
-        // across the confirmation boundary for an unrelated navigation action.
+        // across a confirmation or when update actions appear, change or disappear.
         let restoring =
             |items: &[view::Node]| items.iter().any(|n| n.action == Act::ConfirmRestore);
         let change_dialog = restoring(&old.nodes) != restoring(nodes);
         for (i, n) in old.nodes.iter().enumerate() {
-            if change_dialog || nodes.get(i).is_none_or(|m| kind(m.style) != kind(n.style)) {
+            if change_dialog
+                || nodes.get(i).is_none_or(|m| {
+                    kind(m.style) != kind(n.style)
+                        || (n.action != m.action
+                            && matches!(
+                                (n.action, m.action),
+                                (Act::Updates(_), _) | (_, Act::Updates(_))
+                            ))
+                })
+            {
                 DestroyWindow(child(hwnd, i + 1));
             }
         }

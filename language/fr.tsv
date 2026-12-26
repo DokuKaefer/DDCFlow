@@ -988,3 +988,32 @@ newsRestoreTitle	Rétablir une valeur depuis l’historique
 newsRestoreValue	Cliquez sur le pourcentage précédent dans l’historique. Après confirmation, DDCFlow rétablit ce réglage sur l’écran indiqué et ajoute une entrée à l’historique.
 newsNameTitle	DDCFlow pour Windows
 newsNameChange	L’application et le programme d’installation s’appellent désormais DDCFlow. Vos réglages sont conservés. Recréez vos raccourcis de profil après la mise à jour.
+updates	Mises à jour
+updateCheck	Rechercher des mises à jour
+updateAuto	Rechercher automatiquement les mises à jour
+updateConsent	Activer la recherche automatique ?
+updatePrivacy	GitHub voit votre adresse IP à chaque recherche. DDCFlow ne transmet aucune donnée sur vos appareils ou votre utilisation et ne télécharge ni n’installe de mise à jour.
+updateInterval	Fréquence de recherche
+updateDaily	Une fois par jour
+updateWeekly	Une fois par semaine
+updateMonthly	Tous les 30 jours
+updateLast	Dernière recherche
+updateChecking	Recherche en cours…
+updateNever	Aucune recherche effectuée
+updateCurrent	Aucune version plus récente
+updateAvailable	Version {version} disponible
+updateSkipped	Version {version} ignorée
+updateConnection	Connexion à GitHub impossible
+updateInvalid	Réponse de GitHub non valide
+updateBusy	GitHub limite les requêtes. Réessayez plus tard.
+updateStorage	Échec de l’enregistrement. Vérifiez le réglage au redémarrage.
+updateDetails	Voir les changements
+updatePreview	Extrait de GitHub
+updateNoNotes	Aucune description pour cette version.
+updateTrust	Cette version publiée sur GitHub n’a pas été vérifiée indépendamment.
+updateBrowser	Voir la version sur GitHub
+updateLater	Plus tard
+updateSkip	Ignorer cette version
+updateBrowserError	Impossible d’ouvrir la page GitHub.
+newsUpdateChecks	Dans les paramètres, recherchez les mises à jour sur GitHub à la demande ou à la fréquence de votre choix. Une cloche signale les nouvelles versions dans le journal et le menu de notification.
+newsUnreleased	À paraître

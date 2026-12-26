@@ -25,6 +25,15 @@ pub struct Store {
     pub sandbox: bool,
 }
 impl Store {
+    #[cfg(test)]
+    pub fn isolated(root: &Path) -> Self {
+        Self {
+            local: root.join("local"),
+            roaming: root.join("roaming"),
+            portable: false,
+            sandbox: false,
+        }
+    }
     pub fn new(sandbox: bool) -> Self {
         let local = std::env::current_exe()
             .unwrap()

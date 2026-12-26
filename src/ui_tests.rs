@@ -499,6 +499,48 @@ fn native_controls_and_messages_on_hidden_test_window() {
                 });
             }
         }
+        for lang in ["de", "en"] {
+            use update_ui::Action::*;
+            let response = br#"{
+                "tag_name":"v99.1.0", "draft":false, "prerelease":false,
+                "body":"Example release notes for the simulator. No action required."
+            }"#;
+            let release = monitor_core::updates::parse_response(200, response).unwrap();
+            let version = release.version;
+            event(|a| {
+                a.cfg.lang = lang.into();
+                a.cfg.theme = if lang == "en" { "light" } else { "dark" }.into();
+                a.updates.state.record(1_800_000_000, Ok(release));
+                a.action(Act::Nav(Page::Settings))?;
+                a.scroll = 315;
+                Ok(true)
+            });
+            paint::window_frame(hwnd, &format!("{lang}-updates"));
+            for act in [CheckNow, Automatic, Frequency, Details] {
+                let control = child(hwnd, id_for(Act::Updates(act)));
+                assert_ne!(GetWindowLongW(control, GWL_STYLE) as u32 & WS_TABSTOP, 0);
+                assert!(!content(control).is_empty());
+                assert_eq!(IsWindowEnabled(control) != 0, act == Details);
+            }
+            let details = child(hwnd, id_for(Act::Updates(Details)));
+            SendMessageW(details, WM_KEYDOWN, VK_SPACE as usize, 0);
+            SendMessageW(details, WM_KEYUP, VK_SPACE as usize, 0);
+            let mut click = MSG::default();
+            assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+            DispatchMessageW(&click);
+            paint::window_frame(hwnd, &format!("{lang}-release"));
+            for act in [Browser(version), Later(version), Skip(version)] {
+                let control = child(hwnd, id_for(Act::Updates(act)));
+                assert_ne!(GetWindowLongW(control, GWL_STYLE) as u32 & WS_TABSTOP, 0);
+                assert!(!content(control).is_empty());
+            }
+            event(|a| {
+                assert_eq!(a.page, Page::News);
+                assert_eq!(a.jobs, 0);
+                a.updates = update_ui::Updates::default();
+                Ok(true)
+            });
+        }
         let edit = child(hwnd, id_for(Act::Field(0)));
         SetWindowTextW(edit, w!("zzzfilter"));
         SendMessageW(hwnd, FILTER, 0, 0);

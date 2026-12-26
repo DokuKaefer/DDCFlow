@@ -51,6 +51,7 @@ pub struct App {
     pub hwnd: HWND,
     pub cfg: Config,
     pub store: store::Store,
+    pub updates: update_ui::Updates,
     pub page: Page,
     pub tab: usize,
     pub dialog: Option<Dialog>,
@@ -148,6 +149,7 @@ impl App {
             hwnd,
             cfg,
             languages: lang::Languages::load(&store, false).unwrap_or_default(),
+            updates: update_ui::Updates::load(&store),
             store,
             page: Page::Home,
             tab: 0,
@@ -647,6 +649,7 @@ impl App {
         self.progress = None;
     }
     pub fn reset(&mut self) {
+        self.updates.details = false;
         if self.limit_field.is_some() {
             self.notify("", false);
         }
