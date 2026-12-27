@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.1.exe --profile "Notebook" und DDCFlow-0.4.1.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.2.exe --profile "Notebook" und DDCFlow-0.4.2.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -1019,5 +1019,6 @@ updateBrowserError	Die GitHub-Seite konnte nicht geöffnet werden.
 newsUpdatesTitle	Freiwillige Update-Suche
 newsUpdatePrivacy	Die automatische Suche ist anfangs aus. GitHub sieht bei jeder Prüfung deine IP-Adresse. Download und Installation bleiben bei dir.
 newsUpdateChecks	Unter Einstellungen kannst du manuell oder auf Wunsch regelmäßig bei GitHub nach Updates suchen. Neue Versionen erkennst du an der Glocke beim Changelog und im Infobereich.
+newsUpdateConsentTitle	Update-Suche bestätigen
 newsUpdateConsentFix	Die automatische Update-Suche lässt sich mit einem Klick auf „Bestätigen“ aktivieren. Auch bei einem Klick neben die Rückfrage reagiert das Hauptfenster weiter.
 newsUnreleased	Noch nicht veröffentlicht

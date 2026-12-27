@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.1.exe out/DDCFlow-0.4.1.zip out/DDCFlow-0.4.1-StreamDeck.zip out/DDCFlow-0.4.1-Setup-x64.exe out/DDCFlow-0.4.1-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.2.exe out/DDCFlow-0.4.2.zip out/DDCFlow-0.4.2-StreamDeck.zip out/DDCFlow-0.4.2-Setup-x64.exe out/DDCFlow-0.4.2-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +54,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-**DDCFlow 0.4.1** ergänzt die freiwillige Update-Suche. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.2** verarbeitet die Bestätigung der automatischen Update-Suche im Hauptfenster. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 
@@ -87,7 +87,7 @@ Die Update-Suche läuft getrennt von Geräteaufträgen, Profilen, Automatisierun
 * Im anschließenden Live-Test zum Stand `ca3f200` löste die manuelle Prüfaktion in einer isolierten Testkopie die anonyme WinHTTP-Abfrage aus. GitHub antwortete mit HTTP 200 und dem regulären Tag `v0.4.0`. Bei der eingebauten Version 0.4.0 erschien kein Update-Hinweis. Die automatische Suche blieb aus.
 * Für den Browser-Test wurde ausschließlich die lokale Vergleichsversion auf 0.3.15 simuliert. Die Aktion **Release auf GitHub öffnen** verwendete den zuvor empfangenen Tag. Im Standardbrowser wurden die [HTTPS-Adresse der Version 0.4.0](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.0), der Seitentitel und die Änderungshinweise geprüft. Keine Update-Datei wurde heruntergeladen oder gestartet. Die Tests verwendeten eigene temporäre Einstellungen und simulierte Monitore. Keine Installation von DDCFlow, kein physischer Gerätezugriff und kein Test mit Windows-Sprachausgabe.
 
-### Bestätigung der automatischen Update-Suche nach 0.4.1
+### Bestätigung der automatischen Update-Suche in 0.4.2
 
 * Die Rückfrage von 0.4.1 deaktivierte das Hauptfenster und wartete mit `GetMessageW` auf Nachrichten für das separate Fenster. In der isolierten Simulation blieb ein an das Hauptfenster gesendeter Schließbefehl nach einem Klick daneben bis zum Abbruch der Rückfrage in der Warteschlange. Die gemeldete Notwendigkeit eines zweiten Klicks ließ sich in diesem Durchlauf nicht nachstellen.
 * Wie die Rückfrage im Verlauf verwendet `Dialog::UpdateConsent` die Ereignisverarbeitung des Hauptfensters. Der Fokus liegt zunächst auf Abbrechen. Beim Öffnen und Schließen werden die Schaltflächen neu erzeugt. Eine verspätete Klickmeldung kann dadurch keine andere Aktion auslösen. Die Zustimmung wird genau einmal verarbeitet und mit dem aktuellen Prüfstand gespeichert. So bleibt das Ergebnis einer zwischenzeitlich beendeten manuellen Prüfung erhalten.
@@ -112,7 +112,7 @@ Alle zehn lokalen Datenschutztests bestanden. GitHub hat die drei Vorlagen einsc
 
 ## Codesignierung mit der SignPath Foundation
 
-Zurückgestellt. Die Versionen 0.4.0 und 0.4.1 sind unsigniert. Die [SignPath Foundation](https://signpath.org/) kommt für die kostenlose Signierung der Windows-Dateien infrage. Im Zertifikat steht die Stiftung als Herausgeber. Für Desktop-Apps prüft sie die Reputation des Projekts. Eine Aufnahme ist offen. Bei der Wiedervorlage die [Bedingungen](https://signpath.org/terms) mit der öffentlichen Release-Historie und den bisherigen Rückmeldungen abgleichen.
+Zurückgestellt. Die Versionen 0.4.0 bis 0.4.2 sind unsigniert. Die [SignPath Foundation](https://signpath.org/) kommt für die kostenlose Signierung der Windows-Dateien infrage. Im Zertifikat steht die Stiftung als Herausgeber. Für Desktop-Apps prüft sie die Reputation des Projekts. Eine Aufnahme ist offen. Bei der Wiedervorlage die [Bedingungen](https://signpath.org/terms) mit der öffentlichen Release-Historie und den bisherigen Rückmeldungen abgleichen.
 
 1. Vor einem Antrag die Rollen für Änderungen, Prüfung und Freigabe, Mehrfaktorauthentifizierung sowie die Angaben zum Datenschutz klären. Die geforderte „Code signing policy“ auf der Projektseite und bei den Downloads einplanen.
 2. Für die [GitHub-Integration](https://docs.signpath.io/trusted-build-systems/github) müssen alle Jobs bis zur Signaturanfrage auf von GitHub bereitgestellten Runnern laufen. Den Build aus dem freigegebenen Quellstand nachvollziehbar machen und jede Signierung manuell freigeben. Die bisherige lokale Erstellung allein genügt dafür nicht.
@@ -130,6 +130,14 @@ Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnel
 4. Beide READMEs mit Alternativtexten und den passenden lokalen Bildverweisen prüfen. Die PNGs gehören ausschließlich zur Online-Dokumentation. Das mitgelieferte Handbuch bleibt eigenständig.
 
 Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft. Die separate Erzeugung der Bilder und der Testlauf mit 18 Kern- und 126 Anwendungstests sowie Formatprüfung und Clippy waren erfolgreich. Die neun Datenschutztests prüfen auch, dass eine umbenannte oder veränderte PNG-Datei und der Wechsel zum ausführbaren Dateimodus gesperrt sind. Kein Zugriff auf physische Monitore.
+
+## Verifikation von 0.4.2
+
+* Die Rust-Quelldateien und die festgeschriebenen Paketversionen stimmen mit der lokal getesteten 0.4.2 überein. Für die Veröffentlichung wurden die Überschriften im Changelog und die Begleittexte angepasst. Der erneute Windows-Build bestand Formatprüfung, 23 Kerntests, 133 Anwendungstests, den separaten Kerntestlauf, Clippy mit Warnungen als Fehler und zehn Datenschutztests.
+* Auf getrennten Windows-Desktops wurde die [Bestätigung im Hauptfenster](#bestätigung-der-automatischen-update-suche-in-042) in vier Sprachen mit der endgültigen EXE geprüft. Ein einzelner Mausklick und die Leertaste aktivierten die Option jeweils sofort. Ein Klick daneben ließ die Rückfrage offen. Abbrechen, Escape und Schließen ließen die Option aus.
+* Sechs isolierte Setup-Tests bestanden. Bei einem zusätzlichen Durchlauf mit Testassistenten für die Versionsangaben 0.4.1 und 0.4.2 blieben die Testverknüpfungen, Optionen und portablen Testdaten erhalten. Die Datei für die Update-Suche blieb mit ausgeschalteter Automatik und wöchentlichem Intervall bytegleich.
+* Setup und Deinstaller, App- und Modularchiv, die vier SHA-256-Werte und die Lizenztexte wurden geprüft. Das entpackte Modul enthält die erwarteten Symbole, das Manifest und dieselbe EXE. Der Modultest mit lokalem Gegenüber bestand. Die 37 Quellarchive stimmen mit der [Quellenübersicht](SOURCES-0.4.2.md) und dem Lockfile überein. Die 24 freigegebenen Screenshots wurden auf unveränderte Prüfsummen und Metadaten kontrolliert.
+* Testumgebung war Windows 11 x64 mit simulierten Monitoren. Windows 10, echte Monitorwechsel bei unterschiedlicher Skalierung, Dockingstationen, physisches Stream Deck und ein vollständiger Durchlauf mit der Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
 
 ## Verifikation von 0.4.1
 

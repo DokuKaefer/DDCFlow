@@ -7,13 +7,13 @@ Wechsle die Eingänge mehrerer Monitore mit einem Profil und passe Helligkeit, K
 
 ## Start
 
-**Setup** · Öffne **DDCFlow-0.4.1-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
+**Setup** · Öffne **DDCFlow-0.4.2-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
 
-**Aktualisieren** · Beende DDCFlow über den Infobereich. Das Setup erkennt die Installation von 0.4.0 oder 0.3.15 und schlägt ihren bisherigen Ordner vor. Einstellungen und Profile bleiben erhalten. Entpacke die ZIP-Version bei portabler Speicherung in denselben Ordner. Passe Verknüpfungen an, wenn sich der EXE-Name oder der Ordner ändert. Das gilt auch beim direkten Wechsel von 0.3.15 auf die installierte `DDCFlow.exe`. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
+**Aktualisieren** · Beende DDCFlow über den Infobereich. Das Setup erkennt die Installation von 0.4.1, 0.4.0 oder 0.3.15 und schlägt ihren bisherigen Ordner vor. Einstellungen und Profile bleiben erhalten. Entpacke die ZIP-Version bei portabler Speicherung in denselben Ordner. Passe Verknüpfungen an, wenn sich der EXE-Name oder der Ordner ändert. Das gilt auch beim direkten Wechsel von 0.3.15 auf die installierte `DDCFlow.exe`. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
 
 **Ältere, separat installierte Ausgabe** · Bewahre eine Sicherung deiner Einstellungen auf. Ist der Name im Startmenü schon durch eine andere Installation belegt, benenne deren Verknüpfung vor dem Setup um. Wähle einen leeren Installationsordner. Die Übernahme vorhandener Einstellungen beschreiben wir weiter unten.
 
-**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.4.1.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
+**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.4.2.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
 
 DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt hast. Im Windows-Modus beginnt der normale Start mit der **Direktsteuerung**. Ein Klick auf den Modus in der Seitenleiste führt zu **Einstellungen → Betriebsart**. Dort schaltest du auf **Nur lesen** oder gibst die Automatik für die Sitzung frei.
 
@@ -36,7 +36,7 @@ Unter **Einstellungen → Updates** siehst du die installierte Version, den Zeit
 
 GitHub sieht bei jeder Prüfung deine IP-Adresse. Die App fragt ohne Anmeldung und Cookies an. Sie sendet weder die installierte Version noch eine Installationskennung, Geräte- oder Nutzungsdaten. Ohne manuelle Suche oder deine Zustimmung zur automatischen Prüfung stellt diese Funktion keine Verbindung her.
 
-* **Automatisch nach Updates suchen** ist anfangs aus. Bestätige den Hinweis, um die Prüfung im Hintergrund einzuschalten. Sie läuft nur bei geöffneter App, auch im Infobereich. Voreingestellt ist einmal täglich. Du kannst auch einmal pro Woche oder alle 30 Tage wählen. Die Frist beginnt mit der letzten Prüfung, auch wenn sie manuell war oder fehlgeschlagen ist.
+* **Automatisch nach Updates suchen** ist anfangs aus. Klicke im Hauptfenster einmal auf **Bestätigen**, um die Prüfung im Hintergrund einzuschalten. Mit **Abbrechen** oder der Esc-Taste bleibt sie ausgeschaltet. Sie läuft nur bei geöffneter App, auch im Infobereich. Voreingestellt ist einmal täglich. Du kannst auch einmal pro Woche oder alle 30 Tage wählen. Die Frist beginnt mit der letzten Prüfung, auch wenn sie manuell war oder fehlgeschlagen ist.
 * **Änderungen anzeigen** öffnet den Changelog mit einem kurzen Auszug von GitHub. Eine Glocke in der Seitenleiste und im Infobereich weist auf die neue Version hin. **Später** blendet den Hinweis bis zur nächsten erfolgreichen Prüfung aus. **Version überspringen** gilt nur für die angezeigte Version. Die Änderungen bleiben über die Einstellungen erreichbar.
 * **Release auf GitHub öffnen** ruft die Seite der angezeigten Version im Standardbrowser auf. Dort gelten die Anmelde- und Cookie-Einstellungen des Browsers. Die Veröffentlichung wurde nicht unabhängig geprüft. DDCFlow lädt und installiert keine Updates.
 
@@ -44,7 +44,7 @@ Ohne Internet funktionieren die Monitorsteuerung und der lokale Changelog weiter
 
 ### Vorhandene Einstellungen übernehmen
 
-Beende die Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-0.4.1.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
+Beende die Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-0.4.2.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
 
 * Vor dem Ersetzen sichert DDCFlow die vorhandenen Konfigurationen der Vorschau im eigenen Unterordner `backups`. Du erreichst ihn unter **Einstellungen → Sicherungen öffnen**. Die Simulation bleibt separat nutzbar. Wiederhole die Übernahme nur, wenn du die Windows-Einstellungen erneut ersetzen möchtest. Bei einer Installation lautet der Befehl im Installationsordner `.\DDCFlow.exe --import-settings`.
 * Die Übernahme umfasst Monitor- und Eingangsnamen, Profile, Favoriten, gespeicherte Tastenkombinationen, Gruppen, Mausrad, Bildschirmanzeige, Zeitpläne und Regeln. Prüfe vor dem Freigeben der Steuerung alle Ziele und aktiven Regeln. Die lokale API, die Registrierung globaler Profilkürzel und der Windows-Autostart werden durch die Übernahme nicht eingeschaltet.
@@ -59,7 +59,7 @@ Beende die Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in 
 3. Wenn sich die Windows-Anordnung ändert, aktualisiert DDCFlow die Übersicht. Speichere oder verwirf ausstehende Änderungen zuerst und prüfe anschließend die Zuordnung. Nach einer erkannten Änderung ist die Steuerung wieder gesperrt.
 4. Mit der **Direktsteuerung** kannst du Eingänge und Profile umschalten und Werte per Klick, Ziehen oder Mausrad ändern. Ein Eingang ohne Signal kann den Bildschirm dunkel lassen. Zum erneuten Freigeben nach einem Wechsel der Anordnung wähle **Direktsteuerung aktivieren**.
 5. Prüfe Zuordnungen, Regeln und Zeitpläne, bevor du **Automatik freigeben** wählst. Die Freigabe gilt für die Sitzung und ermöglicht auch globale Aktionen, Desktoplinks, externe Befehle und Profilwechsel über die aktivierte lokale API. Mit **Automatik sperren** bleibt die Direktsteuerung verfügbar. **Nur lesen** sperrt beide Arten von Änderungen.
-6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.4.1.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
+6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.4.2.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
 
 ### Wenn eine Abfrage fehlschlägt
 
@@ -67,7 +67,7 @@ Bei fehlender Verbindung kannst du unter **Monitore** oder **Diagnose** erneut n
 
 Auch ohne verbundene Monitore bleiben gespeicherte Profile, Regeln, Verlauf, Einstellungen und Changelog zugänglich. Bereits zugeordnete Eingänge bleiben im Profil erhalten. Sobald Windows wieder Monitore meldet, prüfe die Zuordnung vor der Freigabe.
 
-Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.4.1.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
+Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.4.2.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
 
 ### Fenster und Skalierung
 
