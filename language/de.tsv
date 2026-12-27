@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Modell unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.4.exe --profile "Notebook" und DDCFlow-0.4.4.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.5.exe --profile "Notebook" und DDCFlow-0.4.5.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -1058,3 +1058,10 @@ newsPowerTitle	Energie pro Monitor steuern
 newsPower	Erlaube die Energiesteuerung in den Einstellungen. Neben der Uhr kannst du dann diesen Monitor einschalten, in Standby versetzen oder ausschalten.
 newsPowerCli	Nutze power on, standby, off oder status für einen Monitor. Standby und Aus erfordern eine eigene Freigabe und Rückfrage.
 newsTrayQuit	Die Tür mit Pfeil im Infobereich beendet nur DDCFlow.
+savingSettings	Einstellungen werden gespeichert …
+settingsUnsaved	Nicht gespeichert. Prüfe die Schreibrechte und versuche erneut, DDCFlow zu beenden.
+newsMotionTitle	Flüssiger durch die Einstellungen
+newsMotion	Mausrad und Touchpad bewegen lange Seiten in kurzen Zwischenschritten. Wenn du Animationen in Windows deaktivierst, scrollt DDCFlow direkt.
+newsBackgroundSave	Viele Schalter speichern im Hintergrund. Bei einem Speicherfehler bleibt DDCFlow beim Beenden geöffnet.
+newsSmallDeltas	Auch kleine Bewegungen auf dem Touchpad zählen. Am Seitenrand läuft die Seite nicht weiter.
+newsCalendarWheel	Mit dem Mausrad blätterst du im Kalender durch Monate oder Jahre, ohne ein Datum auszuwählen.

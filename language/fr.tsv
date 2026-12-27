@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son modèle dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-0.4.4.exe --profile "Laptop" ou DDCFlow-0.4.4.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-0.4.5.exe --profile "Laptop" ou DDCFlow-0.4.5.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -1058,3 +1058,10 @@ newsPowerTitle	Alimentation par écran
 newsPower	Autorisez le contrôle dans les paramètres. Le bouton près de l’horloge permet d’allumer, de mettre en veille ou d’éteindre cet écran.
 newsPowerCli	Utilisez power on, standby, off ou status pour un écran. La veille et l’arrêt nécessitent une autorisation distincte et une confirmation.
 newsTrayQuit	La porte avec une flèche dans la zone de notification ferme uniquement DDCFlow.
+savingSettings	Enregistrement des paramètres…
+settingsUnsaved	Échec de l’enregistrement. Vérifiez les droits d’écriture et réessayez de quitter DDCFlow.
+newsMotionTitle	Défilement plus fluide dans les paramètres
+newsMotion	La molette et le pavé tactile font défiler les longues pages en douceur. Désactivez les animations de Windows pour un défilement immédiat.
+newsBackgroundSave	De nombreux réglages sont enregistrés en arrière-plan. En cas d’échec à la fermeture, DDCFlow reste ouvert.
+newsSmallDeltas	Les petits mouvements du pavé tactile se cumulent. Le défilement s’arrête au bord de la page.
+newsCalendarWheel	Dans le calendrier, faites défiler les mois ou les années avec la molette sans choisir de date.

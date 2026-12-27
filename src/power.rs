@@ -112,7 +112,7 @@ impl App {
             d.power = !d.power;
             d.external_sleep = false;
         }
-        self.persist(cfg)
+        self.preference(cfg, true)
     }
 
     pub fn power_choices(&self) -> Vec<String> {

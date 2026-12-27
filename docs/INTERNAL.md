@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.4.exe out/DDCFlow-0.4.4.zip out/DDCFlow-0.4.4-StreamDeck.zip out/DDCFlow-0.4.4-Setup-x64.exe out/DDCFlow-0.4.4-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.5.exe out/DDCFlow-0.4.5.zip out/DDCFlow-0.4.5-StreamDeck.zip out/DDCFlow-0.4.5-Setup-x64.exe out/DDCFlow-0.4.5-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +54,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-**DDCFlow 0.4.4** steuert die Energie eines einzelnen Monitors. Die Freigaben stehen unter Einstellungen. Das Verlassen-Symbol im Infobereich beendet ausschließlich die App. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.5** verwendet die [überarbeitete Seitennavigation und Speicherung](#verifikation-von-045). Die Energiesteuerung gilt weiterhin für jeweils einen Monitor. Die Freigaben stehen unter Einstellungen. Das Verlassen-Symbol im Infobereich beendet ausschließlich die App. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 
@@ -139,6 +139,46 @@ Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnel
 4. Beide READMEs mit Alternativtexten und den passenden lokalen Bildverweisen prüfen. Die PNGs gehören ausschließlich zur Online-Dokumentation. Das mitgelieferte Handbuch bleibt eigenständig.
 
 Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft. Die separate Erzeugung der Bilder und der Testlauf mit 18 Kern- und 126 Anwendungstests sowie Formatprüfung und Clippy waren erfolgreich. Die neun Datenschutztests prüfen auch, dass eine umbenannte oder veränderte PNG-Datei und der Wechsel zum ausführbaren Dateimodus gesperrt sind. Kein Zugriff auf physische Monitore.
+
+## Verifikation von 0.4.5
+
+### Einstellungen und Scrollen
+
+`src/scroll.rs` führt pro Fenster die angezeigte Position, das Ziel und Restwerte in 120stel logischen Pixeln. Ein Mausradschritt bleibt bei 74 logischen Pixeln. Ein Fenster-Timer mit angeforderten 15 ms weckt die zeitbasierte Bewegung für höchstens 120 ms ab dem letzten Zielwechsel. Bei einem Richtungswechsel beginnt die neue Strecke an der angezeigten Position. Am Ziel, bei Navigation, DPI-Wechsel und beim Ausblenden endet der Timer. Die Windows-Vorgabe für Animationen im Clientbereich steuert den direkten Wechsel. Auch bei fehlendem Timer wechselt die Seite direkt.
+
+Die Szene hält die beweglichen Bereiche getrennt von Navigation, Hinweisen, Scrollmarke und Fehlerkarten. Die Positionsänderung umfasst die Kopierbereiche und das Kalenderraster. Nur am alten oder neuen Ausschnitt beteiligte Kindfenster werden gemeinsam verschoben. Außerhalb liegende Fenster behalten ihre Handles und werden vor dem Wiedereintritt positioniert. Beim Tabben gilt die aktuelle Position in der Szene. Während einer laufenden Geste unter einen stillstehenden Zeiger geratene Regler übernehmen das Scrollen nicht. Kalender, Programmwahl, Uhrzeit und Regler verarbeiten ihre eigenen Eingaben. Die Seitenbewegung führt keine Geräteaktion aus.
+
+GDI-Kontext und Bitmap werden für Fenster und Bedienelemente getrennt wiederverwendet. Der sichtbare Inhalt wird aus der aktuellen Szene gezeichnet. Schriftart, Text und Umbruchbreite gehören zu den Messwerten. Die begrenzten Zwischenspeicher liegen nur im Prozess. Bei Schrift-, System- und DPI-Änderungen werden sie geleert. Bei einem Seiten-, Inhalts-, Sprach- oder Designwechsel entsteht die Szene neu.
+
+### Vergleich im verborgenen Fenster
+
+Der Test `paint::settings_cost` lief zuerst als zusätzlicher Test auf dem unveränderten Produktcode von 0.4.4 und erneut mit 0.4.5. Reproduktion mit `cargo test --locked --release --bin DDCFlow-Preview paint::settings_cost -- --exact --ignored --nocapture`. Für die Basis nur diese Testfunktion übernehmen, für den Testordner ein temporäres Projektverzeichnis benutzen und den separaten Abschnitt zur neuen Warteschlange weglassen.
+
+Windows 11 x64, Release-Build, isolierte deutsche Simulation, dunkles Design, 1080 × 700 bei 96 DPI, 44 Bedienelemente, 108 Zeichenelemente, 2311 logische Pixel Scrollbereich. Je 16 volle Schritte abwärts und zurück, ein Aufwärmdurchgang und vier Messdurchgänge mit zusammen 128 Einzelwerten. Die Animation bleibt im direkten Vergleich aus, damit jeder Schritt in beiden Versionen dieselbe Position erreicht. Angegeben sind Median und 95. Perzentil in Millisekunden, jeweils als Rang 64 und 122 der sortierten Messreihe.
+
+| Arbeit | 0.4.4 Median | 0.4.5 Median | 0.4.4 P95 | 0.4.5 P95 |
+| --- | ---: | ---: | ---: | ---: |
+| Mausradnachricht bis zur Rückkehr einschließlich Positionierung | 4,994 | 0,663 | 5,952 | 0,933 |
+| Gesamter Hintergrund einschließlich Seitenleiste | 9,114 | 6,149 | 10,209 | 10,237 |
+| Sämtliche sichtbaren Kindfenster einschließlich Navigation | 4,520 | 4,344 | 5,359 | 6,824 |
+| Separater vollständiger Szenenaufbau | 0,667 | 0,059 | 0,858 | 0,091 |
+| Separates synchrones Speichern einer Testdatei | 1,185 | 1,209 | 1,604 | 1,821 |
+
+Die Zeichenmessung erzwingt in beiden Fällen die vollständige Ausgabe in einen Speicherpuffer mit GdiFlush. Beim tatsächlichen Scrollen bleibt die Seitenleiste außerhalb des zu aktualisierenden Bereichs. Der Test misst die Arbeit in den einzelnen Funktionen. Die Zeilen überlappen sich teilweise und lassen sich nicht zu einer Bildzeit addieren. Die oberen Zeichenzeiten sind im letzten Lauf teils höher. Aus dem Vergleich folgt keine garantierte Bildrate, Eingabelatenz bis zum sichtbaren Bild oder Aussage zu echten Touchpads. Die Zahl der GDI-Objekte lag nach dem Aufwärmen und am Ende bei 23.
+
+### Konfiguration
+
+`src/writes.rs` hält einen laufenden Schreibauftrag und höchstens einen neueren vollständigen Stand desselben Ziels. Überholte Zwischenstände werden zusammengefasst. Ein anderer Pfad, ein expliziter Speichervorgang, Sicherung, Import, Betriebsart- und Speicherwechsel sowie das Beenden warten auf offene Änderungen. Der Schreiber verwendet die bestehende temporäre Datei im Zielordner mit Synchronisation und atomarem Ersetzen. Bei einem Fehler bleibt der letzte Stand zum erneuten Versuch erhalten. Erst der Erfolg des letzten Auftrags bestätigt die Änderung. Solange eine steuerungsrelevante Einstellung ungesichert ist, bleiben Monitoränderungen und Automatik gesperrt. Die Sitzungsfreigaben ändern sich dadurch nicht. Explizites Speichern von Formularen, Systemaktionen wie Autostart und die separate Einwilligung in die Update-Suche behalten ihre eigenen Erfolgskontrollen.
+
+Bei 128 separaten Übergaben lagen Prüfung, Kopie und Start des Schreibauftrags bei 0,041 ms im Median und 0,050 ms im 95. Perzentil. Auf den Abschluss wurde nach jeder Messung separat gewartet. Die eigentliche Datenträgerarbeit bleibt erforderlich. Die reguläre Sandbox überspringt das Speichern. Alle Dateitests verwendeten daher eigene temporäre Projektordner und synthetische Konfigurationen. Geprüft wurden ein absichtlich ausstehendes Ergebnis mit 51 weiteren Eingaben, Schreibsperre, ungültige Daten, gleichzeitige Sicherungsanforderung, Zielwechsel, explizites Speichern, Fehler beim Beenden und Wiederholung nach Freigabe. Bei der Dateisperre blieb der bisherige Inhalt bytegleich.
+
+### Prüfstand
+
+* Projektbuild mit Formatprüfung, 25 Kerntests, 154 Anwendungstests, Clippy mit Warnungen als Fehler, zehn Datenschutztests und EXE-Prüfung. Der separate Kerntestlauf und der separat gestartete Messlauf bestanden.
+* Zeitverlauf, Restwerte, schnelle Richtungswechsel, beide Seitenränder, Seitenwechsel, unveränderte Handles und zugängliche Namen, Profiltext und Auswahl sowie das Ende des echten Fenster-Timers wurden geprüft. Im verborgenen Fenster liefen Scrolltests bei 100, 125, 175 und 400 Prozent simulierter Skalierung. Hinzu kommen Layoutvergleiche in vier Sprachen und beiden Designs, Kalender, Programmwahl, Regler, Tastatur und Energiesteuerung. Die vier synthetischen Ansichten der Energiesteuerung am Ende der Einstellungen wurden visuell kontrolliert.
+* 1067 Schlüssel mit übereinstimmenden Platzhaltern in den vier App-Sprachen. Alle 24 vorhandenen README-Bilder stimmen mit den geprüften Bilddaten und Metadatenregeln überein. Das Erscheinungsbild bleibt erhalten.
+* Die 37 für das Windows-Ziel verwendeten Cargo-Archive stimmen mit Lockfile und [Quellenübersicht](SOURCES-0.4.5.md) überein. Die Abhängigkeiten blieben unverändert. Prüfungen der beiden entpackten ZIP-Dateien, der darin enthaltenen EXE, der Lizenzhinweise und des Modulmanifests, aller vier SHA-256-Werte und des Setups einschließlich rekonstruiertem Deinstaller bestanden. Sechs isolierte Setup-Tests und der Modultest mit simuliertem Gegenüber bestanden.
+* Ausschließlich Simulation. Keine physischen Monitorabfragen oder Schreibtests, Änderungen an Nutzerprofilen und Autostart, reguläre Installation oder Interaktion mit einer laufenden Nutzerinstanz. Tests unter Windows 10, an realen Touchpads, bei physischen DPI-Wechseln, mit Docks oder physischem Stream Deck und ein vollständiger Durchlauf mit Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
 
 ## Verifikation von 0.4.4
 

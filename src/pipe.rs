@@ -122,6 +122,11 @@ pub struct Server {
     check: Option<mpsc::Receiver<Result<String, &'static str>>>,
 }
 impl Server {
+    pub fn suspend(&self) {
+        if let Ok(mut cache) = self.data.lock() {
+            cache.2 = false;
+        }
+    }
     pub fn stop(&mut self) {
         if let Some(end) = self.end.take() {
             let _ = end.send(());

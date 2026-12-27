@@ -18,7 +18,13 @@ pub fn write(path: &Path, bytes: &[u8], replace: bool) -> io::Result<()> {
     }
     Ok(())
 }
+#[cfg(test)]
+pub fn test_root() -> tempfile::TempDir {
+    fs::create_dir_all(".tools/tmp").unwrap();
+    tempfile::tempdir_in(".tools/tmp").unwrap()
+}
 pub struct Store {
+    pub writes: RefCell<writes::Writes>,
     local: PathBuf,
     roaming: PathBuf,
     pub portable: bool,
@@ -28,6 +34,7 @@ impl Store {
     #[cfg(test)]
     pub fn isolated(root: &Path) -> Self {
         Self {
+            writes: RefCell::default(),
             local: root.join("local"),
             roaming: root.join("roaming"),
             portable: false,
@@ -46,11 +53,18 @@ impl Store {
             .join("DDCFlow-Rust");
         let portable = !sandbox && local.join(".portable").is_file();
         Self {
+            writes: RefCell::default(),
             local,
             roaming,
             portable,
             sandbox,
         }
+    }
+    pub fn flush(&self) -> Check<()> {
+        self.writes.borrow_mut().flush()
+    }
+    pub fn guarded(&self) -> bool {
+        self.writes.borrow().guarded()
     }
     pub fn dir(&self) -> &Path {
         if self.portable {
@@ -70,6 +84,7 @@ impl Store {
         !self.sandbox && self.dir().join(".windows").is_file()
     }
     pub fn choose(&self, real: bool) -> Check<()> {
+        self.flush()?;
         if self.sandbox || real == self.windows() {
             return Ok(());
         }
@@ -103,6 +118,7 @@ impl Store {
         Ok(cfg)
     }
     fn adopt(&self, cfg: &Config) -> Check<()> {
+        self.flush()?;
         cfg.check()?;
         let root = self
             .dir()
@@ -137,6 +153,7 @@ impl Store {
         Ok(())
     }
     pub fn load(&self, real: bool) -> Check<Config> {
+        self.flush()?;
         let p = self.file(real);
         if self.sandbox || !p.exists() {
             return Ok(if real {
@@ -156,14 +173,11 @@ impl Store {
         if self.sandbox {
             return Ok(());
         }
-        write(
-            &self.file(real),
-            &serde_json::to_vec_pretty(cfg).map_err(|_| "storageFailed")?,
-            true,
-        )
-        .map_err(|_| "storageWriteError")
+        self.flush()?;
+        writes::save(&self.file(real), cfg)
     }
     pub fn backup(&self, cfg: &Config) -> Check<()> {
+        self.flush()?;
         if self.sandbox {
             return Err("unavailable");
         }
@@ -180,6 +194,7 @@ impl Store {
     }
     pub fn destination(&self) -> Self {
         Self {
+            writes: RefCell::default(),
             local: self.local.clone(),
             roaming: self.roaming.clone(),
             portable: !self.portable,
@@ -187,6 +202,7 @@ impl Store {
         }
     }
     pub fn switch(&mut self, cfg: &Config, real: bool, existing: bool) -> Check<Config> {
+        self.flush()?;
         if self.sandbox {
             return Err("unavailable");
         }
@@ -367,6 +383,7 @@ pub fn set_run(on: bool) -> Check<()> {
 fn existing_destination_or_verified_backup_preserve_independent_data() {
     let tmp = tempfile::tempdir().unwrap();
     let mut store = Store {
+        writes: RefCell::default(),
         local: tmp.path().join("local"),
         roaming: tmp.path().join("roaming"),
         portable: false,
@@ -415,6 +432,7 @@ pub fn system_dark() -> bool {
 fn import_preserves_both_files_before_switching_mode() {
     let tmp = tempfile::tempdir().unwrap();
     let store = Store {
+        writes: RefCell::default(),
         local: tmp.path().join("local"),
         roaming: tmp.path().join("roaming"),
         portable: false,

@@ -447,7 +447,7 @@ impl App {
             "wheelTarget" => cfg.target = v,
             _ => return Err("invalidChange"),
         }
-        self.persist(cfg)
+        self.preference(cfg, !matches!(k, "language" | "osdPosition"))
     }
     pub fn pick_input(&mut self, index: Option<usize>) {
         let j = index.unwrap_or(self.selected);

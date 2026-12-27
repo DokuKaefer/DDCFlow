@@ -250,6 +250,11 @@ impl Colors {
     }
 }
 pub struct Scene {
+    pub side: i32,
+    pub moving_nodes: std::ops::Range<usize>,
+    pub moving_shapes: std::ops::Range<usize>,
+    pub thumb: Option<usize>,
+    pub calendar_area: Option<Rect>,
     pub power_top: Option<i32>,
     pub under: Option<Box<Scene>>,
     pub colors: Colors,
@@ -265,6 +270,11 @@ impl Default for Scene {
     fn default() -> Self {
         Self {
             colors: Colors::new(true),
+            side: 0,
+            moving_nodes: 0..0,
+            moving_shapes: 0..0,
+            thumb: None,
+            calendar_area: None,
             power_top: None,
             under: None,
             shapes: vec![],
@@ -278,6 +288,26 @@ impl Default for Scene {
     }
 }
 impl Scene {
+    pub fn limit(&self) -> i32 {
+        (self.bottom + 38 - self.h).max(0)
+    }
+    pub fn translate(&mut self, shift: i32, position: i32) {
+        if let Some(r) = &mut self.calendar_area {
+            r.1 += shift;
+        }
+        for shape in &mut self.shapes[self.moving_shapes.clone()] {
+            shape.shift(shift);
+        }
+        for node in &mut self.nodes[self.moving_nodes.clone()] {
+            node.rect.1 += shift;
+        }
+        let limit = self.limit();
+        if let Some(i) = self.thumb
+            && let Shape::Panel(r, ..) = &mut self.shapes[i]
+        {
+            r.1 = (i64::from(self.h - r.3) * i64::from(position) / i64::from(limit)) as i32;
+        }
+    }
     pub fn panel(&mut self, r: Rect) {
         let c = self.colors;
         self.shapes.push(Shape::Panel(r, c.panel, c.edge, 14));
@@ -480,7 +510,7 @@ impl Scene {
         let x = side + (width - side - w) / 2;
         let mut v = Self {
             colors: c,
-
+            side,
             x,
             w,
             h: height,
@@ -643,38 +673,38 @@ impl Scene {
             0
         };
         v.bottom -= inset;
-        let distance = a.scroll.min((v.bottom - height + 38).max(0)) + inset;
+        let position = a.scroll.clamp(0, v.limit());
+        v.moving_shapes = offset..v.shapes.len();
+        v.moving_nodes = fixed..v.nodes.len();
         if inset > 0
             && let Shape::Text(r, ..) = &mut v.shapes[offset]
         {
             r.1 += inset;
         }
-        for shape in &mut v.shapes[offset..] {
-            shape.shift(-distance);
-        }
         for n in &mut v.nodes[fixed..] {
             if let Act::Field(index) = n.action {
                 n.limit = a.edit_limit(index);
             }
-            n.rect.1 -= distance;
         }
         let extent = v.bottom + 38;
         if extent > height {
             let h = (height * height / extent).max(20);
-            v.shapes.push(Shape::Panel(
-                (width - 6, (height - h) * distance / (extent - height), 4, h),
-                c.muted,
-                c.muted,
-                2,
-            ));
+            v.thumb = Some(v.shapes.len());
+            v.shapes
+                .push(Shape::Panel((width - 6, 0, 4, h), c.muted, c.muted, 2));
         }
+        v.translate(-position - inset, position);
         let inline_limit = a.limit_field == Some(0)
             && matches!(a.dialog, Some(Dialog::Profile(_) | Dialog::Group(_)))
             && !a.delete_pending;
-        if ((!inline_limit && !a.notice.is_empty()) || a.busy)
-            && !(a.offline() && a.busy || a.page == Page::Diagnostics && a.progress.is_some())
+        let unsaved = a.store.writes.borrow().failed();
+        if unsaved
+            || ((!inline_limit && !a.notice.is_empty()) || a.busy)
+                && !(a.offline() && a.busy || a.page == Page::Diagnostics && a.progress.is_some())
         {
-            let text = if a.busy {
+            let text = if unsaved {
+                a.t("settingsUnsaved")
+            } else if a.busy {
                 a.reading_status()
             } else {
                 &a.notice
@@ -688,7 +718,7 @@ impl Scene {
                 text,
                 13,
                 500,
-                if a.error { c.warn } else { c.key },
+                if unsaved || a.error { c.warn } else { c.key },
             );
             v.copy_last();
         }
@@ -1134,6 +1164,20 @@ impl Scene {
 }
 
 impl Shape {
+    pub fn bounds(&self) -> Rect {
+        match self {
+            Shape::Panel(r, ..)
+            | Shape::Text(r, ..)
+            | Shape::CopyArea(r, ..)
+            | Shape::Glyph(r, ..)
+            | Shape::Grid(r)
+            | Shape::Level(r, ..)
+            | Shape::Number(r, ..)
+            | Shape::Mark(r) => *r,
+            Shape::ColorDot(x, y, r, _) => (x - r, y - r, 2 * r + 1, 2 * r + 1),
+            Shape::Dot(x, y, _) => (x - 3, y - 3, 7, 7),
+        }
+    }
     pub fn shift(&mut self, amount: i32) {
         match self {
             Shape::Panel(r, ..)

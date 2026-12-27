@@ -1049,6 +1049,24 @@ fn dpi_transitions_on_hidden_window() {
         }
         change(144, 1120, 756);
         paint::window_frame(hwnd, "dpi-150-Vacation");
+        let month = || APP.with_borrow(|app| app.as_ref().unwrap().calendar.unwrap().month);
+        let before = month();
+        let (x, y, _, _) = CURRENT.with_borrow(|s| scale::bounds(s.calendar_area.unwrap(), 144));
+        let mut pt = POINT {
+            x: x + 32,
+            y: y + 32,
+        };
+        ClientToScreen(hwnd, &mut pt);
+        let coords = pt.x as u16 as isize | ((pt.y as u16 as isize) << 16);
+        let turn = || SendMessageW(hwnd, WM_MOUSEWHEEL, (-60i16 as u16 as usize) << 16, coords);
+        turn();
+        assert_eq!(month(), before);
+        turn();
+        assert_eq!(month(), before.shifted_month(1).unwrap());
+        APP.with_borrow(|app| {
+            let a = app.as_ref().unwrap();
+            assert_eq!((a.scroll, a.jobs), (0, 0));
+        });
         dispatch(Act::Cancel);
         dispatch(Act::Edit(Dialog::Rule(0)));
         dispatch(Act::PickProgram);
@@ -1190,9 +1208,148 @@ fn dpi_transitions_on_hidden_window() {
             );
             dispatch(Act::Plan(planner::Action::Clock(false)));
         }
-        APP.take();
+
+        dispatch(Act::Cancel);
+        dispatch(Act::Nav(Page::Settings));
+        let position = || APP.with_borrow(|a| a.as_ref().unwrap().scroll);
+        for (i, dpi) in [96, 120, 168, 384].into_iter().enumerate() {
+            event(|a| {
+                a.cfg.lang = lang::NAMES[i].into();
+                a.cfg.theme = if i % 2 == 0 { "light" } else { "dark" }.into();
+                a.scroll = 0;
+                Ok(true)
+            });
+            change(dpi, 750, 540);
+            let handles = || {
+                CURRENT.with_borrow(|s| {
+                    (1..=s.nodes.len())
+                        .map(|id| child(hwnd, id))
+                        .collect::<Vec<_>>()
+                })
+            };
+            let before = handles();
+            let limit = CURRENT.with_borrow(Scene::limit);
+            let screen = GetDC(hwnd);
+            let dc = CreateCompatibleDC(screen);
+            let bitmap = CreateCompatibleBitmap(screen, px(750, dpi), px(540, dpi));
+            let old = SelectObject(dc, bitmap);
+            ReleaseDC(hwnd, screen);
+            for (delta, expected) in [
+                (120, 0),
+                (-120, 74),
+                (-32000, limit),
+                (-120, limit),
+                (120, limit - 74),
+                (32000, 0),
+            ] {
+                let previous = position();
+                ValidateRect(hwnd, null());
+                ValidateRect(before[0], null());
+                scroll::wheel(delta);
+                assert_eq!(position(), expected);
+                assert_eq!(before, handles());
+                if previous == expected {
+                    assert_eq!(GetUpdateRect(hwnd, null_mut(), 0), 0);
+                }
+                assert_eq!(GetUpdateRect(before[0], null_mut(), 0), 0);
+                CURRENT.with_borrow(|s| {
+                    for (id, n) in s.nodes.iter().enumerate() {
+                        if n.rect.1 + n.rect.3 <= 0 || n.rect.1 >= 540 {
+                            continue;
+                        }
+                        let h = before[id];
+                        let mut r = RECT::default();
+                        GetWindowRect(h, &mut r);
+                        MapWindowPoints(null_mut(), hwnd, (&mut r as *mut RECT).cast(), 2);
+                        assert_eq!(
+                            (r.left, r.top, r.right - r.left, r.bottom - r.top),
+                            scale::bounds(n.rect, dpi)
+                        );
+                        assert_eq!(content(h), n.name);
+                    }
+                });
+                if expected == limit {
+                    paint::render_into(hwnd, 0, dc);
+                    assert_eq!(
+                        GetPixel(dc, px(175, dpi), px(7, dpi)),
+                        CURRENT.with_borrow(|s| paint::bgr(s.colors.bg))
+                    );
+                }
+            }
+            SelectObject(dc, old);
+            DeleteObject(bitmap);
+            DeleteDC(dc);
+            scroll::ANIMATE.set(true);
+            scroll::wheel(-120);
+            assert_eq!(position(), 0);
+            let now = std::time::Instant::now();
+            scroll::frame(now + std::time::Duration::from_millis(32));
+            assert!((1..74).contains(&position()));
+            scroll::frame(now + std::time::Duration::from_millis(140));
+            assert_eq!(position(), 74);
+            scroll::wheel(-120);
+            dispatch(Act::Nav(Page::Profiles));
+            scroll::frame(now + std::time::Duration::from_secs(1));
+            assert_eq!(position(), 0);
+            scroll::ANIMATE.set(false);
+            dispatch(Act::Edit(Dialog::Profile(0)));
+            let field = edit();
+            SetWindowTextW(field, w!("Studio"));
+            SendMessageW(field, EM_SETSEL, 1, 4);
+            scroll::wheel(-240);
+            assert_eq!(field, edit());
+            assert_eq!(content(field), "Studio");
+            assert_eq!(SendMessageW(field, EM_GETSEL, 0, 0), 1 + (4 << 16));
+            dispatch(Act::Cancel);
+            dispatch(Act::Nav(Page::Settings));
+            APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().jobs, 0));
+        }
+        // Exercise the real timer route as well as deterministic frame times.
+        scroll::ANIMATE.set(true);
+        let from = position();
+        scroll::wheel(-120);
+        let start = std::time::Instant::now();
+        let mut message = MSG::default();
+        while position() != from + 74 {
+            assert!(start.elapsed().as_secs() < 3);
+            if PeekMessageW(&mut message, hwnd, WM_TIMER, WM_TIMER, PM_REMOVE) != 0
+                && message.wParam == scroll::TIMER
+            {
+                DispatchMessageW(&message);
+            } else {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        assert!(
+            PeekMessageW(&mut message, hwnd, WM_TIMER, WM_TIMER, PM_REMOVE) == 0
+                || message.wParam != scroll::TIMER
+        );
+        scroll::ANIMATE.set(false);
+        // The window must survive a failed exit and save the newest
+        // synthetic options on a subsequent close.
+        let root = store::test_root();
+        let store = store::Store::isolated(root.path());
+        std::fs::create_dir_all(store.file(false)).unwrap();
+        let file = store.file(false);
+        event(|a| {
+            a.store = store;
+            a.cfg.shortcuts = false;
+            a.cfg.api = false;
+            a.action(Act::Toggle("hide"))?;
+            Ok(true)
+        });
+        SendMessageW(hwnd, FINISH, 0, 0);
+        assert_ne!(IsWindow(hwnd), 0);
         assert_eq!(IsWindowVisible(hwnd), 0);
-        DestroyWindow(hwnd);
+        APP.with_borrow(|app| assert!(app.as_ref().unwrap().error));
+        std::fs::remove_dir(&file).unwrap();
+        dispatch(Act::Toggle("showChangelogOnUpdate"));
+        SendMessageW(hwnd, FINISH, 0, 0);
+        assert_eq!(IsWindow(hwnd), 0);
+        let a = APP.take().unwrap();
+        assert_eq!(a.jobs, 0);
+        assert_eq!(a.store.load(false).unwrap(), a.cfg);
         UnregisterClassW(class.lpszClassName, instance);
         DeleteObject(FONT.replace((null_mut(), 0)).0);
     }

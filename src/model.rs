@@ -91,6 +91,7 @@ pub struct App {
     pub progress: Option<engine::ReadStage>,
     pub finding_ports: bool,
     pub scroll: i32,
+    pub motion: scroll::Motion,
     pub error: bool,
     pub notice: String,
     pub limit_field: Option<usize>,
@@ -113,6 +114,8 @@ pub struct App {
     pub last_minute: Option<(String, u16)>,
     pub timer_seen: Instant,
     pub locked_save: bool,
+    pub refresh_access: bool,
+    pub saving_notice: bool,
     pub run_login: bool,
     pub fading: Vec<Fade>,
     pub start_args: Vec<String>,
@@ -197,6 +200,7 @@ impl App {
             progress: None,
             finding_ports: false,
             scroll: 0,
+            motion: Default::default(),
             error: false,
             notice: String::new(),
             limit_field: None,
@@ -221,6 +225,8 @@ impl App {
             last_minute: None,
             timer_seen: Instant::now(),
             locked_save: locked,
+            refresh_access: false,
+            saving_notice: false,
             run_login: false,
             fading: vec![],
             start_args: vec![],
@@ -705,6 +711,7 @@ impl App {
     }
     pub fn notify(&mut self, k: &str, error: bool) {
         self.limit_field = None;
+        self.saving_notice = k == "savingSettings";
         self.error = error;
         self.notice = if k.is_empty() {
             String::new()
@@ -732,13 +739,14 @@ impl App {
         self.can_write() && (!self.real || self.unlocked)
     }
     pub fn can_write(&self) -> bool {
-        (!self.real
-            || !self.read_only_start
-                && !self.locked_save
-                && (self.unlocked || self.manual)
-                && !self.offline()
-                && !self.layout_dirty
-                && !self.refreshing)
+        !self.store.guarded()
+            && (!self.real
+                || !self.read_only_start
+                    && !self.locked_save
+                    && (self.unlocked || self.manual)
+                    && !self.offline()
+                    && !self.layout_dirty
+                    && !self.refreshing)
             && self.monitor_mode.is_none()
     }
     pub fn reading_status(&self) -> &str {

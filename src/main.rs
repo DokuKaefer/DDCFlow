@@ -32,6 +32,7 @@ mod program_list;
 mod programs;
 mod prompt;
 mod scale;
+mod scroll;
 mod update_ui;
 mod vcp_report;
 use scale::px;
@@ -45,6 +46,7 @@ mod tray;
 mod ui_tests;
 mod vector;
 mod view;
+mod writes;
 use model::*;
 use monitor_core::{
     Bounds, Scenario, commands, workspace,
@@ -142,13 +144,19 @@ fn sync(a: &mut App) {
         let dpi = scale::layout(hwnd, r);
         let (w, h) = (scale::logical(r.right, dpi), scale::logical(r.bottom, dpi));
         let mut scene = Scene::compose(a, w, h);
+        a.scroll = a.scroll.clamp(0, scene.limit());
         if a.power_jump.take().is_some()
             && let Some(top) = scene.power_top
         {
-            a.scroll = top;
-            scene = Scene::compose(a, w, h);
+            let next = top.clamp(0, scene.limit());
+            scene.translate(a.scroll - next, next);
+            a.scroll = next;
         }
-        a.scroll = a.scroll.clamp(0, (scene.bottom + 38 - h).max(0));
+        if CURRENT
+            .with_borrow(|old| (old.h, old.w, old.limit()) != (scene.h, scene.w, scene.limit()))
+        {
+            a.stop_scroll();
+        }
         let colors = scene.colors;
         let dark = colors.dark as i32;
         let nodes = scene.nodes.clone();
@@ -333,6 +341,7 @@ fn event(f: impl FnOnce(&mut App) -> Check<bool>) {
     let Some(mut a) = APP.with_borrow_mut(Option::take) else {
         return;
     };
+    let previous = (a.page, a.tab, a.dialog, a.scroll);
     collect_fields(&mut a);
     let redraw = match f(&mut a) {
         Ok(v) => v,
@@ -343,6 +352,9 @@ fn event(f: impl FnOnce(&mut App) -> Check<bool>) {
             true
         }
     };
+    if (a.page, a.tab, a.dialog, a.scroll) != previous {
+        a.stop_scroll();
+    }
     if redraw {
         sync(&mut a);
     }
@@ -496,11 +508,13 @@ fn navigate_tab(hwnd: HWND, back: bool) {
         let n = node(id).unwrap();
         let height = CURRENT.with_borrow(|s| s.h);
         let (_, y, _, h) = n.rect;
-        if y < 0 || y + h > height - 1 {
-            event(|a| {
-                a.scroll = (a.scroll + y - height / 2).max(0);
-                Ok(true)
-            });
+        if let Some(mut a) = APP.take() {
+            if y < 0 || y + h > height - 1 {
+                a.jump(a.scroll + y - height / 2);
+            } else {
+                a.stop_scroll();
+            }
+            APP.set(Some(a));
         }
         SetFocus(child(hwnd, id));
     }
@@ -516,6 +530,9 @@ unsafe extern "system" fn input_control(
     _: usize,
 ) -> isize {
     unsafe {
+        if msg == WM_LBUTTONDOWN {
+            scroll::cancel();
+        }
         let result = DefSubclassProc(hwnd, msg, wp, lp);
         if msg == WM_PAINT
             && GetWindowTextLengthW(hwnd) == 0
@@ -576,6 +593,24 @@ fn wheel_at(parent: HWND, wp: usize, lp: isize) -> bool {
             return false;
         }
     }
+    let delta = (wp >> 16) as i16 as isize;
+    if delta == 0 {
+        return false;
+    }
+    if !quick
+        && CURRENT.with_borrow(|s| {
+            s.calendar_area.is_some_and(|rect| {
+                let (x, y, w, h) = scale::bounds(rect, dpi);
+                (x..x + w).contains(&pt.x) && (y..y + h).contains(&pt.y)
+            })
+        })
+    {
+        event(|a| {
+            a.stop_scroll();
+            a.calendar_turn(delta as i32)
+        });
+        return true;
+    }
     let target = surface.with_borrow(|s| {
         s.nodes.iter().find_map(|n| {
             if !n.enabled {
@@ -598,9 +633,8 @@ fn wheel_at(parent: HWND, wp: usize, lp: isize) -> bool {
                 .then_some(n.action)
         })
     });
-    let delta = (wp >> 16) as i16 as isize;
-    if delta == 0 {
-        return false;
+    if target.is_some() && !quick {
+        scroll::cancel();
     }
     match target {
         Some(Act::Slider(k))
@@ -661,6 +695,9 @@ unsafe extern "system" fn control(
     _: usize,
 ) -> isize {
     unsafe {
+        if msg == WM_LBUTTONDOWN {
+            scroll::cancel();
+        }
         match msg {
             WM_PAINT => {
                 paint::render(hwnd, id);
@@ -923,26 +960,36 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                     }
                 }
             }
-            WM_MOUSEWHEEL if wheel_at(hwnd, wp, lp) => return 0,
-            WM_MOUSEWHEEL => event(|a| {
-                let delta = (wp >> 16) as i16 as i32;
-                let max = CURRENT.with_borrow(|s| (s.bottom - s.h + 38).max(0));
-                a.scroll = (a.scroll - delta * 74 / 120).clamp(0, max);
-                Ok(true)
-            }),
+            WM_MOUSEWHEEL => {
+                // A moving page can bring a slider under a stationary mouse.
+                // Keep the rest of that gesture on the page.
+                let scrolling =
+                    APP.with_borrow(|app| app.as_ref().is_some_and(|a| a.motion.continues(lp)));
+                if scrolling || !wheel_at(hwnd, wp, lp) {
+                    scroll::wheel_at_position((wp >> 16) as i16 as i32, lp);
+                }
+            }
+            WM_TIMER if wp == scroll::TIMER => scroll::frame(std::time::Instant::now()),
+            WM_SIZE if wp == SIZE_MINIMIZED as usize => scroll::cancel(),
+            WM_SHOWWINDOW if wp == 0 => scroll::cancel(),
             WM_SIZE if wp != SIZE_MINIMIZED as usize => event(|_| Ok(true)),
-            WM_SETTINGCHANGE => {
+            WM_FONTCHANGE | WM_SETTINGCHANGE => {
+                scroll::cancel();
+                paint::reset_graphics();
                 if wp == SPI_SETWORKAREA as usize {
                     placement::reposition(hwnd, None);
                 }
                 event(|_| Ok(true));
             }
             WM_NCDESTROY => {
+                paint::reset_graphics();
                 paint::release_icons();
                 scale::forget(hwnd);
                 return DefWindowProcW(hwnd, msg, wp, lp);
             }
             WM_DPICHANGED if lp != 0 => {
+                scroll::cancel();
+                paint::reset_graphics();
                 scale::remember(hwnd, (wp & 0xffff) as i32);
                 paint::window_icons(hwnd);
                 placement::reposition(hwnd, Some(*(lp as *const RECT)));
@@ -961,6 +1008,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT { x, y };
                 return 0;
             }
+            writes::COMPLETE => event(|a| Ok(a.saves_ready())),
             WM_TIMER if wp == timeline::TIMER => event(|a| Ok(a.flush_values(false))),
             WM_TIMER if wp == 2 => {
                 KillTimer(hwnd, 2);
@@ -1008,25 +1056,32 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 }
                 Ok(false)
             }),
-            FINISH => {
+            FINISH | WM_QUERYENDSESSION => {
+                let mut ready = false;
                 event(|a| {
                     a.receive();
-                    a.flush_values(true);
+                    if let Err(k) = a.flush_config() {
+                        if IsWindowVisible(hwnd) == 0 && !cfg!(test) {
+                            placement::show(hwnd);
+                        }
+                        return Err(k);
+                    }
                     a.store.save_window(hwnd);
+                    if msg == WM_QUERYENDSESSION {
+                        a.shutdown();
+                    }
+                    ready = true;
                     Ok(false)
                 });
-                DestroyWindow(hwnd);
-            }
-            WM_QUERYENDSESSION => {
-                event(|a| {
-                    a.store.save_window(hwnd);
-                    a.flush_values(true);
-                    a.shutdown();
-                    Ok(false)
-                });
-                return 1;
+                if msg == WM_QUERYENDSESSION {
+                    return ready as isize;
+                }
+                if ready {
+                    DestroyWindow(hwnd);
+                }
             }
             WM_DESTROY => {
+                KillTimer(hwnd, scroll::TIMER);
                 tray::remove(hwnd);
                 KillTimer(hwnd, 1);
                 PostQuitMessage(0);
@@ -1347,10 +1402,10 @@ fn main() {
                     }
                     VK_NEXT | VK_PRIOR if !editing => {
                         let step = if msg.wParam as u16 == VK_NEXT { 1 } else { -1 };
-                        event(|a| {
-                            a.scroll = (a.scroll + step * 440).max(0);
-                            Ok(true)
-                        });
+                        if let Some(mut a) = APP.take() {
+                            a.jump(a.scroll + step * 440);
+                            APP.set(Some(a));
+                        }
                         continue;
                     }
                     _ => {}

@@ -1,9 +1,142 @@
 use super::*;
 use view::*;
 type Box2 = Rect;
+use std::collections::HashMap;
+
+// All layout measurements are in logical pixels at 96 DPI. Include the
+// actual text (including translations), typeface metrics and wrap width.
+type TextKey = (String, i32, i32, i32);
+thread_local! {
+    static WIDTHS: RefCell<HashMap<TextKey, i32>> = RefCell::default();
+    static LINES: RefCell<HashMap<TextKey, Vec<String>>> = RefCell::default();
+    static FONTS: RefCell<HashMap<(i32,i32), Font>> = RefCell::default();
+    static PAGE: Cell<Option<Buffer>> = const { Cell::new(None) };
+    static CONTROL: Cell<Option<Buffer>> = const { Cell::new(None) };
+}
+
+fn cached<T: Clone>(
+    cache: &'static std::thread::LocalKey<RefCell<HashMap<TextKey, T>>>,
+    text: &str,
+    metrics: (i32, i32, i32),
+    compute: impl FnOnce() -> T,
+) -> T {
+    if text.len() > 512 {
+        return compute();
+    }
+    let key = (text.to_owned(), metrics.0, metrics.1, metrics.2);
+    if let Some(value) = cache.with_borrow(|items| items.get(&key).cloned()) {
+        return value;
+    }
+    let value = compute();
+    cache.with_borrow_mut(|items| {
+        if items.len() >= 256 {
+            items.clear();
+        }
+        items.insert(key, value.clone());
+    });
+    value
+}
+
+struct Font(HFONT);
+impl Drop for Font {
+    fn drop(&mut self) {
+        unsafe {
+            DeleteObject(self.0);
+        }
+    }
+}
+fn font(size: i32, weight: i32) -> HFONT {
+    FONTS.with_borrow_mut(|fonts| {
+        if let Some(font) = fonts.get(&(size, weight)) {
+            return font.0;
+        }
+        let semi = (500..650).contains(&weight);
+        let handle = unsafe {
+            CreateFontW(
+                -size,
+                0,
+                0,
+                0,
+                if semi { 400 } else { weight },
+                0,
+                0,
+                0,
+                DEFAULT_CHARSET as u32,
+                0,
+                0,
+                CLEARTYPE_QUALITY as u32,
+                0,
+                if semi {
+                    w!("Segoe UI Semibold")
+                } else {
+                    w!("Segoe UI")
+                },
+            )
+        };
+        if !handle.is_null() {
+            if fonts.len() >= 64 {
+                fonts.clear();
+            }
+            fonts.insert((size, weight), Font(handle));
+        }
+        handle
+    })
+}
+pub fn reset_graphics() {
+    PAGE.set(None);
+    CONTROL.set(None);
+    WIDTHS.with_borrow_mut(HashMap::clear);
+    LINES.with_borrow_mut(HashMap::clear);
+    FONTS.with_borrow_mut(HashMap::clear);
+}
+
+// Reuse storage only. Every exposed pixel is repainted with the current
+// scene. A nested paint gets its own buffer while the outer DC is in use.
+struct Buffer {
+    dc: HDC,
+    bitmap: HBITMAP,
+    original: HGDIOBJ,
+    width: i32,
+    height: i32,
+}
+impl Buffer {
+    fn new(target: HDC, width: i32, height: i32) -> Option<Self> {
+        unsafe {
+            let dc = CreateCompatibleDC(target);
+            if dc.is_null() {
+                return None;
+            }
+            let bitmap = CreateCompatibleBitmap(target, width, height);
+            let original = SelectObject(dc, bitmap);
+            if original.is_null() {
+                DeleteObject(bitmap);
+                DeleteDC(dc);
+                return None;
+            }
+            Some(Self {
+                dc,
+                bitmap,
+                original,
+                width,
+                height,
+            })
+        }
+    }
+}
+impl Drop for Buffer {
+    fn drop(&mut self) {
+        unsafe {
+            SelectObject(self.dc, self.original);
+            DeleteObject(self.bitmap);
+            DeleteDC(self.dc);
+        }
+    }
+}
 // Match the unscaled Segoe UI text used by the layout at 96 DPI.
 pub fn label_width(text: &str, size: i32, weight: i32) -> i32 {
-    measure_font(size, weight, |dc| measure_text(dc, text))
+    cached(&WIDTHS, text, (size, weight, 0), || {
+        measure_font(size, weight, |dc| measure_text(dc, text))
+    })
 }
 fn measure_text(dc: HDC, text: &str) -> i32 {
     let utf = wide(text);
@@ -44,66 +177,48 @@ pub fn lines(text: &str, width: i32) -> Vec<String> {
     styled_lines(text, width, 14, 400)
 }
 pub fn styled_lines(text: &str, width: i32, size: i32, weight: i32) -> Vec<String> {
-    measure_font(size, weight, |dc| {
-        let mut result = Vec::new();
-        let mut rest = text.trim();
-        while !rest.is_empty() {
-            if measure_text(dc, rest) <= width {
-                result.push(rest.to_owned());
-                break;
-            }
-            let mut last = 0;
-            for (at, _) in rest.match_indices(' ') {
-                if measure_text(dc, &rest[..at]) > width {
+    cached(&LINES, text, (size, weight, width), || {
+        measure_font(size, weight, |dc| {
+            let mut result = Vec::new();
+            let mut rest = text.trim();
+            while !rest.is_empty() {
+                if measure_text(dc, rest) <= width {
+                    result.push(rest.to_owned());
                     break;
                 }
-                last = at;
+                let mut last = 0;
+                for (at, _) in rest.match_indices(' ') {
+                    if measure_text(dc, &rest[..at]) > width {
+                        break;
+                    }
+                    last = at;
+                }
+                if last == 0 {
+                    // Keep even a long, unbroken monitor name legible in a confirmation.
+                    last = rest
+                        .char_indices()
+                        .skip(1)
+                        .take_while(|(at, _)| measure_text(dc, &rest[..*at]) <= width)
+                        .map(|(at, _)| at)
+                        .last()
+                        .unwrap_or_else(|| rest.chars().next().unwrap().len_utf8());
+                }
+                result.push(rest[..last].into());
+                rest = rest[last..].trim_start();
             }
-            if last == 0 {
-                // Keep even a long, unbroken monitor name legible in a confirmation.
-                last = rest
-                    .char_indices()
-                    .skip(1)
-                    .take_while(|(at, _)| measure_text(dc, &rest[..*at]) <= width)
-                    .map(|(at, _)| at)
-                    .last()
-                    .unwrap_or_else(|| rest.chars().next().unwrap().len_utf8());
-            }
-            result.push(rest[..last].into());
-            rest = rest[last..].trim_start();
-        }
-        result
+            result
+        })
     })
 }
 fn measure_font<T>(size: i32, weight: i32, measure: impl FnOnce(HDC) -> T) -> T {
     // SAFETY: the memory DC is private, with its previous font restored before deletion.
     unsafe {
         let dc = CreateCompatibleDC(null_mut());
-        let semi = (500..650).contains(&weight);
-        let font = CreateFontW(
-            -size,
-            0,
-            0,
-            0,
-            if semi { 400 } else { weight },
-            0,
-            0,
-            0,
-            DEFAULT_CHARSET as u32,
-            0,
-            0,
-            CLEARTYPE_QUALITY as u32,
-            0,
-            if semi {
-                w!("Segoe UI Semibold")
-            } else {
-                w!("Segoe UI")
-            },
-        );
+        let font = font(size, weight);
         let prev = SelectObject(dc, font);
         let result = measure(dc);
         SelectObject(dc, prev);
-        DeleteObject(font);
+
         DeleteDC(dc);
         result
     }
@@ -186,30 +301,7 @@ impl Canvas {
     #[allow(clippy::too_many_arguments)]
     fn font(&self, (x, y, w, h): Box2, s: &str, size: i32, color: u32, weight: i32, align: u32) {
         unsafe {
-            let font = CreateFontW(
-                -size,
-                0,
-                0,
-                0,
-                if (500..650).contains(&weight) {
-                    400
-                } else {
-                    weight
-                },
-                0,
-                0,
-                0,
-                DEFAULT_CHARSET as u32,
-                0,
-                0,
-                CLEARTYPE_QUALITY as u32,
-                0,
-                if (500..650).contains(&weight) {
-                    w!("Segoe UI Semibold")
-                } else {
-                    w!("Segoe UI")
-                },
-            );
+            let font = font(size, weight);
             let prev = SelectObject(self.dc, font);
             SetTextColor(self.dc, bgr(color));
             let mut r = RECT {
@@ -233,19 +325,25 @@ impl Canvas {
                     },
             );
             SelectObject(self.dc, prev);
-            DeleteObject(font);
         }
     }
     fn frame(&self, b: Box2, r: i32, c: u32) {
         self.layer().rounded(b, r, None, Some(c), None)
     }
     fn back(&self, s: &Scene) {
+        self.background(s, 0);
+    }
+    fn background(&self, s: &Scene, left: i32) {
         let c = s.colors;
-        self.fill((0, 0, self.w, self.h), 0, c.bg);
+        self.fill((left, 0, self.w - left, self.h), 0, c.bg);
         if let Some(under) = &s.under {
             self.backdrop(under);
         }
         for shape in &s.shapes {
+            let (x, y, w, h) = shape.bounds();
+            if y + h < -1 || y > self.h + 1 || x + w <= left || x >= self.w {
+                continue;
+            }
             match shape {
                 Shape::Panel(r, bg, stroke, radius) => self.rect(*r, *radius, *bg, *stroke),
                 Shape::CopyArea(..) => {}
@@ -933,13 +1031,29 @@ pub fn render(hwnd: HWND, id: usize) {
         EndPaint(hwnd, &ps);
     }
 }
-fn render_into(hwnd: HWND, id: usize, target: HDC) {
+pub(crate) fn render_into(hwnd: HWND, id: usize, target: HDC) {
     unsafe {
         let (w, h, dpi) = dimensions(hwnd);
         if w > 0 && h > 0 {
-            let dc = CreateCompatibleDC(target);
-            let bitmap = CreateCompatibleBitmap(target, w, h);
-            let old = SelectObject(dc, bitmap);
+            let slot = if id == 0 { &PAGE } else { &CONTROL };
+            let cached = slot.take();
+            let (bw, bh) = match &cached {
+                Some(b) if id != 0 => (b.width.max(w), b.height.max(h)),
+                _ => (w, h),
+            };
+            let Some(buffer) = cached
+                .filter(|b| b.width == bw && b.height == bh)
+                .or_else(|| Buffer::new(target, bw, bh))
+            else {
+                return;
+            };
+            let dc = buffer.dc;
+            let state = SaveDC(dc);
+            if state == 0 {
+                return;
+            }
+            let mut dirty = RECT::default();
+            GetClipBox(target, &mut dirty);
             // Cover the last pixel even when the scaled DIP edges round in
             // opposite directions. A child shares the panel's corner color.
             let surface = if dropdown::is(hwnd) {
@@ -951,17 +1065,26 @@ fn render_into(hwnd: HWND, id: usize, target: HDC) {
             } else {
                 &CURRENT
             };
-            let base = surface.with_borrow(|s| {
+            let (base, left) = surface.with_borrow(|s| {
                 if id == 0 {
-                    s.colors.bg
+                    (
+                        s.colors.bg,
+                        if dirty.left >= px(s.side, dpi) {
+                            s.side
+                        } else {
+                            0
+                        },
+                    )
                 } else {
-                    s.nodes.get(id - 1).map_or(s.colors.bg, |n| n.surface)
+                    (s.nodes.get(id - 1).map_or(s.colors.bg, |n| n.surface), 0)
                 }
             });
+            let start = px(left, dpi);
             SetDCBrushColor(dc, bgr(base));
             FillRect(
                 dc,
                 &RECT {
+                    left: start,
                     right: w,
                     bottom: h,
                     ..Default::default()
@@ -982,16 +1105,15 @@ fn render_into(hwnd: HWND, id: usize, target: HDC) {
             };
             surface.with_borrow(|scene| {
                 if id == 0 {
-                    canvas.back(scene)
+                    canvas.background(scene, left)
                 } else if let Some(node) = scene.nodes.get(id - 1) {
                     canvas.draw(node, scene.colors, hwnd, id)
                 }
             });
             SetMapMode(dc, MM_TEXT);
-            BitBlt(target, 0, 0, w, h, dc, 0, 0, SRCCOPY);
-            SelectObject(dc, old);
-            DeleteObject(bitmap);
-            DeleteDC(dc);
+            BitBlt(target, start, 0, w - start, h, dc, start, 0, SRCCOPY);
+            RestoreDC(dc, state);
+            slot.set(Some(buffer));
         }
     }
 }
@@ -1908,5 +2030,145 @@ fn render_power_previews() {
         );
         a.action(Act::Cancel).unwrap();
         assert_eq!(a.jobs, 0);
+    }
+}
+
+#[test]
+#[ignore = "isolated timing run"]
+fn settings_cost() {
+    use std::time::Instant;
+    unsafe {
+        let _session = vector::Session::start();
+        let instance = GetModuleHandleW(null());
+        let class = WNDCLASSW {
+            lpfnWndProc: Some(procedure),
+            hInstance: instance,
+            lpszClassName: w!("DDCFlow.SettingsCost"),
+            ..Default::default()
+        };
+        assert_ne!(RegisterClassW(&class), 0);
+        let hwnd = CreateWindowExW(
+            0,
+            class.lpszClassName,
+            null(),
+            WS_POPUP | WS_CLIPCHILDREN,
+            0,
+            0,
+            1080,
+            700,
+            null_mut(),
+            null_mut(),
+            instance,
+            null(),
+        );
+        assert!(!hwnd.is_null());
+        scale::remember(hwnd, 96);
+        let mut a = App::new(hwnd, true);
+        a.cfg.theme = "dark".into();
+        a.cfg.lang = "de".into();
+        a.page = Page::Settings;
+        sync(&mut a);
+        assert!(a.store.sandbox && !a.real && a.jobs == 0);
+        let screen = GetDC(hwnd);
+        let dc = CreateCompatibleDC(screen);
+        let bitmap = CreateCompatibleBitmap(screen, 1080, 700);
+        let old = SelectObject(dc, bitmap);
+        ReleaseDC(hwnd, screen);
+        let mut times: [Vec<u128>; 5] = std::array::from_fn(|_| Vec::new());
+        use windows_sys::Win32::System::Threading::{
+            GR_GDIOBJECTS, GetCurrentProcess, GetGuiResources,
+        };
+        let objects = || GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS);
+        let mut warm = 0;
+        let root = store::test_root();
+        let files = store::Store::isolated(root.path());
+        APP.set(Some(a));
+        for cycle in 0..5 {
+            if cycle == 1 {
+                warm = objects();
+            }
+            for step in 0..32 {
+                let delta = if step < 16 { -120i32 } else { 120 };
+                let start = Instant::now();
+                SendMessageW(hwnd, WM_MOUSEWHEEL, (delta as u16 as usize) << 16, 0);
+                let update = start.elapsed();
+                let ids = CURRENT.with_borrow(|s| {
+                    s.nodes
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, n)| n.rect.1 < 700 && n.rect.1 + n.rect.3 > 0)
+                        .map(|(i, _)| i + 1)
+                        .collect::<Vec<_>>()
+                });
+                let start = Instant::now();
+                render_into(hwnd, 0, dc);
+                GdiFlush();
+                let parent = start.elapsed();
+                let start = Instant::now();
+                for id in ids {
+                    render_into(child(hwnd, id), id, dc);
+                }
+                GdiFlush();
+                let children = start.elapsed();
+                let mut a = APP.take().unwrap();
+                assert_eq!(a.jobs, 0);
+                assert_eq!(a.scroll, 74 * if step < 16 { step + 1 } else { 31 - step });
+                let start = Instant::now();
+                std::hint::black_box(Scene::compose(&a, 1080, 700));
+                let layout = start.elapsed();
+                let start = Instant::now();
+                a.cfg.hide = !a.cfg.hide;
+                files.save(&a.cfg, false).unwrap();
+                let save = start.elapsed();
+                APP.set(Some(a));
+                if cycle > 0 {
+                    for (samples, time) in times
+                        .iter_mut()
+                        .zip([update, parent, children, layout, save])
+                    {
+                        samples.push(time.as_micros());
+                    }
+                }
+            }
+        }
+        let a = APP.take().unwrap();
+        assert_eq!(files.load(false).unwrap(), a.cfg);
+        let mut queued = Vec::new();
+        for _ in 0..128 {
+            let start = Instant::now();
+            a.cfg.check().unwrap();
+            files
+                .writes
+                .borrow_mut()
+                .submit(null_mut(), files.file(false), &a.cfg, false)
+                .unwrap();
+            queued.push(start.elapsed().as_micros());
+            files.flush().unwrap();
+        }
+        queued.sort();
+        println!("queue median={}us p95={}us", queued[63], queued[121]);
+        println!("GDI warm={warm} final={}", objects());
+        assert!(objects() <= warm + 2);
+        CURRENT.with_borrow(|s| {
+            println!(
+                "nodes={} shapes={} limit={}",
+                s.nodes.len(),
+                s.shapes.len(),
+                s.bottom + 38 - s.h
+            )
+        });
+        for (name, mut samples) in ["wheel", "parent", "children", "compose", "disk"]
+            .into_iter()
+            .zip(times)
+        {
+            samples.sort();
+            println!("{name} median={}us p95={}us", samples[63], samples[121]);
+        }
+        SelectObject(dc, old);
+        DeleteObject(bitmap);
+        DeleteDC(dc);
+        DestroyWindow(hwnd);
+        UnregisterClassW(class.lpszClassName, instance);
+        DeleteObject(FONT.replace((null_mut(), 0)).0);
     }
 }

@@ -579,7 +579,7 @@ fn execute(a: &mut App, act: Act) -> Check<bool> {
         Act::Toggle("pin") => {
             let mut cfg = a.cfg.clone();
             cfg.pinned = !cfg.pinned;
-            a.persist(cfg)?;
+            a.preference(cfg, false)?;
         }
         Act::Nav(page) => {
             hide();

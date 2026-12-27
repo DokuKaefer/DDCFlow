@@ -34,6 +34,7 @@ pub struct Cursor {
     pub field: usize,
     pub month: Day,
     pub overview: bool,
+    wheel: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cell {
@@ -115,6 +116,7 @@ impl App {
             field: 0,
             month: start.month_start(),
             overview: false,
+            wheel: 0,
         });
     }
     pub fn date_field(&self, field: usize) -> bool {
@@ -137,11 +139,25 @@ impl App {
                 field,
                 month: month.month_start(),
                 overview: false,
+                wheel: 0,
             });
             if field == 2 {
                 self.put(planner::PICKER, "");
             }
         }
+    }
+    pub fn calendar_turn(&mut self, delta: i32) -> Check<bool> {
+        let Some(cur) = &mut self.calendar else {
+            return Ok(false);
+        };
+        cur.wheel -= delta;
+        let steps = cur.wheel / 120;
+        cur.wheel %= 120;
+        if steps == 0 {
+            return Ok(false);
+        }
+        self.date_action(Action::Move(steps))?;
+        Ok(true)
     }
     pub fn date_action(&mut self, act: Action) -> Check<()> {
         use Action::*;
@@ -325,6 +341,7 @@ impl Scene {
         };
         let end = if vacation { a.draft_date(1) } else { start };
         let height = 317;
+        self.calendar_area = Some((x, y, w, height));
         self.shapes
             .push(Shape::Panel((x, y, w, height), c.side, c.edge, 10));
         let title = if cur.overview {

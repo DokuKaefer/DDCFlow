@@ -233,7 +233,7 @@ impl App {
             for d in c.devices.values_mut() {
                 d.symbols = [false; 3];
             }
-            return self.persist(c);
+            return self.preference(c, true);
         }
         let step = c.step(k);
         let device = c.devices.entry(self.current().id.clone()).or_default();
@@ -274,7 +274,7 @@ impl App {
             4 => s.middle = !s.middle,
             _ => return Err("invalidChange"),
         }
-        self.persist(c)
+        self.preference(c, true)
     }
     pub fn osd_setting(&mut self, duration: bool) -> Check<()> {
         let mut cfg = self.cfg.clone();
@@ -292,7 +292,7 @@ impl App {
         } else {
             return Ok(());
         }
-        self.persist(cfg)
+        self.preference(cfg, false)
     }
 }
 impl Scene {

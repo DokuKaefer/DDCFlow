@@ -218,6 +218,10 @@ impl App {
             self.api.stop();
             return;
         }
+        if self.store.guarded() {
+            self.api.suspend();
+            return;
+        }
         let monitors = self
             .panels
             .iter()
@@ -539,12 +543,17 @@ impl App {
 
     pub fn timer(&mut self) -> Check<bool> {
         self.tick = self.tick.wrapping_add(1);
-        let mut changed = self.expire();
+        let mut changed = self.saves_ready() | self.expire();
         changed |= self.updates.tick(&self.store);
         if self.jobs > 0 {
             changed |= self.drain_replies();
         }
         changed |= self.check_layout()?;
+        // Do not advance the schedule cursor or consume external requests
+        // while a change to permissions has not reached disk.
+        if self.store.guarded() {
+            return Ok(changed);
+        }
         if self.power_pending.is_some() || self.dialog.is_some_and(Dialog::is_confirmation) {
             return Ok(changed);
         }

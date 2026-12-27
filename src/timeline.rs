@@ -129,6 +129,14 @@ impl App {
         }
     }
 
+    pub fn flush_config(&mut self) -> Check<()> {
+        self.flush_values(true);
+        if self.timeline.dirty {
+            return Err("storageWriteError");
+        }
+        self.store.flush()
+    }
+
     pub fn flush_values(&mut self, force: bool) -> bool {
         self.flush_values_at(Instant::now(), force)
     }
@@ -166,6 +174,7 @@ impl App {
         }
         let changed = std::mem::take(&mut self.timeline.dirty);
         if changed && !self.locked_save && self.store.save(&self.cfg, self.real).is_err() {
+            self.timeline.dirty = true;
             self.notify("storageWriteError", true);
         }
         changed

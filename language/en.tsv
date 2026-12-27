@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or model under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-0.4.4.exe --profile "Laptop" or DDCFlow-0.4.4.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.4.5.exe --profile "Laptop" or DDCFlow-0.4.5.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -1058,3 +1058,10 @@ newsPowerTitle	Power controls for individual monitors
 newsPower	Allow power control in Settings. Use the button next to the clock to turn that monitor on, put it in standby or turn it off.
 newsPowerCli	Use power on, standby, off or status for one monitor. Standby and off require extra permission and confirmation.
 newsTrayQuit	The door and arrow in the tray menu quit DDCFlow only.
+savingSettings	Saving settings…
+settingsUnsaved	Could not save. Check write permissions and try quitting DDCFlow again.
+newsMotionTitle	Smoother scrolling in Settings
+newsMotion	Long pages scroll smoothly with the wheel or touchpad. Turn off animations in Windows for immediate scrolling.
+newsBackgroundSave	Many switches save in the background. If saving fails when you quit, DDCFlow stays open.
+newsSmallDeltas	Small touchpad movements now add up. Scrolling stops at the edge of the page.
+newsCalendarWheel	Use the wheel over the calendar to browse months or years without selecting a date.

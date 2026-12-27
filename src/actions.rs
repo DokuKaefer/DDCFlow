@@ -3,7 +3,37 @@ use commands::Update;
 use engine::Job;
 
 impl App {
-    pub fn persist(&mut self, mut cfg: Config) -> Check<()> {
+    pub fn persist(&mut self, cfg: Config) -> Check<()> {
+        self.commit_config(cfg, None)
+    }
+
+    // Only complete, validated preference changes are eligible. Explicit
+    // saves and imports must still succeed before closing their editor.
+    pub fn preference(&mut self, cfg: Config, guarded: bool) -> Check<()> {
+        self.commit_config(cfg, Some(guarded))
+    }
+
+    pub fn saves_ready(&mut self) -> bool {
+        let result = self.store.writes.borrow_mut().poll();
+        let Some(result) = result else {
+            return false;
+        };
+        if let Err(k) = result {
+            self.notify(k, true);
+        } else {
+            if self.saving_notice {
+                self.notify("saved", false);
+            }
+            if self.refresh_access {
+                self.refresh_access = false;
+                self.keys();
+                self.update_api();
+            }
+        }
+        true
+    }
+
+    fn commit_config(&mut self, mut cfg: Config, preference: Option<bool>) -> Check<()> {
         if self.locked_save {
             return Err("storageWriteError");
         }
@@ -21,7 +51,19 @@ impl App {
                 );
             }
         }
-        self.store.save(&cfg, self.real)?;
+        let background = preference.filter(|_| !self.store.sandbox);
+        if let Some(guarded) = background {
+            cfg.check()?;
+            self.store.writes.borrow_mut().submit(
+                self.hwnd,
+                self.store.file(self.real),
+                &cfg,
+                guarded,
+            )?;
+            self.refresh_access |= guarded;
+        } else {
+            self.store.save(&cfg, self.real)?;
+        }
         if self.cfg.sync != cfg.sync
             || self.cfg.sync_seconds != cfg.sync_seconds
             || self.cfg.groups != cfg.groups
@@ -37,7 +79,14 @@ impl App {
             self.fading.clear();
         }
         self.cfg = cfg;
-        self.notify("saved", false);
+        self.notify(
+            if background.is_some() {
+                "savingSettings"
+            } else {
+                "saved"
+            },
+            false,
+        );
         if refresh {
             self.keys();
         }
@@ -50,6 +99,9 @@ impl App {
             || self.confirm(self.t("discard"), self.t("missing"))
     }
     fn save(&mut self) -> Check<()> {
+        if matches!(self.dialog, Some(Dialog::Restore | Dialog::Import)) {
+            self.flush_config()?;
+        }
         let mut cfg = self.cfg.clone();
         if let Some(d) = self.dialog {
             if d == Dialog::Sync || self.sync_fields.is_some() {
@@ -192,7 +244,7 @@ impl App {
     }
     fn flag(&mut self, k: &str) -> Check<()> {
         if k == "portable" {
-            self.flush_values(true);
+            self.flush_config()?;
         }
         let mut c = self.cfg.clone();
         match k {
@@ -261,7 +313,10 @@ impl App {
         if self.store.sandbox && (c.global || c.shortcuts || c.tray_wheel || c.api) {
             return Err("unavailable");
         }
-        self.persist(c)
+        self.preference(
+            c,
+            !matches!(k, "osdShow" | "showChangelogOnUpdate" | "hide"),
+        )
     }
     // Keep saved configuration accessible if enumeration fails. Never treat
     // the empty display used during startup as an editable destination.
@@ -305,6 +360,7 @@ impl App {
     }
     pub fn action(&mut self, act: Act) -> Check<()> {
         use Act::*;
+        self.stop_scroll();
         if let Some(dialog) = self.dialog.filter(|d| d.is_confirmation()) {
             match (dialog, act) {
                 (Dialog::Power, ConfirmPower) => return self.finish_power(true),
@@ -477,7 +533,7 @@ impl App {
             Favorite(i) => {
                 let mut c = self.cfg.clone();
                 c.profiles[i].favorite = !c.profiles[i].favorite;
-                self.persist(c)?;
+                self.preference(c, false)?;
             }
             Problem(i, close) => {
                 if close && i < self.problems.len() {
@@ -568,7 +624,7 @@ impl App {
                         .symbols;
                     flags[i] = !flags[i];
                 }
-                self.persist(c)?;
+                self.preference(c, k != "theme")?;
             }
             Choice(k) => {
                 self.choose(k)?;
@@ -652,7 +708,7 @@ impl App {
                 if self.jobs != 0 {
                     return Err("busyError");
                 }
-                self.flush_values(true);
+                self.flush_config()?;
                 let next = !self.real;
                 let c = self.store.load(next)?;
                 self.send(if next {
@@ -665,6 +721,7 @@ impl App {
                 self.interrupt_fades(&[], None, "interrupted");
                 self.api.stop();
             }
+            ManualMode | Unlock if self.store.guarded() => return Err("busyError"),
             ManualMode => {
                 if self.read_only_start || self.locked_save {
                     return Err("unavailable");
@@ -735,6 +792,7 @@ impl App {
             }
             ViewOne => self.single = !self.single,
             Export => {
+                self.flush_config()?;
                 self.store.backup(&self.cfg)?;
                 self.notify("backupDone", false);
             }
@@ -755,6 +813,7 @@ impl App {
                     return Err("unavailable");
                 }
                 if self.permit_leave() {
+                    self.store.flush()?;
                     self.import_file(act == Xml)?;
                 }
             }
@@ -764,7 +823,7 @@ impl App {
             Position(i) => {
                 let mut c = self.cfg.clone();
                 c.position = i as u8;
-                self.persist(c)?;
+                self.preference(c, false)?;
             }
             OsdSetting(duration) => self.osd_setting(duration)?,
             EnableRule(i) => {
@@ -774,7 +833,7 @@ impl App {
                     return Err("missingTarget");
                 }
                 rule.enabled = !rule.enabled;
-                self.persist(c)?;
+                self.preference(c, true)?;
             }
             DeleteRule(i) => {
                 if self.dialog.is_some() || i >= self.cfg.rules.len() {
@@ -826,7 +885,7 @@ impl App {
                         p.skip = true;
                     }
                 }
-                self.persist(c)?;
+                self.preference(c, true)?;
             }
             Key(k) => {
                 if self.dialog == Some(Dialog::Import) && (2000..2015).contains(&k) {

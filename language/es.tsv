@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o modelo en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-0.4.4.exe --profile "Laptop" o DDCFlow-0.4.4.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-0.4.5.exe --profile "Laptop" o DDCFlow-0.4.5.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -1058,3 +1058,10 @@ newsPowerTitle	Energía por monitor
 newsPower	Activa el control en Ajustes. Usa el botón junto al reloj para encender, poner en espera o apagar ese monitor.
 newsPowerCli	Usa power on, standby, off o status para un monitor. La espera y el apagado requieren permiso adicional y confirmación.
 newsTrayQuit	La puerta con flecha en la bandeja solo cierra DDCFlow.
+savingSettings	Guardando los ajustes…
+settingsUnsaved	No se pudo guardar. Comprueba los permisos de escritura e intenta cerrar DDCFlow de nuevo.
+newsMotionTitle	Desplazamiento más fluido en los ajustes
+newsMotion	La rueda y el panel táctil desplazan las páginas largas con suavidad. Desactiva las animaciones de Windows para desplazarte al instante.
+newsBackgroundSave	Muchos ajustes se guardan en segundo plano. Si falla el guardado al salir, DDCFlow permanece abierto.
+newsSmallDeltas	Los movimientos pequeños del panel táctil se acumulan. El desplazamiento se detiene en el borde de la página.
+newsCalendarWheel	Usa la rueda sobre el calendario para recorrer meses o años sin seleccionar una fecha.

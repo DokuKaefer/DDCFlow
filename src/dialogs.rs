@@ -806,6 +806,9 @@ impl Scene {
             for item in &mut self.nodes {
                 item.rect.1 += shift;
             }
+            if let Some(r) = &mut self.calendar_area {
+                r.1 += shift;
+            }
             self.bottom += shift;
         }
     }

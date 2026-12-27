@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## [0.4.5](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.5) · 27. Dezember 2026
+
+### Changed
+
+* Lange Seiten wie **Einstellungen** scrollen mit Mausrad und Touchpad flüssiger. Wenn du Animationen in Windows ausgeschaltet hast, springt die Seite direkt zur neuen Position.
+* Über dem geöffneten Kalender blätterst du mit dem Mausrad durch Monate oder Jahre. Die Datumsauswahl bleibt erhalten.
+* Viele Schalter speichern im Hintergrund. Kann DDCFlow die letzten Änderungen beim Beenden nicht speichern, bleibt das Fenster offen. Prüfe die Schreibrechte und versuche es erneut.
+
+### Fixed
+
+* Auch kleine Touchpad-Bewegungen zählen beim Scrollen. Am Seitenanfang und am Ende stoppt die Ansicht sofort.
+
 ## [0.4.4](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.4) · 27. Dezember 2026
 
 ### Added
