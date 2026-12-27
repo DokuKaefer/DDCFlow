@@ -2013,6 +2013,34 @@ impl Scene {
             y = self.update_news(a, y);
         }
         let first_y = y;
+        // Pending changes are searchable separately from installed releases.
+        let pending = ["newsUpdateDirect", "newsUpdateReadability"];
+        let all = t("newsUnreleased").to_lowercase().contains(&filter);
+        let items: Vec<_> = pending
+            .into_iter()
+            .filter(|key| all || t(key).to_lowercase().contains(&filter))
+            .map(|key| paint::lines(t(key), w - 74))
+            .collect();
+        if !items.is_empty() {
+            let height = 55
+                + items
+                    .iter()
+                    .map(|lines| 6 + lines.len() as i32 * 21)
+                    .sum::<i32>();
+            self.panel((x, y, w, height));
+            self.sub((x + 21, y + 11, w - 42, 26), t("newsUnreleased"));
+            let mut row = y + 43;
+            for lines in items {
+                self.shapes
+                    .push(Shape::ColorDot(x + 26, row + 10, 3, c.key));
+                for line in lines {
+                    self.text((x + 41, row, w - 62, 21), line);
+                    row += 21;
+                }
+                row += 6;
+            }
+            y += height + 16;
+        }
         let left = x + 32;
         let width = w - 32;
         let mut dot = None;

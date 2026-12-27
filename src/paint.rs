@@ -510,6 +510,12 @@ impl Canvas {
             }
             Edit => return,
             Static => self.text(full, &n.value, 13, c.ink, 400, DT_LEFT),
+            ReleaseNote => {
+                let step = update_ui::NOTE_LINE;
+                for (i, line) in n.value.lines().enumerate() {
+                    self.text((0, i as i32 * step, w, step), line, 14, c.ink, 400, DT_LEFT);
+                }
+            }
             Slider(v) => {
                 let x = 8.5 + (w - 17) as f32 * v.unwrap_or_default() as f32 / 100.;
                 let mid = h / 2;
@@ -1210,6 +1216,49 @@ fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
 }
 #[cfg(test)]
 const DEMO_IMPORT: &[u8] = br#"<settings ClickMonitorDDC="7.2"><set m_editbuffer0="&quot;Nova 27Q&quot; s HDMI" m_editbuffer15="HDMI" m_editbuffer1="&quot;Vela 24&quot; s DP1" m_editbuffer16="DP" m_editbuffer2="b 10" m_editbuffer17="Test"/></settings>"#;
+
+#[test]
+fn render_update_previews() {
+    if std::env::var_os("DDCFLOW_UPDATE_VIEWS").is_none() {
+        return;
+    }
+    let _session = vector::Session::start();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut a = App::new(null_mut(), true);
+    a.store = store::Store::isolated(tmp.path());
+    let body = include_str!("../docs/RELEASE-0.4.2.md").replace("DDCFlow 0.4.2", "Dieses Update");
+    let json =
+        serde_json::json!({"tag_name":"v1.2.3", "prerelease":false, "draft":false, "body":body});
+    let release =
+        monitor_core::updates::parse_response(200, &serde_json::to_vec(&json).unwrap()).unwrap();
+    a.updates.state.record(1_800_000_000, Ok(release));
+    for (lang, theme, w) in [
+        ("de", "dark", 858),
+        ("de", "light", 540),
+        ("en", "light", 540),
+        ("fr", "dark", 540),
+        ("es", "light", 540),
+    ] {
+        a.cfg.theme = theme.into();
+        a.cfg.lang = lang.into();
+        // Render just the two cards, excluding file locations and device labels.
+        for page in [Page::News, Page::Settings] {
+            let mut scene = Scene {
+                x: 16,
+                w,
+                colors: Colors::new(a.dark()),
+                ..Default::default()
+            };
+            scene.h = if page == Page::Settings {
+                scene.update_settings(&a, 16);
+                update_ui::SPACE + 14
+            } else {
+                scene.update_news(&a, 16)
+            };
+            snapshot(&scene, w + 32, &format!("update-{page:?}-{lang}-{theme}"));
+        }
+    }
+}
 
 #[test]
 fn render_synthetic_views() {

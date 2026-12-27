@@ -48,26 +48,111 @@ pub enum Failure {
     Busy,
 }
 
-// Rendered only as plain text. Collapse whitespace and remove invisible
-// direction overrides even from the locally cached preview.
-fn preview(text: &str) -> String {
-    let mut clean = String::new();
-    let mut gap = false;
-    for c in text.chars() {
-        if c.is_whitespace() || c.is_control() {
-            gap = !clean.is_empty();
-        } else if !matches!(c, '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}'
-            | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
-        {
-            if gap {
-                clean.push(' ');
-                gap = false;
+// Read labels only. Release notes never supply a destination, icon or action.
+fn plain_line(line: &str) -> String {
+    let mut label = String::new();
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '!' if chars.peek() == Some(&'[') => {
+                // Omit image descriptions as well as the image itself.
+                while chars.peek().is_some_and(|c| *c != ']') {
+                    chars.next();
+                }
             }
-            clean.push(c);
-            if clean.len() > MAX_NOTES * 4 {
-                break;
+            ']' if chars.peek() == Some(&'(') => {
+                chars.next();
+                let mut depth = 1;
+                for ch in chars.by_ref() {
+                    match ch {
+                        '(' => depth += 1,
+                        ')' => depth -= 1,
+                        _ => {}
+                    }
+                    if depth == 0 {
+                        break;
+                    }
+                }
             }
+            '<' if chars
+                .peek()
+                .is_some_and(|c| c.is_alphabetic() || "/!".contains(*c)) =>
+            {
+                for ch in chars.by_ref() {
+                    if ch == '>' {
+                        break;
+                    }
+                }
+            }
+            '[' | ']' | '*' | '`' | '~' => {}
+            _ => label.push(c),
         }
+    }
+    label
+        .replace("__", "")
+        .split_whitespace()
+        .filter(|word| {
+            let lower = word.to_ascii_lowercase();
+            !lower.contains("://")
+                && !lower.starts_with("www.")
+                && !lower.starts_with("mailto:")
+                && !lower.starts_with("javascript:")
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+// Preserve a short introduction and the first change list as bounded plain
+// text. Apply the same rules to a fresh response and a saved preview.
+fn preview(text: &str) -> String {
+    let mut source: String = text
+        .chars()
+        .take(MAX_NOTES * 4)
+        .filter(|c| {
+            !matches!(c, '\u{ad}' | '\u{61c}' | '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
+        })
+        .map(|c| if c.is_control() && c != '\n' { ' ' } else { c })
+        .collect();
+    // Versions through 0.4.2 collapsed the whole note into one line.
+    if !source.contains('\n')
+        && (source.contains("**") || source.contains("##") || source.contains(" | "))
+    {
+        for marker in ["- ", "* ", "• ", "## ", "### ", "| "] {
+            source = source.replace(&format!(" {marker}"), &format!("\n{marker}"));
+        }
+    }
+    let mut clean = String::new();
+    let mut in_list = false;
+    for line in source.lines().map(str::trim).filter(|s| !s.is_empty()) {
+        if line.starts_with(['|', '>'])
+            || line.starts_with("```")
+            || line == "---"
+            || line.matches('|').count() >= 2
+        {
+            break;
+        }
+        let item = ["- ", "* ", "+ ", "• "]
+            .iter()
+            .find_map(|m| line.strip_prefix(m));
+        if in_list && item.is_none() {
+            break;
+        }
+        if line.starts_with('#') {
+            continue;
+        }
+        let plain = plain_line(item.unwrap_or(line));
+        if plain.is_empty() {
+            continue;
+        }
+        if !clean.is_empty() {
+            clean.push('\n');
+        }
+        if item.is_some() {
+            in_list = true;
+            clean.push_str("• ");
+        }
+        clean.push_str(&plain);
     }
     if let Some((cut, _)) = clean.char_indices().nth(MAX_NOTES) {
         clean.truncate(cut);
@@ -166,6 +251,14 @@ impl State {
         }
     }
 
+    /// Only advertise a successful result, never a downgrade or stale error.
+    pub fn checked_version(&self) -> Option<Version> {
+        self.last?;
+        let version = self.latest.as_ref()?.version;
+        let installed = Version::parse(env!("CARGO_PKG_VERSION"))?;
+        (self.failure.is_none() && version >= installed).then_some(version)
+    }
+
     pub fn newer(&self) -> Option<&Release> {
         let installed = Version::parse(env!("CARGO_PKG_VERSION"))?;
         self.latest.as_ref().filter(|r| r.version > installed)
@@ -214,6 +307,7 @@ mod tests {
         for tag in ["v0.0.0", concat!("v", env!("CARGO_PKG_VERSION"))] {
             state.record(123, Ok(release(tag)));
             assert!(state.newer().is_none());
+            assert_eq!(state.checked_version().is_some(), tag != "v0.0.0");
         }
         for tag in [
             "1.0.2",
@@ -266,13 +360,37 @@ mod tests {
     }
 
     #[test]
+    fn update_notes_keep_changes_and_omit_downloads_even_from_an_old_cache() {
+        let body = "**New controls**\r\n\r\n- One **click**.\r\n- See [changes](https://example.invalid/path).\r\n\r\n### Downloads\r\n| File | Link |\r\n| --- | --- |";
+        let expected = "New controls\n• One click.\n• See changes.";
+        assert_eq!(preview(body), expected);
+        let mut state = State::default();
+        let mut cached = release("v99.0.0");
+        cached.notes = body.split_whitespace().collect::<Vec<_>>().join(" ");
+        state.record(123, Ok(cached));
+        for _ in 0..2 {
+            state = State::load(&serde_json::to_vec(&state).unwrap());
+            assert_eq!(state.notice().unwrap().notes, expected);
+        }
+    }
+
+    #[test]
+    fn update_notes_are_text_only_even_for_untrusted_markup() {
+        let text = "## Highlights\n* <b>One</b> [click](javascript:void(0))\n* Two\u{202e} https://example.invalid/file\n\n| Asset | Target |";
+        assert_eq!(preview(text), "• One click\n• Two");
+        assert_eq!(preview("![image](https://example.invalid/image)"), "");
+        assert_eq!(preview("### Downloads\n| App | Download |"), "");
+        assert_eq!(preview("A & B: 10% - 20%"), "A & B: 10% - 20%");
+    }
+
+    #[test]
     fn plain_preview_is_bounded_and_cached_as_data_only() {
         let mut value: serde_json::Value = serde_json::from_slice(&sample("v1.0.0")).unwrap();
         value["body"] =
             format!("  <b>Text</b>\n\0\u{202e}[Link](file) {}", "é".repeat(2000)).into();
         let entry = parse_response(200, &serde_json::to_vec(&value).unwrap()).unwrap();
         assert_eq!(entry.notes.chars().count(), MAX_NOTES + 1);
-        assert!(entry.notes.starts_with("<b>Text</b> [Link](file) é"));
+        assert!(entry.notes.starts_with("Text\nLink é"));
         assert!(entry.notes.ends_with('…'));
         assert_eq!(preview(&entry.notes), entry.notes);
         value["body"] = serde_json::Value::Null;

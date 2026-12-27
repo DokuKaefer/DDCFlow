@@ -529,6 +529,20 @@ fn native_controls_and_messages_on_hidden_test_window() {
                 a.store = store::Store::isolated(tmp.path());
                 Ok(true)
             });
+            let direct_id = id_for(Act::Updates(Browser(version)));
+            let direct = child(hwnd, direct_id);
+            assert_ne!(IsWindowEnabled(direct), 0);
+            assert_ne!(GetWindowLongW(direct, GWL_STYLE) as u32 & WS_TABSTOP, 0);
+            assert!(content(direct).contains("99.1.0") && content(direct).contains("GitHub"));
+            SetFocus(child(hwnd, id_for(Act::Updates(Details))));
+            navigate_tab(hwnd, false);
+            assert_eq!(GetFocus(), direct);
+            SendMessageW(direct, WM_KEYDOWN, VK_SPACE as usize, 0);
+            SendMessageW(direct, WM_KEYUP, VK_SPACE as usize, 0);
+            // Inspect the native activation without launching a real browser.
+            let mut link = MSG::default();
+            assert_ne!(PeekMessageW(&mut link, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+            assert_eq!((link.wParam, link.lParam as HWND), (direct_id, direct));
             let next_click = || {
                 let mut click = MSG::default();
                 assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);

@@ -1012,6 +1012,7 @@ updateDetails	Ver cambios
 updatePreview	Extracto de GitHub
 updateNoNotes	No hay descripción de esta versión.
 updateTrust	La versión publicada en GitHub no se ha verificado de forma independiente.
+updateLatestLink	Ver v{version} en GitHub
 updateBrowser	Abrir versión en GitHub
 updateLater	Más tarde
 updateSkip	Omitir esta versión
@@ -1021,4 +1022,6 @@ newsUpdatePrivacy	La búsqueda automática está desactivada de forma predetermi
 newsUpdateChecks	En Ajustes puedes buscar actualizaciones en GitHub manualmente o con la frecuencia que elijas. Una campana junto al registro de cambios y en la bandeja indica que hay una nueva versión.
 newsUpdateConsentTitle	Confirmación de la búsqueda automática
 newsUpdateConsentFix	Un solo clic en «Confirmar» activa la búsqueda automática de actualizaciones. La ventana principal sigue respondiendo si haces clic fuera del cuadro de diálogo.
+newsUpdateDirect	Tras buscar actualizaciones, puedes abrir la versión encontrada en GitHub desde Ajustes → Actualizaciones, aunque ya esté instalada.
+newsUpdateReadability	La vista previa muestra los cambios principales en párrafos breves y listas con viñetas. Las tablas de descarga y los enlaces largos se quedan en GitHub.
 newsUnreleased	Sin publicar

@@ -93,7 +93,7 @@ fn menu(hwnd: HWND, labels: &[String]) -> Option<usize> {
 fn kind(s: Style) -> u8 {
     match s {
         Style::Edit => 1,
-        Style::Static => 2,
+        Style::Static | Style::ReleaseNote => 2,
         Style::Slider(_) => 3,
         _ => 0,
     }
@@ -450,7 +450,7 @@ fn navigate_tab(hwnd: HWND, back: bool) {
                 .enumerate()
                 .filter(|(i, n)| {
                     n.enabled
-                        && n.style != Style::Static
+                        && kind(n.style) != 2
                         && (!matches!(n.style, Style::DayTile(_)) || Some(*i) == tab_day)
                 })
                 .map(|(i, _)| i + 1)

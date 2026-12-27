@@ -1012,6 +1012,7 @@ updateDetails	Änderungen anzeigen
 updatePreview	Auszug von GitHub
 updateNoNotes	Für diese Version liegt keine Beschreibung vor.
 updateTrust	Die Veröffentlichung auf GitHub wurde nicht unabhängig geprüft.
+updateLatestLink	v{version} auf GitHub öffnen
 updateBrowser	Release auf GitHub öffnen
 updateLater	Später
 updateSkip	Version überspringen
@@ -1021,4 +1022,6 @@ newsUpdatePrivacy	Die automatische Suche ist anfangs aus. GitHub sieht bei jeder
 newsUpdateChecks	Unter Einstellungen kannst du manuell oder auf Wunsch regelmäßig bei GitHub nach Updates suchen. Neue Versionen erkennst du an der Glocke beim Changelog und im Infobereich.
 newsUpdateConsentTitle	Update-Suche bestätigen
 newsUpdateConsentFix	Die automatische Update-Suche lässt sich mit einem Klick auf „Bestätigen“ aktivieren. Auch bei einem Klick neben die Rückfrage reagiert das Hauptfenster weiter.
+newsUpdateDirect	Nach der Update-Suche kannst du unter Einstellungen → Updates die gefundene Version direkt auf GitHub öffnen, auch wenn sie bereits installiert ist.
+newsUpdateReadability	Die Update-Vorschau zeigt die wichtigsten Änderungen als kurze Absätze und Stichpunkte. Downloadtabellen und lange Linkadressen bleiben auf GitHub.
 newsUnreleased	Noch nicht veröffentlicht

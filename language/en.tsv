@@ -1012,6 +1012,7 @@ updateDetails	View changes
 updatePreview	Excerpt from GitHub
 updateNoNotes	No description is available for this release.
 updateTrust	This GitHub release has not been independently verified.
+updateLatestLink	Open v{version} on GitHub
 updateBrowser	Open release on GitHub
 updateLater	Later
 updateSkip	Skip this version
@@ -1021,4 +1022,6 @@ newsUpdatePrivacy	Automatic checks are off by default. GitHub sees your IP addre
 newsUpdateChecks	Check GitHub for updates in Settings, manually or on a schedule you choose. A bell by the changelog and in the tray menu indicates a new version.
 newsUpdateConsentTitle	Confirming automatic update checks
 newsUpdateConsentFix	One click on “Confirm” enables automatic update checks. The main window stays responsive when you click outside the prompt.
+newsUpdateDirect	After checking for updates, you can open the release directly on GitHub from Settings → Updates, even if it is already installed.
+newsUpdateReadability	The update preview shows the main changes in short paragraphs and bullet points. Download tables and long links stay on GitHub.
 newsUnreleased	Unreleased

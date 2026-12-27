@@ -166,6 +166,7 @@ pub enum Style {
     ScheduleBar,
     Link,
     Static,
+    ReleaseNote,
     History(bool),
     Release(bool, bool),
 }

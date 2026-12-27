@@ -1012,6 +1012,7 @@ updateDetails	Voir les changements
 updatePreview	Extrait de GitHub
 updateNoNotes	Aucune description pour cette version.
 updateTrust	Cette version publiée sur GitHub n’a pas été vérifiée indépendamment.
+updateLatestLink	Voir la v{version} sur GitHub
 updateBrowser	Voir la version sur GitHub
 updateLater	Plus tard
 updateSkip	Ignorer cette version
@@ -1021,4 +1022,6 @@ newsUpdatePrivacy	La recherche automatique est désactivée par défaut. GitHub 
 newsUpdateChecks	Dans les paramètres, recherchez les mises à jour sur GitHub à la demande ou à la fréquence de votre choix. Une cloche signale les nouvelles versions dans le journal et le menu de notification.
 newsUpdateConsentTitle	Confirmation de la recherche automatique
 newsUpdateConsentFix	Un seul clic sur « Confirmer » active la recherche automatique de mises à jour. La fenêtre principale reste réactive si vous cliquez à côté de la boîte de dialogue.
+newsUpdateDirect	Après une recherche, ouvrez la version trouvée sur GitHub depuis Paramètres → Mises à jour, même si elle est déjà installée.
+newsUpdateReadability	L’aperçu présente les principaux changements sous forme de courts paragraphes et de listes à puces. Les tableaux de téléchargement et les liens longs restent sur GitHub.
 newsUnreleased	À paraître

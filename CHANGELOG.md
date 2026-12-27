@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+* Nach der Update-Suche kannst du unter **Einstellungen → Updates** die gefundene Version direkt auf GitHub öffnen, auch wenn sie bereits installiert ist.
+
+### Changed
+
+* Im Changelog sind die wichtigsten Änderungen einer neuen Version als kurze Absätze und Stichpunkte zu lesen. Downloadtabellen und lange Linkadressen bleiben auf GitHub.
+
 ## [0.4.2](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.2) · 27. Dezember 2026
 
 ### Fixed

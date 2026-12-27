@@ -172,10 +172,46 @@ impl App {
         self.updates.apply(&self.store, state)
     }
 
+    fn settings_release(&self) -> Option<Version> {
+        if self.store.sandbox || self.updates.worker.is_some() || self.updates.storage_error {
+            return None;
+        }
+        self.updates.state.checked_version()
+    }
+
+    fn open_release(&self, version: Version) -> Check<()> {
+        // SAFETY: the target is entirely reconstructed from integers
+        // and a fixed HTTPS prefix. No arguments or working directory.
+        let result = unsafe {
+            ShellExecuteW(
+                self.hwnd,
+                w!("open"),
+                wide(&version.page()).as_ptr(),
+                null(),
+                null(),
+                SW_SHOWNORMAL,
+            )
+        };
+        if result as usize > 32 {
+            Ok(())
+        } else {
+            Err("updateBrowserError")
+        }
+    }
+
     pub fn update_action(&mut self, action: Action) -> Check<()> {
         use Action::*;
         if self.tester.is_some() || self.dialog.is_some() {
             return Err("unavailable");
+        }
+        // Validate the exact version again when handling a queued click.
+        if let Browser(version) = action
+            && self.page == Page::Settings
+        {
+            if self.settings_release() != Some(version) {
+                return Err("invalidChange");
+            }
+            return self.open_release(version);
         }
         let expected_page = match action {
             Browser(_) | Later(_) | Skip(_) => Page::News,
@@ -219,23 +255,7 @@ impl App {
                     return Err("invalidChange");
                 }
                 if action == Browser(v) {
-                    // SAFETY: the target is entirely reconstructed from integers
-                    // and a fixed HTTPS prefix. No arguments or working directory.
-                    let result = unsafe {
-                        ShellExecuteW(
-                            self.hwnd,
-                            w!("open"),
-                            wide(&v.page()).as_ptr(),
-                            null(),
-                            null(),
-                            SW_SHOWNORMAL,
-                        )
-                    };
-                    return if result as usize > 32 {
-                        Ok(())
-                    } else {
-                        Err("updateBrowserError")
-                    };
+                    return self.open_release(v);
                 }
                 state.dismiss(v, action == Skip(v));
                 self.updates.details = false;
@@ -275,6 +295,8 @@ impl App {
 }
 
 pub const SPACE: i32 = 346;
+pub const NOTE_LINE: i32 = 21;
+
 impl Scene {
     pub fn update_settings(&mut self, a: &App, y: i32) {
         use view::{Shape, Style::*};
@@ -309,16 +331,23 @@ impl Scene {
             .last
             .and_then(local_time)
             .unwrap_or_else(|| "—".into());
-        self.hint((x, y + 128, left, 21), t("updateLast"));
-        self.text((x, y + 150, left, 21), &last);
-        let ink = if a.updates.storage_error || state.failure.is_some() {
-            c.warn
-        } else if state.newer().is_some() {
-            c.key
+        let release = a.settings_release();
+        if release.is_some() {
+            self.hint(
+                (x, y + 127, left, 22),
+                format!("{} · {last}", t("updateLast")),
+            );
+            self.words((x, y + 151, left, 25), &status, 14, 600, c.ink);
         } else {
-            c.ink
-        };
-        self.words((x, y + 175, left, 39), &status, 13, 600, ink);
+            self.hint((x, y + 128, left, 21), t("updateLast"));
+            self.text((x, y + 150, left, 21), &last);
+            let ink = if a.updates.storage_error || state.failure.is_some() {
+                c.warn
+            } else {
+                c.ink
+            };
+            self.words((x, y + 175, left, 39), &status, 13, 600, ink);
+        }
         let check = self.button(
             (right - bw, y + 130, bw, 37),
             t("updateCheck"),
@@ -344,6 +373,18 @@ impl Scene {
             Plain,
             Act::Updates(Action::Details),
         );
+        if let Some(version) = release {
+            let label = t("updateLatestLink").replace("{version}", &version.to_string());
+            let width = (paint::label_width(&label, 12, 600) + 35).min(left);
+            self.button(
+                (x, y + 178, width, 33),
+                &label,
+                "arrow-up-right",
+                Link,
+                Act::Updates(Action::Browser(version)),
+            )
+            .name = format!("{label} · {}", t("updateTrust"));
+        }
         self.line(x, y + 226, w);
         self.text((x, y + 234, w - 70, 35), t("updateAuto"));
         let toggle = self.button(
@@ -391,39 +432,80 @@ impl Scene {
         } else {
             &entry.notes
         };
-        let lines = paint::lines(notes, w - 8);
-        let height = (lines.len() as i32 * 20).max(23);
-        let y = top + 62 + height;
-        let buttons = y + 44;
+        // Use the same plain text for native labels and screen readers. A
+        // change may wrap, but wrapped lines stay aligned under its first word.
+        let mut rows = Vec::new();
+        let mut remaining = 9;
+        let mut cursor = top + 74;
+        let mut blocks = notes.lines().peekable();
+        while let Some(block) = blocks.next() {
+            let bullet = block.starts_with("• ");
+            let indent = if bullet { 21 } else { 0 };
+            let text = block.strip_prefix("• ").unwrap_or(block);
+            let mut lines = paint::lines(text, w - indent - 12);
+            if lines.is_empty() {
+                continue;
+            }
+            let clipped = lines.len() > remaining;
+            lines.truncate(remaining);
+            remaining -= lines.len();
+            let last = remaining == 0 || rows.len() == 4;
+            if last && (clipped || blocks.peek().is_some()) {
+                let tail = lines.last_mut().unwrap();
+                if !tail.ends_with('…') {
+                    tail.push('…');
+                }
+            }
+            let height = lines.len() as i32 * NOTE_LINE;
+            rows.push((cursor, indent, height, lines.join("\n")));
+            cursor += height + 9;
+            if last {
+                break;
+            }
+        }
+        let trust = paint::lines(t("updateTrust"), w - 34);
+        let warning = cursor + 7;
+        let buttons = warning + trust.len() as i32 * 19 + 17;
         self.panel((self.x, top, self.w, buttons - top + 58));
-        self.glyph((x, top + 11, 21, 32), "bell", c.key);
+        self.shapes.push(view::Shape::Panel(
+            (x, top + 16, 36, 36),
+            c.soft,
+            c.soft,
+            10,
+        ));
+        self.glyph((x, top + 16, 36, 36), "bell", c.key);
         let source = t("updatePreview");
-        let source_width = paint::label_width(source, 13, 400) + 8;
+        let source_width = paint::label_width(source, 13, 400) + 6;
         self.words(
-            (x + 30, top + 11, w - 40 - source_width, 32),
+            (x + 49, top + 17, w - 57 - source_width, 32),
             &title,
-            16,
+            18,
             600,
-            c.key,
+            c.ink,
         );
-        self.hint((x + w - source_width, top + 11, source_width, 32), source);
-        self.line(x, top + 51, w);
-        // A native static label is accessible without creating any interactive
-        // text spans, links, mnemonics or clipboard commands for remote notes.
-        self.button(
-            (x, top + 62, w, height),
-            lines.join("\n"),
-            "",
-            Static,
-            Act::Name,
-        )
-        .name = format!("{} · {notes}", t("updatePreview"));
-        for (i, line) in paint::lines(t("updateTrust"), w - 8)
-            .into_iter()
-            .take(2)
-            .enumerate()
-        {
-            self.hint((x, y + 3 + i as i32 * 19, w, 19), line);
+        self.hint((x + w - source_width, top + 18, source_width, 32), source);
+        self.line(x, top + 65, w);
+        for (i, (y, indent, height, value)) in rows.into_iter().enumerate() {
+            if indent > 0 {
+                self.shapes
+                    .push(view::Shape::ColorDot(x + 6, y + NOTE_LINE / 2, 3, c.key));
+            }
+            let mut name = value.replace('\n', " ");
+            if i == 0 {
+                name = format!("{source} · {name}");
+            }
+            self.button(
+                (x + indent, y, w - indent, height),
+                value,
+                "",
+                ReleaseNote,
+                Act::Name,
+            )
+            .name = name;
+        }
+        self.glyph((x, warning, 18, 19), "info", c.muted);
+        for (i, line) in trust.into_iter().enumerate() {
+            self.hint((x + 25, warning + i as i32 * 19, w - 25, 19), line);
         }
         let bw = (paint::label_width(t("updateBrowser"), 13, 600) + 55).min(w / 2);
         let sw = (paint::label_width(t("updateSkip"), 13, 600) + 32).min(w * 2 / 5);
@@ -432,7 +514,7 @@ impl Scene {
             (x, buttons, bw, 37),
             t("updateBrowser"),
             "arrow-up-right",
-            Plain,
+            Primary,
             Act::Updates(Action::Browser(version)),
         );
         button.name = format!("{} · {title} · {}", t("updateBrowser"), t("updateTrust"));
@@ -448,7 +530,7 @@ impl Scene {
             (x + w - sw, buttons, sw, 37),
             t("updateSkip"),
             "",
-            Plain,
+            Muted,
             Act::Updates(Action::Skip(version)),
         )
         .enabled = !a.updates.state.skipped(version);
@@ -572,6 +654,88 @@ mod tests {
     }
 
     #[test]
+    fn update_notes_settings_link_requires_a_successful_check_and_matches_the_version() {
+        use Action::*;
+        let tmp = tempfile::tempdir().unwrap();
+        let mut a = App::new(null_mut(), true);
+        a.store = store::Store::isolated(tmp.path());
+        a.action(Act::Nav(Page::Settings)).unwrap();
+        let link = |a: &App| {
+            Scene::compose(a, 750, 540)
+                .nodes
+                .into_iter()
+                .find(|n| matches!(n.action, Act::Updates(Browser(_))))
+        };
+        assert!(link(&a).is_none());
+        for tag in [env!("CARGO_PKG_VERSION"), "99.1.0"] {
+            let json = serde_json::json!({"tag_name":format!("v{tag}"),"draft":false,
+                "prerelease":false,"html_url":"https://example.invalid","body":"**Test**"});
+            let release =
+                monitor_core::updates::parse_response(200, &serde_json::to_vec(&json).unwrap())
+                    .unwrap();
+            let version = release.version;
+            a.updates.finish(&a.store, 123, Ok(release));
+            for lang in lang::NAMES {
+                a.cfg.lang = lang.into();
+                let button = link(&a).expect("direct link after successful release check");
+                assert_eq!(button.action, Act::Updates(Browser(version)));
+                assert!(
+                    button.enabled && button.value.contains(tag) && button.value.contains("GitHub")
+                );
+                assert!(!button.name.contains("example.invalid"));
+                assert!(button.name.contains(a.t("updateTrust")));
+                assert!(button.rect.2 > paint::label_width(&button.value, 12, 600) + 24);
+            }
+            assert!(
+                a.updates
+                    .start(&a.store, true, 124, || Err(Failure::Connection))
+            );
+            assert!(link(&a).is_none());
+            wait(&mut a.updates, &a.store);
+            assert!(link(&a).is_none());
+            assert!(a.action(Act::Updates(Browser(version))).is_err());
+        }
+        assert!(!a.updates.state.automatic && a.updates.worker.is_none());
+        assert_eq!(a.jobs, 0);
+    }
+
+    #[test]
+    fn update_notes_wrap_and_keep_actions_visible_for_long_and_empty_releases() {
+        let mut a = App::new(null_mut(), true);
+        a.action(Act::Nav(Page::News)).unwrap();
+        for body in ["", &"- change\n".repeat(12), &"long change ".repeat(120)] {
+            let json = serde_json::json!({"tag_name":"v99.1.0", "draft":false,
+                "prerelease":false, "body":body});
+            let release =
+                monitor_core::updates::parse_response(200, &serde_json::to_vec(&json).unwrap())
+                    .unwrap();
+            a.updates.state.record(123, Ok(release));
+            let scene = Scene::compose(&a, 750, 540);
+            let rows: Vec<_> = scene
+                .nodes
+                .iter()
+                .filter(|n| n.style == Style::ReleaseNote)
+                .collect();
+            assert!(
+                rows.len() <= 5 && rows.iter().map(|n| n.value.lines().count()).sum::<usize>() <= 9
+            );
+            let last = rows.last().unwrap();
+            if body.is_empty() {
+                assert!(last.name.contains(a.t("updateNoNotes")));
+            } else {
+                assert!(last.name.ends_with('…'));
+            }
+            let button = scene
+                .nodes
+                .iter()
+                .find(|n| matches!(n.action, Act::Updates(Action::Browser(_))))
+                .unwrap();
+            assert!(last.rect.1 + last.rect.3 < button.rect.1);
+            assert!(button.rect.1 + button.rect.3 <= 540);
+        }
+    }
+
+    #[test]
     fn updates_are_accessible_and_never_change_a_monitor_or_profile() {
         use Action::*;
         let tmp = tempfile::tempdir().unwrap();
@@ -625,11 +789,9 @@ mod tests {
                         .iter()
                         .any(|n| n.icon == "bell" && n.name.contains("99.1.0"))
                 );
-                assert!(
-                    s.nodes
-                        .iter()
-                        .any(|n| n.style == Style::Static && n.value.contains("<b>Text</b>"))
-                );
+                assert!(s.nodes.iter().any(|n| n.style == Style::ReleaseNote
+                    && n.value == "Text page"
+                    && !n.name.contains("example.invalid")));
                 assert!(s.nodes.iter().any(|n| n.action == Act::HistoryEntry(0)));
                 let mut end = 0;
                 for act in [Browser(v), Later(v), Skip(v)] {

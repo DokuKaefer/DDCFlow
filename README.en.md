@@ -223,9 +223,9 @@ Run the following examples individually from the installation folder.
 
 ## Privacy
 
-**Update checks** · Choose **Settings → Updates → Check for updates** to check the latest stable release once. Automatic checks are off by default. Click **Confirm** once in the main window to turn them on. Choose **Cancel** or press Esc to leave them off. You can choose once a day, once a week or every 30 days. A bell by the changelog and in the tray menu leads to the changes. Choose **Later** to hide the reminder until the next successful check or **Skip this version** to dismiss it for that release.
+**Update checks** · Choose **Settings → Updates → Check for updates** to check the latest stable release once. After a successful check, use the link below the result to open that release on GitHub, even if it is already installed. When an update is available, **View changes** shows a short summary with the main changes. Automatic checks are off by default. Click **Confirm** once in the main window to turn them on. Choose **Cancel** or press Esc to leave them off. You can choose once a day, once a week or every 30 days. A bell by the changelog and in the tray menu leads to the changes. Choose **Later** to hide the reminder until the next successful check or **Skip this version** to dismiss it for that release.
 
-GitHub sees your IP address during each check. DDCFlow uses no sign-in or cookies and sends no device data, usage data or installation ID. It compares versions locally. Only **Open release on GitHub** opens your browser, which uses its own privacy settings. The notice does not independently verify the release. DDCFlow never downloads or installs updates.
+GitHub sees your IP address during each check. DDCFlow uses no sign-in or cookies and sends no device data, usage data or installation ID. It compares versions locally. Your browser opens only when you click the version link or **Open release on GitHub**. Your browser’s own privacy settings apply. The notice does not independently verify the release. DDCFlow never downloads or installs updates.
 
 DDCFlow stores separate settings for Simulation and Windows monitors. Backups can contain your labels, display mappings, history and chosen location. Review diagnostic reports before sharing them. All screenshots on this page use simulated displays and example data.
 
