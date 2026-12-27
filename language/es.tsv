@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-0.4.2.exe --profile "Laptop" o DDCFlow-0.4.2.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-0.4.3.exe --profile "Laptop" o DDCFlow-0.4.3.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -1022,6 +1022,7 @@ newsUpdatePrivacy	La búsqueda automática está desactivada de forma predetermi
 newsUpdateChecks	En Ajustes puedes buscar actualizaciones en GitHub manualmente o con la frecuencia que elijas. Una campana junto al registro de cambios y en la bandeja indica que hay una nueva versión.
 newsUpdateConsentTitle	Confirmación de la búsqueda automática
 newsUpdateConsentFix	Un solo clic en «Confirmar» activa la búsqueda automática de actualizaciones. La ventana principal sigue respondiendo si haces clic fuera del cuadro de diálogo.
+newsUpdatePreviewTitle	Notas de actualización y enlace directo a GitHub
 newsUpdateDirect	Tras buscar actualizaciones, puedes abrir la versión encontrada en GitHub desde Ajustes → Actualizaciones, aunque ya esté instalada.
 newsUpdateReadability	La vista previa muestra los cambios principales en párrafos breves y listas con viñetas. Las tablas de descarga y los enlaces largos se quedan en GitHub.
 newsUnreleased	Sin publicar

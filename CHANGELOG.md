@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.4.3](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.3) · 27. Dezember 2026
+
 ### Added
 
 * Nach der Update-Suche kannst du unter **Einstellungen → Updates** die gefundene Version direkt auf GitHub öffnen, auch wenn sie bereits installiert ist.

@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.2.exe out/DDCFlow-0.4.2.zip out/DDCFlow-0.4.2-StreamDeck.zip out/DDCFlow-0.4.2-Setup-x64.exe out/DDCFlow-0.4.2-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.3.exe out/DDCFlow-0.4.3.zip out/DDCFlow-0.4.3-StreamDeck.zip out/DDCFlow-0.4.3-Setup-x64.exe out/DDCFlow-0.4.3-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +54,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-**DDCFlow 0.4.2** verarbeitet die Bestätigung der automatischen Update-Suche im Hauptfenster. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.3** zeigt die Release-Hinweise als gegliederten Klartext und verlinkt die gefundene Version in den Einstellungen. Die Bestätigung der automatischen Suche bleibt im Hauptfenster. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 
@@ -94,7 +94,7 @@ Die Update-Suche läuft getrennt von Geräteaufträgen, Profilen, Automatisierun
 * Der Regressionstest für die Bedienung im Hauptfenster schlug vor der Umstellung fehl. Danach bestanden 23 Kerntests, 133 Anwendungstests, der separate Kerntestlauf, Formatprüfung, Clippy und zehn Datenschutztests. Das verborgene Windows-Testfenster prüfte auch Timer, Fokus, Tastatur und doppelt zugestellte Klicknachrichten. Der Paketprüfer kontrollierte EXE, ZIP-Archive, Setup und Deinstaller. Die vier Prüfsummen, das entpackte Modul und der lokale Modultest stimmten.
 * Auf getrennten Windows-Desktops wurde die korrigierte EXE mit temporärer portabler Simulation in allen vier Sprachen geprüft. Je ein Mausklick oder die Leertaste genügte. Abbrechen, Escape und das Schließen der Rückfrage über das Hauptfenster ließen die Option aus. Ein Klick neben die Rückfrage änderte die Auswahl nicht. Auch nach über sechs Sekunden Wartezeit im deutschen Test meldete Windows das Hauptfenster als ansprechbar. Die gespeicherte synthetische Prüfung war nicht fällig und blieb unverändert. Kein Hardwaretest und keine Installation.
 
-### Darstellung der Update-Hinweise nach 0.4.2
+### Darstellung der Update-Hinweise in 0.4.3
 
 * Die Vorschau verarbeitet neue Antworten und ältere, einzeilig gespeicherte Auszüge lokal. Sie übernimmt Einleitung und erste Änderungsliste als begrenzten Klartext. Linkziele, Bilder und die Downloadtabelle der Release-Vorlage entfallen. Bis zu fünf Textblöcke mit insgesamt neun Zeilen lassen Platz für die Aktionen. Umbrochene Stichpunkte behalten ihren Einzug. Die Textfelder sind statisch und liegen außerhalb der Tab-Reihenfolge.
 * Die Einstellungen verlinken nach erfolgreicher Prüfung auch eine bereits installierte Version. Während einer Prüfung, bei einem Fehler, im isolierten Modus oder bei einer älteren Version gibt es dort keinen Link. Beim Klick wird der Stand erneut abgeglichen. Die Zielseite entsteht wie im Changelog ausschließlich aus dem festen Projekt und der geprüften Versionsnummer. Die Anzeige löst keine weitere Anfrage aus.
@@ -137,6 +137,14 @@ Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnel
 4. Beide READMEs mit Alternativtexten und den passenden lokalen Bildverweisen prüfen. Die PNGs gehören ausschließlich zur Online-Dokumentation. Das mitgelieferte Handbuch bleibt eigenständig.
 
 Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft. Die separate Erzeugung der Bilder und der Testlauf mit 18 Kern- und 126 Anwendungstests sowie Formatprüfung und Clippy waren erfolgreich. Die neun Datenschutztests prüfen auch, dass eine umbenannte oder veränderte PNG-Datei und der Wechsel zum ausführbaren Dateimodus gesperrt sind. Kein Zugriff auf physische Monitore.
+
+## Verifikation von 0.4.3
+
+* Der Windows-Build bestand Formatprüfung, 25 Kerntests, 136 Anwendungstests, den separaten Kerntestlauf, Clippy mit Warnungen als Fehler und zehn Datenschutztests. Der Changelog enthält beide Änderungen unter 0.4.3 und den bisherigen Eintrag unter 0.4.2.
+* Die fertige EXE wurde auf getrennten Testdesktops mit temporärer portabler Simulation und abgeschalteter automatischer Prüfung gestartet. In jeder der vier Sprachen erschien der Direktlink für dieselbe und für eine neuere Version. Bei einer neueren Version führte die Detailansicht zum gegliederten Klartext aus einem synthetischen einzeiligen Auszug. Linkziel und Tabelle waren ausgeblendet. In allen acht Durchläufen blieb die Testdatei für die Update-Suche unverändert. Kein Browserstart und keine Live-Abfrage durch die App.
+* Sechs isolierte Setup-Tests bestanden. In einem weiteren Durchlauf mit Testassistenten für die Versionsangaben 0.4.2 und 0.4.3 blieben Verknüpfungen, Optionen und portable Testdaten beim Update erhalten. Die Testdateien für Profile und Update-Suche waren auch nach der Deinstallation unverändert. Die echte Installation blieb unberührt.
+* Der Paketvergleich umfasste App- und Modularchiv, Setup und Deinstaller, Lizenztexte, die vier SHA-256-Werte und die Downloadlinks. Das entpackte Modul enthielt die erwarteten Ressourcen und dieselbe EXE. Der Modultest mit lokalem Gegenüber bestand. Die 37 Quellarchive stimmten mit der [Quellenübersicht](SOURCES-0.4.3.md) und dem Lockfile überein. Die 24 freigegebenen Screenshots wurden auf unveränderte Prüfsummen und zulässige Metadaten kontrolliert.
+* Testumgebung war Windows 11 x64 mit simulierten Monitoren. Windows 10, echte Monitorwechsel bei unterschiedlicher Skalierung, Dockingstationen, physisches Stream Deck und ein vollständiger Durchlauf mit der Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
 
 ## Verifikation von 0.4.2
 
