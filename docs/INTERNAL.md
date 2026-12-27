@@ -40,7 +40,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.3.exe out/DDCFlow-0.4.3.zip out/DDCFlow-0.4.3-StreamDeck.zip out/DDCFlow-0.4.3-Setup-x64.exe out/DDCFlow-0.4.3-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.4.exe out/DDCFlow-0.4.4.zip out/DDCFlow-0.4.4-StreamDeck.zip out/DDCFlow-0.4.4-Setup-x64.exe out/DDCFlow-0.4.4-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +54,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-**DDCFlow 0.4.3** zeigt die Release-Hinweise als gegliederten Klartext und verlinkt die gefundene Version in den Einstellungen. Die Bestätigung der automatischen Suche bleibt im Hauptfenster. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.4** steuert die Energie eines einzelnen Monitors. Die Freigaben stehen unter Einstellungen. Das Verlassen-Symbol im Infobereich beendet ausschließlich die App. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 
@@ -139,6 +139,18 @@ Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnel
 4. Beide READMEs mit Alternativtexten und den passenden lokalen Bildverweisen prüfen. Die PNGs gehören ausschließlich zur Online-Dokumentation. Das mitgelieferte Handbuch bleibt eigenständig.
 
 Für die erste Serie wurden 24 PNGs in beiden Sprachen und Farbschemata geprüft. Die separate Erzeugung der Bilder und der Testlauf mit 18 Kern- und 126 Anwendungstests sowie Formatprüfung und Clippy waren erfolgreich. Die neun Datenschutztests prüfen auch, dass eine umbenannte oder veränderte PNG-Datei und der Wechsel zum ausführbaren Dateimodus gesperrt sind. Kein Zugriff auf physische Monitore.
+
+## Verifikation von 0.4.4
+
+`src/power.rs` bindet die gewählte Aktion an Betriebsart, Monitorschlüssel, Position in der Geräteliste, Nummer, Modell und Beschriftung. Die Bestätigung prüft die Freigaben und die ursprüngliche Auswahl erneut. Beim Aufruf über die Befehlszeile muss der Selektor weiterhin eindeutig sein. Ein eigener Dialog im Hauptfenster ersetzt für diese Befehle die allgemeine externe Rückfrage. Er gibt die Automatik nicht frei. Neue und wiederhergestellte Geräteeinstellungen lassen beide Energieoptionen ausgeschaltet.
+
+`Job::Power` läuft einzeln in der Gerätewarteschlange. Die Windows-Schicht vergleicht Anordnung und Gerätezuordnung mit der Sitzung. Nur bei erfolgreicher Zustandsabfrage und ausdrücklich gemeldetem Zielwert kommt ein Schreibversuch auf D6 infrage. Zulässig sind Ein (01), Standby (02) und Aus (04). Ein bereits gemeldeter Zielzustand erfordert keinen Schreibzugriff. Nach dem Senden wird bei unveränderter Anordnung einmal gelesen. Eine abweichende oder ausbleibende Antwort lässt den Auftrag unbestätigt. Eine Unterbrechung während eines Treiberaufrufs kann die App nicht ausschließen. Bei Windows-Monitoren warnt die Rückfrage vorsorglich vor dem letzten möglichen Bildschirm, da ältere Antworten keine aktive zweite Anzeige garantieren.
+
+* Windows 11 x64, ausschließlich isolierte Simulation. Der Projektbuild bestand Formatprüfung, 25 Kerntests, 147 Anwendungstests, Clippy mit Warnungen als Fehler, zehn Datenschutztests und die EXE-Prüfung. Der separate Kerntestlauf bestand ebenfalls. Die Testversion stoppt vor der physischen Geräteerkennung.
+* Geprüft wurden absolute Befehle, Wiederholung, reine Abfrage, fehlende Unterstützung, abweichende Antwort, Schreibfehler und Verbindungsabbruch. Hinzu kommen Einzel- und Mehrmonitorbetrieb, Zielverlust, geänderte und mehrdeutige Zuordnungen, beide Freigaben, Rücknahme, Lesemodus, Kaltstart mit gesperrter Automatik sowie Bestätigung und Abbruch. Der vierte Beispielmonitor verliert beim Ausschalten die Verbindung. Das Szenario Normalbetrieb stellt sie wieder her.
+* Die vier Sprachdateien stimmen in Schlüsseln und Platzhaltern überein. Menü, kompakte Monitoransicht, Einstellungen und Rückfrage wurden aus dem Simulator gerendert. Der native Test prüft die Tastaturerreichbarkeit, den lokalisierten Tooltip und das reine Beenden über einen unsichtbaren Testknopf. Die deutsche und englische README verwenden acht aktualisierte Bilder. Die Metadaten und Prüfsummen aller 24 Bilder wurden kontrolliert.
+* Sechs isolierte Setup-Tests und der Modultest mit simuliertem Gegenüber bestanden. Beim zusätzlichen Wechsel zwischen Testassistenten mit den Versionsangaben 0.4.3 und 0.4.4 blieben Testoptionen und portable Beispieldaten erhalten. Die Testdateien waren auch nach der Deinstallation unverändert. Geprüft wurden beide entpackten Archive, Manifest, EXE, Setup samt rekonstruiertem Deinstaller, Lizenzhinweise und vier SHA-256-Werte. Die 37 lokalen Quellarchive stimmen mit Lockfile und [Quellenübersicht](SOURCES-0.4.4.md) überein.
+* Keine Abfragen oder Schreibversuche an physischen Monitoren, keine laufende Nutzerinstanz und keine echte Installation verwendet. Windows 10, reale Erreichbarkeit nach Standby und Ausschalten, Docks, physisches Stream Deck und ein vollständiger Durchlauf mit Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
 
 ## Verifikation von 0.4.3
 

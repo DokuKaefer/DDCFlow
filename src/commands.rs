@@ -50,6 +50,55 @@ pub struct Target {
 fn norm(s: &str) -> String {
     s.to_lowercase().split_whitespace().collect()
 }
+/// The only writable D6 values. Suspend and write-only power-off are excluded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Power {
+    On = 1,
+    Standby = 2,
+    Off = 4,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PowerCommand {
+    Status,
+    Set(Power),
+}
+
+pub fn power_target(selector: &str, targets: &[Target]) -> Check<usize> {
+    let name = norm(selector);
+    if name.is_empty() || name == "all" || name == "*" {
+        return Err("cliMonitor");
+    }
+    let mut hits = targets
+        .iter()
+        .enumerate()
+        .filter(|(_, t)| t.names.iter().any(|n| norm(n) == name));
+    let (index, _) = hits.next().ok_or("cliMonitor")?;
+    if hits.next().is_some() {
+        return Err("cliMonitor");
+    }
+    Ok(index)
+}
+
+// This grammar cannot be combined with a level, a profile or another target.
+pub fn power_args(args: &[String]) -> Option<(&str, PowerCommand)> {
+    let [target, op, state] = args else {
+        return None;
+    };
+    if !op.eq_ignore_ascii_case("power") {
+        return None;
+    }
+    let command = match state.to_ascii_lowercase().as_str() {
+        "on" => PowerCommand::Set(Power::On),
+        "standby" => PowerCommand::Set(Power::Standby),
+        "off" => PowerCommand::Set(Power::Off),
+        "status" => PowerCommand::Status,
+        _ => return None,
+    };
+    Some((target, command))
+}
+
 pub fn plan(args: &[String], targets: &[Target], selected: usize) -> Check<Vec<Update>> {
     let mut index = selected;
     let mut result = BTreeMap::new();

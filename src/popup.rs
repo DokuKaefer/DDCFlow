@@ -306,8 +306,8 @@ pub fn scene(a: &App) -> Scene {
         refresh.name = t("refresh").into();
         refresh.enabled = !locked && !a.busy && CONFIRM.with_borrow(Option::is_none);
     }
-    let quit = s.button((382, 380, 31, 31), "", "power", Icon, Act::Quit);
-    quit.name = t("appQuit").into();
+    let quit = s.button((382, 380, 31, 31), "", "log-out", Icon, Act::Quit);
+    quit.name = t("trayQuitApp").into();
     quit.enabled = !a.busy && !locked;
     if !locked
         && !editing
@@ -458,6 +458,53 @@ pub fn show(a: &mut App, index: Option<usize>) -> Check<()> {
     }
     Ok(())
 }
+thread_local! {
+    static QUIT_TIP: Cell<HWND> = const {Cell::new(null_mut())};
+}
+
+// V2 includes lParam and also works without a version 6 common-controls manifest.
+const TOOL_SIZE: u32 = std::mem::offset_of!(TTTOOLINFOW, lpReserved) as u32;
+
+pub fn quit_tip(button: HWND, label: &str) {
+    // The popup owns one native tooltip. TTM_ADDTOOLW copies the supplied text.
+    unsafe {
+        let old = QUIT_TIP.take();
+        if !old.is_null() {
+            DestroyWindow(old);
+        }
+        let tip = CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+            TOOLTIPS_CLASSW,
+            null(),
+            WS_POPUP | TTS_ALWAYSTIP,
+            0,
+            0,
+            0,
+            0,
+            WINDOW.get(),
+            null_mut(),
+            GetModuleHandleW(null()),
+            null(),
+        );
+        if tip.is_null() {
+            return;
+        }
+        QUIT_TIP.set(tip);
+        let mut text = wide(label);
+        let info = TTTOOLINFOW {
+            cbSize: TOOL_SIZE,
+            uFlags: TTF_IDISHWND | TTF_SUBCLASS,
+            hwnd: WINDOW.get(),
+            uId: button as usize,
+            lpszText: text.as_mut_ptr(),
+            ..Default::default()
+        };
+        if SendMessageW(tip, TTM_ADDTOOLW, 0, (&info as *const TTTOOLINFOW) as isize) == 0 {
+            DestroyWindow(tip);
+            QUIT_TIP.set(null_mut());
+        }
+    }
+}
 pub fn refresh(a: &mut App) {
     let h = WINDOW.get();
     if h.is_null() || unsafe { IsWindowVisible(h) } == 0 {
@@ -589,6 +636,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
             WM_NCDESTROY => {
                 scale::forget(h);
                 WINDOW.set(null_mut());
+                QUIT_TIP.set(null_mut());
                 return DefWindowProcW(h, msg, wp, lp);
             }
             WM_DPICHANGED | WM_DISPLAYCHANGE | WM_SETTINGCHANGE if IsWindowVisible(h) != 0 => {
@@ -708,5 +756,80 @@ fn tray_fits_offset_displays_and_chooses_side_of_taskbar() {
                 assert!(y + h < at.y);
             }
         }
+    }
+}
+
+#[test]
+fn native_quit_button_exposes_its_translated_tip_and_only_posts_finish() {
+    // Owned, invisible controls on the test thread, never the active shell tray.
+    unsafe {
+        InitCommonControlsEx(&INITCOMMONCONTROLSEX {
+            dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
+            dwICC: ICC_BAR_CLASSES,
+        });
+        let test_window = CreateWindowExW(
+            0,
+            w!("STATIC"),
+            null(),
+            WS_POPUP,
+            0,
+            0,
+            430,
+            418,
+            null_mut(),
+            null_mut(),
+            GetModuleHandleW(null()),
+            null(),
+        );
+        assert!(!test_window.is_null());
+        WINDOW.set(test_window);
+        let mut a = App::new(test_window, true);
+        let mut previous = Scene::default();
+        for lang in lang::NAMES {
+            a.cfg.lang = lang.into();
+            let next = scene(&a);
+            let (index, quit) = next
+                .nodes
+                .iter()
+                .enumerate()
+                .find(|(_, n)| n.action == Act::Quit)
+                .unwrap();
+            install(test_window, 96, &previous, &next.nodes, null_mut());
+            let h = child(test_window, index + 1);
+            assert_eq!(content(h), a.t("trayQuitApp"));
+            let tip = QUIT_TIP.get();
+            assert!(!tip.is_null());
+            assert_eq!(SendMessageW(tip, TTM_GETTOOLCOUNT, 0, 0), 1);
+            let mut buf = [0u16; 128];
+            let mut tool = TTTOOLINFOW {
+                cbSize: TOOL_SIZE,
+                hwnd: test_window,
+                uId: h as usize,
+                uFlags: TTF_IDISHWND,
+                lpszText: buf.as_mut_ptr(),
+                ..Default::default()
+            };
+            SendMessageW(
+                tip,
+                TTM_GETTEXTW,
+                buf.len(),
+                (&mut tool as *mut TTTOOLINFOW) as isize,
+            );
+            assert_eq!(
+                buf[..quit.name.encode_utf16().count()],
+                quit.name.encode_utf16().collect::<Vec<_>>()
+            );
+            execute(&mut a, quit.action).unwrap();
+            let mut msg = MSG::default();
+            assert_ne!(
+                PeekMessageW(&mut msg, test_window, FINISH, FINISH, PM_REMOVE),
+                0
+            );
+            assert_eq!(a.jobs, 0);
+            previous = next;
+        }
+        DestroyWindow(test_window);
+        WINDOW.set(null_mut());
+        QUIT_TIP.set(null_mut());
     }
 }

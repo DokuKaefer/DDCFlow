@@ -38,13 +38,17 @@ pub enum Dialog {
     Import,
     Restore,
     HistoryRestore,
+    Power,
     UpdateConsent { scroll: i32 },
     Api,
 }
 
 impl Dialog {
     pub fn is_confirmation(self) -> bool {
-        matches!(self, Self::HistoryRestore | Self::UpdateConsent { .. })
+        matches!(
+            self,
+            Self::Power | Self::HistoryRestore | Self::UpdateConsent { .. }
+        )
     }
 }
 
@@ -52,6 +56,9 @@ impl Dialog {
 pub enum Act {
     Nav(Page),
     MonitorHistory,
+    PowerMenu,
+    ConfirmPower,
+    PowerPermission(usize, bool, u64),
     HistoryMonitor,
     HistoryField,
     ClearValues,
@@ -243,6 +250,7 @@ impl Colors {
     }
 }
 pub struct Scene {
+    pub power_top: Option<i32>,
     pub under: Option<Box<Scene>>,
     pub colors: Colors,
     pub shapes: Vec<Shape>,
@@ -257,6 +265,7 @@ impl Default for Scene {
     fn default() -> Self {
         Self {
             colors: Colors::new(true),
+            power_top: None,
             under: None,
             shapes: vec![],
             nodes: vec![],
@@ -899,10 +908,16 @@ impl Scene {
         for (&i, b) in list.iter().zip(boxes) {
             let m = &a.panels[i];
             let chosen = i == a.selected;
+            let state = match m.power {
+                Some(2) => a.t("powerStandby").into(),
+                Some(3) => a.t("powerSuspend").into(),
+                Some(4) => a.t("powerOff").into(),
+                _ => a.active(i),
+            };
             let label = if a.identifying {
                 m.number.clone()
             } else {
-                format!("{}\n{}\n{}", m.number, a.name(i), a.active(i))
+                format!("{}\n{}\n{}", m.number, a.name(i), state)
             };
             let n = self.button(
                 (
@@ -925,7 +940,7 @@ impl Scene {
                 if chosen { t("chosen") } else { "" },
                 m.width,
                 m.height,
-                a.active(i),
+                state,
                 if m.blocked {
                     t("notread")
                 } else {
@@ -987,8 +1002,8 @@ impl Scene {
                 0,
             ));
         }
-        let history = detail - 38;
-        let status = !compact && history - caption >= 195;
+        let history = detail - 76;
+        let status = !compact && history - caption >= 174;
         let name_w = history - caption - if status { 74 } else { 3 };
         self.words(
             (caption, y + pad - 5, name_w, 27),
@@ -1000,8 +1015,12 @@ impl Scene {
         self.hint(
             (
                 caption,
-                y + pad + 22,
-                if narrow { name_w } else { split - caption - 5 },
+                if narrow { y + 55 } else { y + pad + 22 },
+                if narrow {
+                    input_x - caption - 6
+                } else {
+                    split - caption - 5
+                },
                 21,
             ),
             format!("{} · {} × {}", d.model, d.width, d.height),
@@ -1031,6 +1050,16 @@ impl Scene {
             Act::MonitorHistory,
         )
         .name = t("monitorHistory").replace("{monitor}", &a.name(a.selected));
+        self.button(
+            (history + 38, y + 18, 36, 36),
+            "",
+            "power",
+            Style::Icon,
+            Act::PowerMenu,
+        );
+        let power = self.nodes.last_mut().unwrap();
+        power.name = format!("{} · {}", t("powerControl"), a.power_label(a.selected));
+        power.enabled = !d.blocked && a.jobs == 0 && !a.layout_dirty;
         self.button(
             (detail, y + 18, 36, 36),
             "",

@@ -41,7 +41,10 @@ pub fn match_spans(text: &str, needle: &str, size: i32, weight: i32) -> Vec<(i32
         .collect()
 }
 pub fn lines(text: &str, width: i32) -> Vec<String> {
-    measure_font(14, 400, |dc| {
+    styled_lines(text, width, 14, 400)
+}
+pub fn styled_lines(text: &str, width: i32, size: i32, weight: i32) -> Vec<String> {
+    measure_font(size, weight, |dc| {
         let mut result = Vec::new();
         let mut rest = text.trim();
         while !rest.is_empty() {
@@ -57,7 +60,14 @@ pub fn lines(text: &str, width: i32) -> Vec<String> {
                 last = at;
             }
             if last == 0 {
-                last = rest.find(' ').unwrap_or(rest.len());
+                // Keep even a long, unbroken monitor name legible in a confirmation.
+                last = rest
+                    .char_indices()
+                    .skip(1)
+                    .take_while(|(at, _)| measure_text(dc, &rest[..*at]) <= width)
+                    .map(|(at, _)| at)
+                    .last()
+                    .unwrap_or_else(|| rest.chars().next().unwrap().len_utf8());
             }
             result.push(rest[..last].into());
             rest = rest[last..].trim_start();
@@ -1849,5 +1859,54 @@ fn render_readme_views() {
             a.action(Act::Edit(Dialog::Sync)).unwrap();
             page(&a, "sync", 756);
         }
+    }
+}
+
+#[test]
+fn render_power_previews() {
+    if std::env::var_os("DDCFLOW_POWER_VIEWS").is_none() {
+        return;
+    }
+    let _session = vector::Session::start();
+    for lang in lang::NAMES {
+        let mut a = App::new(null_mut(), true);
+        assert!(a.store.sandbox && !a.real);
+        a.cfg.lang = lang.into();
+        a.cfg.theme = if matches!(lang, "de" | "es") {
+            "dark"
+        } else {
+            "light"
+        }
+        .into();
+        snapshot(
+            &dropdown::power_preview(&a, &[]),
+            270,
+            &format!("power-menu-{lang}"),
+        );
+        snapshot(
+            &Scene::compose(&a, 750, 540),
+            750,
+            &format!("power-home-{lang}"),
+        );
+        a.action(Act::Nav(Page::Settings)).unwrap();
+        a.action(Act::PowerPermission(0, false, 0)).unwrap();
+        a.action(Act::PowerPermission(0, true, 0)).unwrap();
+        a.notify("", false);
+        a.scroll = i32::MAX;
+        snapshot(
+            &Scene::compose(&a, 750, 756),
+            750,
+            &format!("power-settings-{lang}"),
+        );
+        a.action(Act::Nav(Page::Home)).unwrap();
+        a.single = true;
+        a.cli(&["1".into(), "power".into(), "off".into()]).unwrap();
+        snapshot(
+            &Scene::compose(&a, 750, 540),
+            750,
+            &format!("power-confirm-{lang}"),
+        );
+        a.action(Act::Cancel).unwrap();
+        assert_eq!(a.jobs, 0);
     }
 }

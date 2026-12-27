@@ -91,10 +91,10 @@ cliBusy	Befehl übersprungen. Schließe die laufende Aktion in DDCFlow ab und ve
 cliControl	Ein angeforderter Monitorwert ist nicht verfügbar. Prüfe die Regler unter „Monitore“.
 cliDuplicate	Gib pro Befehlszeile nur einen Eingang je Monitor an.
 cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Bezeichnungen unter „Eingänge“.
-cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Seriennummer unter „Eingänge“.
+cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Modell unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.3.exe --profile "Notebook" und DDCFlow-0.4.3.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.4.exe --profile "Notebook" und DDCFlow-0.4.4.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -1026,3 +1026,35 @@ newsUpdatePreviewTitle	Update-Hinweise und Direktlink zu GitHub
 newsUpdateDirect	Nach der Update-Suche kannst du unter Einstellungen → Updates die gefundene Version direkt auf GitHub öffnen, auch wenn sie bereits installiert ist.
 newsUpdateReadability	Die Update-Vorschau zeigt die wichtigsten Änderungen als kurze Absätze und Stichpunkte. Downloadtabellen und lange Linkadressen bleiben auf GitHub.
 newsUnreleased	Noch nicht veröffentlicht
+trayQuitApp	DDCFlow beenden
+powerControl	Energiesteuerung
+powerTurnOn	Einschalten
+powerTurnOff	Ausschalten
+powerStatus	Status abfragen
+powerSettings	Energieeinstellungen
+powerHint	Wähle die Monitore aus, die du über das Ein-/Aus-Symbol steuern möchtest. Für Standby und Ausschalten per Befehlszeile brauchst du eine weitere Freigabe.
+powerAllow	Energiesteuerung erlauben
+powerExternal	Standby und Ausschalten per Befehlszeile erlauben
+powerExternalRequest	Die Anfrage kommt von der Befehlszeile. Bestätige sie nur, wenn du sie erwartet hast.
+powerLast	Das könnte dein letzter aktiver Bildschirm sein. Danach siehst du möglicherweise kein Bild mehr.
+powerRisk	Nach Standby oder Ausschalten reagiert der Monitor eventuell nicht mehr auf DDC/CI. Dann musst du ihn am Gerät wieder einschalten.
+powerDisabled	Erlaube die Energiesteuerung für diesen Monitor in den Einstellungen.
+powerExternalDisabled	Standby und Ausschalten per Befehlszeile sind für diesen Monitor gesperrt.
+powerRequested	Energiezustand angefordert …
+powerReadOn	Gemeldeter Zustand · Ein
+powerReadStandby	Gemeldeter Zustand · Standby
+powerReadSuspend	Gemeldeter Zustand · Ruhezustand
+powerReadOff	Gemeldeter Zustand · Aus
+powerConfirmedOn	Monitor bestätigt · Ein
+powerConfirmedStandby	Monitor bestätigt · Standby
+powerConfirmedOff	Monitor bestätigt · Aus
+powerSent	Befehl gesendet. Der Monitor hat den Zustand noch nicht bestätigt.
+powerSentUnreachable	Gesendet, dann keine Antwort. Zustand unbestätigt. Bei Bedarf am Gerät einschalten.
+powerUnreachable	Keine Antwort über DDC/CI. Bei Bedarf am Gerät einschalten.
+powerUnsupported	Der Monitor meldet keine Unterstützung für diesen Energiezustand.
+powerUnknown	Unbekannter Energiezustand. Kein Befehl gesendet.
+powerFailed	DDC/CI konnte den Energiebefehl nicht senden.
+newsPowerTitle	Energie pro Monitor steuern
+newsPower	Erlaube die Energiesteuerung in den Einstellungen. Neben der Uhr kannst du dann diesen Monitor einschalten, in Standby versetzen oder ausschalten.
+newsPowerCli	Nutze power on, standby, off oder status für einen Monitor. Standby und Aus erfordern eine eigene Freigabe und Rückfrage.
+newsTrayQuit	Die Tür mit Pfeil im Infobereich beendet nur DDCFlow.

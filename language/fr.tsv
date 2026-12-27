@@ -91,10 +91,10 @@ cliBusy	Commande ignorée. Terminez l’action en cours dans DDCFlow puis réess
 cliControl	Un réglage demandé est indisponible. Vérifiez les curseurs dans Écrans.
 cliDuplicate	Ne choisissez qu’une entrée par écran et par ligne de commande.
 cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entrées.
-cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son numéro de série dans Entrées.
+cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son modèle dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-0.4.3.exe --profile "Laptop" ou DDCFlow-0.4.3.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-0.4.4.exe --profile "Laptop" ou DDCFlow-0.4.4.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -1026,3 +1026,35 @@ newsUpdatePreviewTitle	Notes de mise à jour et lien direct vers GitHub
 newsUpdateDirect	Après une recherche, ouvrez la version trouvée sur GitHub depuis Paramètres → Mises à jour, même si elle est déjà installée.
 newsUpdateReadability	L’aperçu présente les principaux changements sous forme de courts paragraphes et de listes à puces. Les tableaux de téléchargement et les liens longs restent sur GitHub.
 newsUnreleased	À paraître
+trayQuitApp	Quitter DDCFlow
+powerControl	Alimentation des écrans
+powerTurnOn	Allumer
+powerTurnOff	Éteindre
+powerStatus	Lire l’état
+powerSettings	Réglages d’alimentation
+powerHint	Choisissez les écrans à contrôler avec le bouton d’alimentation. La mise en veille et l’arrêt en ligne de commande nécessitent une autorisation supplémentaire.
+powerAllow	Autoriser le contrôle de l’alimentation
+powerExternal	Autoriser la veille et l’arrêt en ligne de commande
+powerExternalRequest	Cette demande vient de la ligne de commande. Ne confirmez que si vous l’attendiez.
+powerLast	Il s’agit peut-être du dernier écran actif. Vous risquez de ne plus voir le bureau.
+powerRisk	Après la mise en veille ou l’arrêt, l’écran peut cesser de répondre à DDC/CI. Il faudra alors le rallumer avec son bouton physique.
+powerDisabled	Autorisez le contrôle de cet écran dans les paramètres d’alimentation.
+powerExternalDisabled	La veille et l’arrêt en ligne de commande sont désactivés pour cet écran.
+powerRequested	Demande d’alimentation en cours…
+powerReadOn	État indiqué · Allumé
+powerReadStandby	État indiqué · Veille
+powerReadSuspend	État indiqué · Veille prolongée
+powerReadOff	État indiqué · Éteint
+powerConfirmedOn	État confirmé · Allumé
+powerConfirmedStandby	État confirmé · Veille
+powerConfirmedOff	État confirmé · Éteint
+powerSent	Commande envoyée. L’écran n’a pas encore confirmé son état.
+powerSentUnreachable	Envoi effectué, puis aucune réponse. État incertain. Utilisez le bouton de l’écran si besoin.
+powerUnreachable	Aucune réponse DDC/CI. Si besoin, allumez l’écran manuellement.
+powerUnsupported	L’écran ne signale pas la prise en charge de cet état.
+powerUnknown	État inconnu. Aucune commande envoyée.
+powerFailed	Échec de l’envoi de la commande d’alimentation par DDC/CI.
+newsPowerTitle	Alimentation par écran
+newsPower	Autorisez le contrôle dans les paramètres. Le bouton près de l’horloge permet d’allumer, de mettre en veille ou d’éteindre cet écran.
+newsPowerCli	Utilisez power on, standby, off ou status pour un écran. La veille et l’arrêt nécessitent une autorisation distincte et une confirmation.
+newsTrayQuit	La porte avec une flèche dans la zone de notification ferme uniquement DDCFlow.

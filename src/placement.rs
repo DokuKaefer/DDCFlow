@@ -191,7 +191,8 @@ pub fn reposition(hwnd: HWND, suggested: Option<RECT>) {
         }
         // Maximized frames extend beyond the work area by design.
         let mut target = r;
-        if GetWindowLongW(hwnd, GWL_STYLE) as u32 & WS_POPUP == 0
+        if !cfg!(test)
+            && GetWindowLongW(hwnd, GWL_STYLE) as u32 & WS_POPUP == 0
             && let Some(area) = scale::work(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST))
         {
             if IsZoomed(hwnd) == 0 {

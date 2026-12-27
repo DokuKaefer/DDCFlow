@@ -19,6 +19,9 @@ use winreg::{RegKey, enums::HKEY_LOCAL_MACHINE};
 
 #[derive(Default, Serialize, Debug, Clone)]
 pub struct Display {
+    // A readback is session-local and can become stale. Never infer it from a write.
+    #[serde(skip)]
+    pub power: Option<u32>,
     pub id: String,
     pub model: String,
     pub unit_code: String,
@@ -179,7 +182,7 @@ impl Physical {
         }
     }
     fn write(&self, code: u8, value: u32) -> Result<(), DdcFailure> {
-        // SAFETY: only the four supported features can reach this call.
+        // SAFETY: only typed controls and validated power requests reach this call.
         if unsafe { SetVCPFeature(self.handle(), code, value) } == 0 {
             // SAFETY: this is the error for the failed write on this thread.
             return Err(DdcFailure::Write {
@@ -233,6 +236,129 @@ fn vcp_list(caps: &str) -> Vec<u8> {
     list.into_iter().collect()
 }
 
+use monitor_core::commands::{Power, PowerCommand};
+use monitor_core::workspace::Check;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PowerResult {
+    Read(u32),
+    Confirmed(Power),
+    Sent,
+    SentUnreachable,
+}
+
+impl PowerResult {
+    pub fn reading(self) -> Option<u32> {
+        match self {
+            Self::Read(v) => Some(v),
+            Self::Confirmed(p) => Some(p as u32),
+            Self::Sent | Self::SentUnreachable => None,
+        }
+    }
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::Read(1) => "powerReadOn",
+            Self::Read(2) => "powerReadStandby",
+            Self::Read(3) => "powerReadSuspend",
+            Self::Read(4) => "powerReadOff",
+            Self::Read(_) => "powerUnknown",
+            Self::Confirmed(Power::On) => "powerConfirmedOn",
+            Self::Confirmed(Power::Standby) => "powerConfirmedStandby",
+            Self::Confirmed(Power::Off) => "powerConfirmedOff",
+            Self::Sent => "powerSent",
+            Self::SentUnreachable => "powerSentUnreachable",
+        }
+    }
+}
+
+// Both transports share the same one-shot transaction. A successful driver
+// call is only an acknowledgement of sending, never of the resulting state.
+pub fn power_transaction(
+    command: PowerCommand,
+    read: impl Fn() -> Option<u32>,
+    supported: impl FnOnce(Power) -> bool,
+    valid: impl Fn() -> bool,
+    write: impl FnOnce(Power) -> bool,
+) -> Check<PowerResult> {
+    if !valid() {
+        return Err("monitorMissing");
+    }
+    let current = read().ok_or("powerUnreachable")?;
+    if !(1..=4).contains(&current) {
+        return Err("powerUnknown");
+    }
+    if !valid() {
+        return Err("monitorMissing");
+    }
+    let PowerCommand::Set(target) = command else {
+        return Ok(PowerResult::Read(current));
+    };
+    if current == target as u32 {
+        return Ok(PowerResult::Confirmed(target));
+    }
+    if !supported(target) {
+        return Err("powerUnsupported");
+    }
+    if !valid() {
+        return Err("monitorMissing");
+    }
+    if !write(target) {
+        return Err("powerFailed");
+    }
+    if !valid() {
+        return Ok(PowerResult::SentUnreachable);
+    }
+    Ok(match read() {
+        Some(v) if v == target as u32 && valid() => PowerResult::Confirmed(target),
+        Some(_) => PowerResult::Sent,
+        None => PowerResult::SentUnreachable,
+    })
+}
+
+fn matches_scan<'a>(
+    expected: &[Display],
+    actual: impl ExactSizeIterator<Item = &'a Display>,
+) -> bool {
+    expected.len() == actual.len()
+        && actual.zip(expected).all(|(d, e)| {
+            monitor_core::migration::private_key(&d.id) == e.id
+                && d.number == e.number
+                && d.model == e.model
+                && (d.x, d.y, d.width, d.height, d.blocked)
+                    == (e.x, e.y, e.width, e.height, e.blocked)
+        })
+}
+
+pub fn power(
+    id: &str,
+    expected: &[Display],
+    layout: &str,
+    command: PowerCommand,
+) -> Check<PowerResult> {
+    let valid = || layout != "[]" && layout == layout_key();
+    if !valid() {
+        return Err("monitorMissing");
+    }
+    let list = enumerate().map_err(|_| "powerUnreachable")?;
+    // A replacement on the same connector may leave the Windows layout unchanged.
+    // Recheck the entire set used to resolve names and model aliases.
+    if !matches_scan(expected, list.iter().map(|p| &p.info)) {
+        return Err("monitorMissing");
+    }
+    let mut matches = list.iter().filter(|p| p.info.id == id);
+    let p = matches.next().ok_or("monitorMissing")?;
+    if matches.next().is_some() || p.info.blocked {
+        return Err("monitorMissing");
+    }
+    power_transaction(
+        command,
+        || p.read(0xd6).ok().map(|(v, _)| v),
+        |target| feature_values(&p.capabilities_text(), "d6").contains(&(target as u8)),
+        valid,
+        |target| p.write(0xd6, target as u32).is_ok(),
+    )
+}
+
 pub struct Reader(Physical);
 impl Reader {
     pub fn open(id: &str) -> Result<Self, String> {
@@ -261,6 +387,9 @@ fn separates_vcp_features_from_enumerated_values() {
 }
 
 fn inputs(caps: &str) -> Vec<u8> {
+    feature_values(caps, "60")
+}
+fn feature_values(caps: &str, feature: &str) -> Vec<u8> {
     let lower = caps.to_ascii_lowercase();
     let Some((_, tail)) = lower.split_once("vcp(") else {
         return vec![];
@@ -275,7 +404,7 @@ fn inputs(caps: &str) -> Vec<u8> {
             continue;
         }
         if depth == 0 && !digits.is_empty() {
-            source = digits == "60"
+            source = digits == feature
         }
         if depth == 1
             && source
@@ -459,6 +588,8 @@ unsafe extern "system" fn collect(h: HMONITOR, _: HDC, _: *mut RECT, ctx: isize)
 // The GDI suffix and path priority need not match Settings. Order the
 // connectors by their target IDs. Never use these labels for DDC writes.
 fn active_paths() -> Vec<(String, u32, i32, i32, u32, u32)> {
+    #[cfg(test)]
+    panic_if_hardware_requested();
     for _ in 0..3 {
         let (mut n, mut m) = (0, 0);
         // SAFETY: supply initialized arrays of the lengths returned by Windows.
@@ -527,6 +658,8 @@ pub fn layout_key() -> String {
 }
 
 pub fn identify() {
+    #[cfg(test)]
+    panic_if_hardware_requested();
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
     // Non-activating, transient windows on a dedicated thread. No DDC writes.
     std::thread::spawn(|| {
@@ -593,6 +726,8 @@ pub fn identify() {
 }
 
 fn enumerate() -> Result<Vec<Physical>, String> {
+    #[cfg(test)]
+    panic_if_hardware_requested();
     let mut panels = Vec::<Physical>::new();
     // SAFETY: the callback borrows the vector only during enumeration.
     if unsafe {
@@ -1133,4 +1268,104 @@ mod tests {
         a.contrast = Some(101);
         assert!(!validate(&[a]));
     }
+}
+
+#[cfg(test)]
+fn panic_if_hardware_requested() {
+    panic!("Physical display access is forbidden in tests");
+}
+
+#[test]
+fn power_only_uses_advertised_absolute_values_and_never_retries() {
+    use PowerCommand::{Set, Status};
+    use PowerResult::*;
+    let caps = "(vcp(60(01 04) D6(01 02 04 05) 10))";
+    assert_eq!(feature_values(caps, "d6"), [1, 2, 4, 5]);
+    assert!(feature_values("vcp(60(d6 01 04))", "d6").is_empty());
+    assert_eq!(
+        [Power::On, Power::Standby, Power::Off].map(|p| p as u32),
+        [1, 2, 4]
+    );
+    for value in 1..=4 {
+        assert_eq!(
+            power_transaction(Status, || Some(value), |_| panic!(), || true, |_| panic!()),
+            Ok(Read(value))
+        );
+    }
+    for p in [Power::On, Power::Standby, Power::Off] {
+        assert_eq!(
+            power_transaction(
+                Set(p),
+                || Some(p as u32),
+                |_| panic!(),
+                || true,
+                |_| panic!()
+            ),
+            Ok(Confirmed(p))
+        );
+    }
+    let cmd = Set(Power::Off);
+    assert_eq!(
+        power_transaction(cmd, || None, |_| panic!(), || true, |_| panic!()),
+        Err("powerUnreachable")
+    );
+    assert_eq!(
+        power_transaction(cmd, || Some(5), |_| panic!(), || true, |_| panic!()),
+        Err("powerUnknown")
+    );
+    assert_eq!(
+        power_transaction(cmd, || Some(1), |_| false, || true, |_| panic!()),
+        Err("powerUnsupported")
+    );
+    let present = std::cell::Cell::new(true);
+    assert_eq!(
+        power_transaction(
+            cmd,
+            || Some(1),
+            |_| {
+                present.set(false);
+                true
+            },
+            || present.get(),
+            |_| panic!()
+        ),
+        Err("monitorMissing")
+    );
+    for (success, reading, expected) in [
+        (false, Some(1), Err("powerFailed")),
+        (true, None, Ok(SentUnreachable)),
+        (true, Some(1), Ok(Sent)),
+        (true, Some(4), Ok(Confirmed(Power::Off))),
+    ] {
+        let sent = std::cell::Cell::new(false);
+        let result = power_transaction(
+            cmd,
+            || if sent.get() { reading } else { Some(1) },
+            |_| true,
+            || true,
+            |p| {
+                assert_eq!(p, Power::Off);
+                assert!(!sent.replace(true));
+                success
+            },
+        );
+        assert_eq!(result, expected);
+        assert!(sent.get());
+    }
+}
+
+#[test]
+fn same_layout_does_not_authorize_a_replacement_or_new_ambiguity() {
+    let mut actual = crate::engine::demo();
+    let mut expected = actual.clone();
+    for d in &mut expected {
+        d.id = monitor_core::migration::private_key(&d.id);
+    }
+    assert!(matches_scan(&expected, actual.iter()));
+    assert!(!matches_scan(&expected, actual[1..].iter()));
+    actual[1].model = actual[0].model.clone();
+    assert!(!matches_scan(&expected, actual.iter()));
+    actual[1].model = expected[1].model.clone();
+    actual[0].id = "replacement".into();
+    assert!(!matches_scan(&expected, actual.iter()));
 }

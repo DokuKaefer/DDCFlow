@@ -48,6 +48,10 @@ pub fn timestamp() -> (String, u32) {
     )
 }
 pub struct App {
+    pub power_question: Option<power::Request>,
+    pub power_generation: u64,
+    pub power_jump: Option<usize>,
+    pub power_pending: Option<String>,
     pub hwnd: HWND,
     pub cfg: Config,
     pub store: store::Store,
@@ -134,7 +138,7 @@ impl App {
     }
     pub fn with_store(hwnd: HWND, store: store::Store) -> Self {
         let addr = hwnd as usize;
-        let autostart = !store.sandbox && store::registered();
+        let autostart = !cfg!(test) && !store.sandbox && store::registered();
         let real = store.windows();
         let loaded = store.load(real);
         let locked = loaded.is_err();
@@ -146,6 +150,10 @@ impl App {
             }
         });
         let mut m = Self {
+            power_question: None,
+            power_generation: 0,
+            power_jump: None,
+            power_pending: None,
             hwnd,
             cfg,
             languages: lang::Languages::load(&store, false).unwrap_or_default(),
@@ -237,7 +245,9 @@ impl App {
         }]
     }
     pub fn offline(&self) -> bool {
-        self.real && self.current().id.is_empty()
+        self.panels
+            .get(self.selected)
+            .is_none_or(|d| self.real && d.id.is_empty())
     }
     pub fn current(&self) -> &ddc::Display {
         &self.panels[self.selected]
@@ -666,6 +676,8 @@ impl App {
         self.nav_dirty = false;
         self.dialog = None;
         self.timeline.restore = None;
+        self.power_question = None;
+        self.power_jump = None;
         self.delete_pending = false;
         self.delete_from_list = false;
         self.staged_groups.clear();
@@ -730,7 +742,9 @@ impl App {
             && self.monitor_mode.is_none()
     }
     pub fn reading_status(&self) -> &str {
-        self.t(if self.finding_ports {
+        self.t(if self.power_pending.is_some() {
+            "powerRequested"
+        } else if self.finding_ports {
             "portsLoading"
         } else if self.progress == Some(engine::ReadStage::Basics) {
             "readingBasics"
@@ -749,6 +763,9 @@ impl App {
             .store(true, std::sync::atomic::Ordering::Release);
     }
     pub fn send(&mut self, job: Job) -> Check<()> {
+        if self.power_pending.is_some() {
+            return Err("busyError");
+        }
         if (self.monitor_mode.is_some() || self.offline())
             && !matches!(job, Job::Scan(_) | Job::Startup(_))
         {
@@ -788,8 +805,18 @@ impl App {
             job,
             Job::Scan(_) | Job::Startup(_) | Job::Inspect(..) | Job::Test(..)
         );
+        if let Job::Power(ref request) = job {
+            self.check_power(request)?;
+            self.power_pending = Some(
+                self.panels[request.locate(&self.panels, self.real)?]
+                    .number
+                    .clone(),
+            );
+            self.busy = true;
+        }
         let receipt = timeline::Receipt::new(&job);
         if self.worker.send.send(job).is_err() {
+            self.power_pending = None;
             self.accept_readings = false;
             self.busy = false;
             self.progress = None;
@@ -871,6 +898,10 @@ impl App {
             .collect()
     }
     pub fn cli(&mut self, args: &[String]) -> Check<()> {
+        if let Some((selector, command)) = commands::power_args(args) {
+            let i = commands::power_target(selector, &self.targets())?;
+            return self.request_power(i, command, Some(selector.to_owned()));
+        }
         if self.real
             && !self.can_automate()
             && !args.is_empty()
@@ -920,6 +951,7 @@ impl App {
         while let Ok(reply) = self.worker.receive.try_recv() {
             match reply {
                 Reply::LayoutChanged => {
+                    self.power_generation = self.power_generation.wrapping_add(1);
                     if self.real && self.monitor_mode.is_none() {
                         self.layout_dirty = true;
                         self.unlocked = false;
@@ -931,6 +963,7 @@ impl App {
                 }
                 Reply::FindingPorts => self.finding_ports = true,
                 Reply::ScanFailed => {
+                    self.power_generation = self.power_generation.wrapping_add(1);
                     self.refreshing = false;
                     self.layout_dirty = false;
                     self.monitor_mode = None;
@@ -951,6 +984,12 @@ impl App {
                     }
                 }
                 Reply::Panels(list) => {
+                    if self.refreshing
+                        || self.monitor_mode.is_some()
+                        || !same_displays(&self.panels, &list)
+                    {
+                        self.power_generation = self.power_generation.wrapping_add(1);
+                    }
                     let switching = self.monitor_mode.is_some();
                     if let Some((new, cfg)) = self.monitor_mode.take()
                         && list
@@ -1106,7 +1145,13 @@ impl App {
                     self.progress = None;
                     self.jobs = self.jobs.saturating_sub(1);
                     self.busy = self.jobs != 0;
-                    if !k.is_empty() || !self.error {
+                    if let Some(number) = self.power_pending.take() {
+                        self.notify(
+                            k,
+                            !k.starts_with("powerConfirmed") && !k.starts_with("powerRead"),
+                        );
+                        self.notice = format!("{} {} · {}", self.t("display"), number, self.notice);
+                    } else if !k.is_empty() || !self.error {
                         self.notify(
                             k,
                             !matches!(k, "" | "sent" | "ready" | "retry" | "batchStopped"),

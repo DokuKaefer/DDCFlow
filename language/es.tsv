@@ -91,10 +91,10 @@ cliBusy	Comando omitido. Finaliza la acción en DDCFlow y vuelve a intentarlo.
 cliControl	Un control solicitado no está disponible. Comprueba los controles en Pantallas.
 cliDuplicate	Elige una sola entrada por pantalla en cada línea de comandos.
 cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en Entradas.
-cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o número de serie en Entradas.
+cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o modelo en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-0.4.3.exe --profile "Laptop" o DDCFlow-0.4.3.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-0.4.4.exe --profile "Laptop" o DDCFlow-0.4.4.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -1026,3 +1026,35 @@ newsUpdatePreviewTitle	Notas de actualización y enlace directo a GitHub
 newsUpdateDirect	Tras buscar actualizaciones, puedes abrir la versión encontrada en GitHub desde Ajustes → Actualizaciones, aunque ya esté instalada.
 newsUpdateReadability	La vista previa muestra los cambios principales en párrafos breves y listas con viñetas. Las tablas de descarga y los enlaces largos se quedan en GitHub.
 newsUnreleased	Sin publicar
+trayQuitApp	Salir de DDCFlow
+powerControl	Energía de los monitores
+powerTurnOn	Encender
+powerTurnOff	Apagar
+powerStatus	Consultar estado
+powerSettings	Ajustes de energía
+powerHint	Elige qué monitores puedes controlar con el botón de encendido. Para ponerlos en espera o apagarlos desde la línea de comandos necesitas otro permiso.
+powerAllow	Permitir el control de energía
+powerExternal	Permitir espera y apagado por línea de comandos
+powerExternalRequest	Esta solicitud viene de la línea de comandos. Confírmala solo si la esperabas.
+powerLast	Puede ser tu última pantalla activa. Podrías dejar de ver el escritorio.
+powerRisk	Tras entrar en espera o apagarse, el monitor podría dejar de responder a DDC/CI. Tendrás que encenderlo con su botón físico.
+powerDisabled	Permite el control de energía de este monitor en Ajustes.
+powerExternalDisabled	La espera y el apagado por línea de comandos están bloqueados para este monitor.
+powerRequested	Solicitud de energía en curso…
+powerReadOn	Estado indicado · Encendido
+powerReadStandby	Estado indicado · En espera
+powerReadSuspend	Estado indicado · Suspendido
+powerReadOff	Estado indicado · Apagado
+powerConfirmedOn	Estado confirmado · Encendido
+powerConfirmedStandby	Estado confirmado · En espera
+powerConfirmedOff	Estado confirmado · Apagado
+powerSent	Comando enviado. El monitor aún no ha confirmado el estado.
+powerSentUnreachable	Enviado sin respuesta posterior. Estado sin confirmar. Usa el botón del monitor si hace falta.
+powerUnreachable	Sin respuesta de DDC/CI. Enciende el monitor a mano si es necesario.
+powerUnsupported	El monitor no indica que admita este estado de energía.
+powerUnknown	Estado de energía desconocido. No se envió ningún comando.
+powerFailed	DDC/CI no pudo enviar el comando de energía.
+newsPowerTitle	Energía por monitor
+newsPower	Activa el control en Ajustes. Usa el botón junto al reloj para encender, poner en espera o apagar ese monitor.
+newsPowerCli	Usa power on, standby, off o status para un monitor. La espera y el apagado requieren permiso adicional y confirmación.
+newsTrayQuit	La puerta con flecha en la bandeja solo cierra DDCFlow.

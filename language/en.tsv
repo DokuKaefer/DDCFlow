@@ -91,10 +91,10 @@ cliBusy	Command skipped. Finish the current action in DDCFlow and try again.
 cliControl	A requested monitor control is unavailable. Check the sliders under Monitors.
 cliDuplicate	Choose only one input per monitor in a single command line.
 cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
-cliMonitor	Monitor not found or ambiguous. Check the display number, name or serial number under Inputs.
+cliMonitor	Monitor not found or ambiguous. Check the display number, name or model under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-0.4.3.exe --profile "Laptop" or DDCFlow-0.4.3.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.4.4.exe --profile "Laptop" or DDCFlow-0.4.4.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -1026,3 +1026,35 @@ newsUpdatePreviewTitle	Update notes and a direct link to GitHub
 newsUpdateDirect	After checking for updates, you can open the release directly on GitHub from Settings → Updates, even if it is already installed.
 newsUpdateReadability	The update preview shows the main changes in short paragraphs and bullet points. Download tables and long links stay on GitHub.
 newsUnreleased	Unreleased
+trayQuitApp	Quit DDCFlow
+powerControl	Monitor power
+powerTurnOn	Turn on
+powerTurnOff	Turn off
+powerStatus	Check status
+powerSettings	Power settings
+powerHint	Choose which monitors you can control with the power button. Standby and power off from the command line need separate permission.
+powerAllow	Allow power control
+powerExternal	Allow standby and power off from the command line
+powerExternalRequest	This request came from the command line. Confirm only if you expected it.
+powerLast	This may be your last active screen. You could lose sight of your desktop.
+powerRisk	After standby or power off, the monitor may stop responding to DDC/CI. You may need to turn it back on with its physical button.
+powerDisabled	Allow power control for this monitor in Settings.
+powerExternalDisabled	Command-line standby and power off are disabled for this monitor.
+powerRequested	Power request pending…
+powerReadOn	Reported state · On
+powerReadStandby	Reported state · Standby
+powerReadSuspend	Reported state · Suspend
+powerReadOff	Reported state · Off
+powerConfirmedOn	Monitor confirmed · On
+powerConfirmedStandby	Monitor confirmed · Standby
+powerConfirmedOff	Monitor confirmed · Off
+powerSent	Command sent. The monitor has yet to confirm the state.
+powerSentUnreachable	Sent, then no response. State unconfirmed. Use the monitor button if needed.
+powerUnreachable	No DDC/CI response. Turn on the monitor manually if needed.
+powerUnsupported	The monitor does not report support for this power state.
+powerUnknown	Unknown power state. No command sent.
+powerFailed	DDC/CI could not send the power command.
+newsPowerTitle	Power controls for individual monitors
+newsPower	Allow power control in Settings. Use the button next to the clock to turn that monitor on, put it in standby or turn it off.
+newsPowerCli	Use power on, standby, off or status for one monitor. Standby and off require extra permission and confirmation.
+newsTrayQuit	The door and arrow in the tray menu quit DDCFlow only.

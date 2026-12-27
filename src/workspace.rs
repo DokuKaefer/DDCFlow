@@ -49,6 +49,8 @@ pub type Check<T> = Result<T, &'static str>;
 #[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Personalize {
+    pub power: bool,
+    pub external_sleep: bool,
     pub automatic: bool,
     pub extra: Vec<u8>,
     pub options: [Symbol; 3],
@@ -542,6 +544,11 @@ impl Config {
         cfg.shortcuts = false;
         cfg.global = false;
         cfg.confirm = true;
+        // A backup cannot grant permission to darken a connected screen.
+        for device in cfg.devices.values_mut() {
+            device.power = false;
+            device.external_sleep = false;
+        }
         cfg.tray_wheel = false;
         Ok(cfg)
     }

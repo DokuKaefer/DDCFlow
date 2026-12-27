@@ -27,6 +27,7 @@ mod pipe;
 mod placement;
 mod planner;
 mod popup;
+mod power;
 mod program_list;
 mod programs;
 mod prompt;
@@ -140,7 +141,13 @@ fn sync(a: &mut App) {
         }
         let dpi = scale::layout(hwnd, r);
         let (w, h) = (scale::logical(r.right, dpi), scale::logical(r.bottom, dpi));
-        let scene = Scene::compose(a, w, h);
+        let mut scene = Scene::compose(a, w, h);
+        if a.power_jump.take().is_some()
+            && let Some(top) = scene.power_top
+        {
+            a.scroll = top;
+            scene = Scene::compose(a, w, h);
+        }
         a.scroll = a.scroll.clamp(0, (scene.bottom + 38 - h).max(0));
         let colors = scene.colors;
         let dark = colors.dark as i32;
@@ -187,6 +194,14 @@ fn sync(a: &mut App) {
             FONT.set((font, dpi));
         }
         install(hwnd, dpi, &old, &nodes, font);
+        if a.dialog == Some(Dialog::Power)
+            && !old.nodes.iter().any(|n| n.action == Act::ConfirmPower)
+            && let Some(i) = nodes
+                .iter()
+                .position(|n| n.action == Act::Cancel && !n.value.is_empty())
+        {
+            SetFocus(child(hwnd, i + 1));
+        }
         if !obsolete.is_null() {
             DeleteObject(obsolete);
         }
@@ -202,20 +217,29 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
         // A queued CLICK carries the native button handle. Don't recycle it
         // across a confirmation or when update actions appear, change or disappear.
         let confirmation = |items: &[view::Node]| {
-            items
-                .iter()
-                .map(|n| n.action)
-                .find(|act| matches!(act, Act::ConfirmRestore | Act::ConfirmUpdates))
+            items.iter().map(|n| n.action).find(|act| {
+                matches!(
+                    act,
+                    Act::ConfirmRestore | Act::ConfirmUpdates | Act::ConfirmPower
+                )
+            })
         };
         let change_dialog = confirmation(&old.nodes) != confirmation(nodes);
         for (i, n) in old.nodes.iter().enumerate() {
             if change_dialog
                 || nodes.get(i).is_none_or(|m| {
                     kind(m.style) != kind(n.style)
+                        || ((m.action == Act::Quit || n.action == Act::Quit)
+                            && (m.action != n.action || m.name != n.name))
                         || (n.action != m.action
                             && matches!(
                                 (n.action, m.action),
-                                (Act::Updates(_), _) | (_, Act::Updates(_))
+                                (Act::Updates(_), _)
+                                    | (_, Act::Updates(_))
+                                    | (Act::PowerPermission(..), _)
+                                    | (_, Act::PowerPermission(..))
+                                    | (Act::PowerMenu, _)
+                                    | (_, Act::PowerMenu)
                             ))
                 })
             {
@@ -254,6 +278,9 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
                     SetWindowSubclass(h, Some(control), id, 0);
                 } else {
                     SetWindowSubclass(h, Some(input_control), id, 0);
+                }
+                if popup::is(hwnd) && n.action == Act::Quit {
+                    popup::quit_tip(h, &n.name);
                 }
                 if ty == 3 {
                     SendMessageW(h, TBM_SETRANGE, 0, 100 << 16);
@@ -776,6 +803,9 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 APP.with_borrow_mut(|app| {
                     if let Some(a) = app {
                         a.probe_layout = true;
+                        if msg == WM_DISPLAYCHANGE && a.real {
+                            a.power_generation = a.power_generation.wrapping_add(1);
+                        }
                         if msg == WM_DISPLAYCHANGE && a.real && a.progress.is_some() {
                             a.stop_batch();
                         }
@@ -921,7 +951,10 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             }
             WM_GETMINMAXINFO => {
                 let (mut x, mut y) = scale::outer(750, 540, scale::requested(hwnd));
-                if let Some(area) = scale::work(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) {
+                if !cfg!(test)
+                    && let Some(area) =
+                        scale::work(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST))
+                {
                     x = x.min(area.right - area.left);
                     y = y.min(area.bottom - area.top);
                 }

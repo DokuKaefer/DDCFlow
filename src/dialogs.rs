@@ -38,6 +38,7 @@ impl Scene {
             Vacation => ("vacation", false),
             Session => ("sessionRules", false),
             Restore => ("backupPreview", false),
+            Power => ("powerControl", false),
             HistoryRestore => ("restoreValue", false),
             UpdateConsent { .. } => ("updateConsent", false),
             Import => ("importTitle", false),
@@ -594,6 +595,34 @@ impl Scene {
                 }
                 y += 12;
             }
+            Power => {
+                if let Some(req) = &a.power_question {
+                    self.glyph((left, y, 22, 25), "power", self.colors.key);
+                    let label = format!("{} · {}", t(req.action()), req.label);
+                    for line in paint::styled_lines(&label, fw - 42, 15, 600) {
+                        self.words((left + 32, y, fw - 32, 25), line, 15, 600, self.colors.ink);
+                        y += 25;
+                    }
+                    for key in req.warnings(a) {
+                        y += 10;
+                        for line in paint::styled_lines(t(key), fw - 10, 14, 500) {
+                            self.words(
+                                (left, y, fw, 22),
+                                line,
+                                14,
+                                500,
+                                if key == "powerLast" {
+                                    self.colors.warn
+                                } else {
+                                    self.colors.ink
+                                },
+                            );
+                            y += 22;
+                        }
+                    }
+                    y += 10;
+                }
+            }
             HistoryRestore => {
                 if let Some(request) = &a.timeline.restore
                     && let Some(target) = request.entry.before
@@ -688,6 +717,10 @@ impl Scene {
         } else if d != Api {
             let (width, label) = if d == Templates {
                 (197, t("accept").into())
+            } else if d == Power
+                && let Some(req) = &a.power_question
+            {
+                (156, t(req.action()).to_owned())
             } else if d.is_confirmation() {
                 (132, t("proceed").to_owned())
             } else if d == Restore {
@@ -710,12 +743,28 @@ impl Scene {
                 "check",
                 Primary,
                 match d {
+                    Power => Act::ConfirmPower,
                     HistoryRestore => Act::ConfirmRestore,
                     UpdateConsent { .. } => Act::ConfirmUpdates,
                     _ => Act::Save,
                 },
             );
             button.enabled = profile_valid && (d != HistoryRestore || a.timeline.restore.is_some());
+            if d == Power
+                && let Some(req) = &a.power_question
+            {
+                let warnings = req
+                    .warnings(a)
+                    .into_iter()
+                    .map(t)
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                button.name = format!("{} · {} · {}", t(req.action()), req.label, warnings);
+                if req.darkens() {
+                    button.style = Danger;
+                    button.icon = "power";
+                }
+            }
             if matches!(d, UpdateConsent { .. }) {
                 button.name = format!("{} · {} · {}", t("proceed"), t(title), t("updatePrivacy"));
             }

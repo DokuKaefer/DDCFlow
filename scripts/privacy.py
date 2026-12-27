@@ -179,6 +179,14 @@ def identity():
 # Only the exact simulated images reviewed for the READMEs may enter Git.
 # Retain older pairs to validate history. Package checks are separate.
 REVIEWED_SCREENS = {
+    ("docs/screens/home-de-dark.png", "3e85657966c948382b0f524e9345d97a657febad383b30ad40c9f3a0414a0aec"),
+    ("docs/screens/home-de-light.png", "6c7446b534ac32447bd76abed905d813ccf2a903c2835dd48a468d371390cb2f"),
+    ("docs/screens/home-en-dark.png", "298041acee36466563d8ed292ae0e8d53780464ee12806b4177a3171951f801d"),
+    ("docs/screens/home-en-light.png", "d5316477a8ff6c55c13166d7cebc8d2ce8da5bb34146b908901e312af81aa772"),
+    ("docs/screens/tray-de-dark.png", "8c483c80a74963af5a7a5d7faa20129c38b8b62f427195543590efa79777d996"),
+    ("docs/screens/tray-de-light.png", "f23b4db31411405660a9a07164417ba4cdfd714bb291befec43e5da35ab24a01"),
+    ("docs/screens/tray-en-dark.png", "aa2bd53d754f1c8cb0a27b26c96be124fb036de0aa93987bd9399090fc58d8c5"),
+    ("docs/screens/tray-en-light.png", "f988c358d2a2491bbd86316eeef94ee5a4f051722fb8c2498d12da1acd92d506"),
     ("docs/screens/home-de-dark.png", "a956cab07420d536500eb22aa588d6919cf360ae391311af9ac9e68a9575ad01"),
     ("docs/screens/home-de-light.png", "fec49784505d78ff78b201d10a68ddbb1c0b5f3565b52d9e9f883f7ac9e3cf06"),
     ("docs/screens/home-en-dark.png", "4f7136ddc083246a7b6b5fb96d72f5d8863c12b6ae24f3e5277375f17f2de5ea"),

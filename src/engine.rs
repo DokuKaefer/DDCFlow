@@ -19,6 +19,7 @@ pub enum Job {
     Scan(bool),
     Startup(Vec<String>),
     Apply(Vec<Update>),
+    Power(crate::power::Request),
     Adjust(Vec<String>, usize, i16, Option<[u8; 2]>),
     Sync {
         source: String,
@@ -146,6 +147,7 @@ pub fn demo() -> Vec<ddc::Display> {
     {
         panels.push(ddc::Display {
             id: format!("demo-{}", i + 1),
+            power: Some(1),
             number: (i + 1).to_string(),
             model: models[i].into(),
             x,
@@ -232,6 +234,41 @@ impl Session {
             return Ok(id.to_string());
         }
         self.keys.get(id).cloned().ok_or("monitorMissing")
+    }
+    fn power(&mut self, request: &crate::power::Request) -> workspace::Check<&'static str> {
+        let id = request.id();
+        let key = self.key(id)?;
+        let index = request.locate(&self.panels, self.real)?;
+        let result = if self.real {
+            ddc::power(&key, &self.panels, &self.layout, request.command())
+        } else {
+            let state = std::cell::Cell::new(self.panels[index].power);
+            let partial = self.failures.get(id) == Some(&Scenario::Partial);
+            ddc::power_transaction(
+                request.command(),
+                || state.get(),
+                |_| !partial,
+                || true,
+                |target| {
+                    // The fourth sample loses its DDC link when switched off.
+                    state.set(if index == 3 && target == commands::Power::Off {
+                        None
+                    } else {
+                        Some(target as u32)
+                    });
+                    true
+                },
+            )
+        };
+        let panel = &mut self.panels[index];
+        if self.real || result.is_ok() {
+            panel.power = result.ok().and_then(ddc::PowerResult::reading);
+        }
+        if !self.real && result == Ok(ddc::PowerResult::SentUnreachable) {
+            self.failures.insert(id.to_string(), Scenario::Offline);
+            panel.blocked = true;
+        }
+        result.map(ddc::PowerResult::message)
     }
     fn change(&mut self, ops: Vec<Update>) -> Result<(), &'static str> {
         let mut batch = vec![];
@@ -458,6 +495,9 @@ impl Session {
     }
     fn refresh_values(&mut self, report: &Diagnostics) {
         if let Some(d) = self.panels.iter_mut().find(|p| p.id == report.id) {
+            if let Some(value) = report.values.get(&0xd6) {
+                d.power = value.map(|(v, _)| v);
+            }
             if let Some(Some((v @ 1..=255, _))) = report.values.get(&0x60) {
                 d.input = Some(*v);
                 d.input_requested = false;
@@ -520,7 +560,7 @@ impl Session {
                 (192, Some(1234), 0),
                 (201, Some(260), 0),
                 (223, Some(514), 0),
-                (214, Some(1), 5),
+                (214, d.power, 5),
                 (182, Some(3), 7),
                 (204, Some(2), 12),
                 (2, Some(1), 2),
@@ -575,6 +615,7 @@ impl Session {
         ));
         self.failures.insert(id, d.status);
         m.blocked = d.status == Scenario::Offline;
+        m.power = (!m.blocked).then_some(1);
         m.ports = if d.status == Scenario::Partial {
             vec![m.input.unwrap_or(15) as u8]
         } else {
@@ -622,6 +663,7 @@ impl Worker {
                     }
                     Job::Scan(real) => session.scan(real, &[], finding_ports).map(|_| ""),
                     Job::Startup(ids) => session.scan(true, &ids, finding_ports).map(|_| ""),
+                    Job::Power(request) => session.power(&request),
                     Job::Apply(ops) => session.change(ops).map(|_| "sent"),
                     Job::Adjust(ids, i, d, t) => session.adjust(ids, i, d, t).map(|_| ""),
                     Job::Sync {

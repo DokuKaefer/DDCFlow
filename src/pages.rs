@@ -434,6 +434,7 @@ impl Scene {
     }
     pub fn heading(&mut self, a: &App, y: i32, key: &str) {
         let icon = match key {
+            "powerControl" => "power",
             "appearance" => "palette",
             "updates" => "refresh-cw",
             "storage" => "hard-drive",
@@ -1840,6 +1841,9 @@ impl Scene {
         );
         self.button((r - 161, 1691, 140, 36), t("appQuit"), "", Plain, Act::Quit);
         self.access_panel(a, 1762);
+        if !a.offline() {
+            self.power_settings(a, self.bottom + 18);
+        }
         for shape in &mut self.shapes[shapes..] {
             shape.shift(update_ui::SPACE);
         }
@@ -1847,6 +1851,73 @@ impl Scene {
             node.rect.1 += update_ui::SPACE;
         }
         self.bottom += update_ui::SPACE;
+    }
+
+    fn power_settings(&mut self, a: &App, top: i32) {
+        let pos = self.shapes.len();
+        let start = self.nodes.len();
+        let (x, w) = (self.x + 21, self.w - 42);
+        self.heading(a, top, "powerControl");
+        let mut y = top + 67;
+        for key in ["powerHint", "powerRisk"] {
+            for line in paint::lines(a.t(key), w - 12) {
+                self.hint((x, y, w, 21), line);
+                y += 21;
+            }
+            y += 6;
+        }
+        for i in a.order() {
+            let m = &a.panels[i];
+            let label = a.power_label(i);
+            let d = a.cfg.devices.get(&m.id);
+            let allowed = d.is_some_and(|p| p.power);
+            if a.power_jump == Some(i) {
+                self.power_top =
+                    Some(update_ui::SPACE + if y - top < 260 { top - 20 } else { y - 24 });
+            }
+            self.line(x, y, w);
+            self.words((x, y + 6, w, 26), &label, 14, 600, self.colors.ink);
+            y += 32;
+            for (key, value, external) in [
+                ("powerAllow", allowed, false),
+                (
+                    "powerExternal",
+                    allowed && d.is_some_and(|p| p.external_sleep),
+                    true,
+                ),
+            ] {
+                self.toggle(
+                    a,
+                    y,
+                    key,
+                    value,
+                    Act::PowerPermission(i, external, a.power_generation),
+                );
+                let n = self.nodes.last_mut().unwrap();
+                n.name = format!("{} · {label}", a.t(key));
+                n.enabled = !m.blocked
+                    && !a.locked_save
+                    && !a.read_only_start
+                    && !a.layout_dirty
+                    && a.jobs == 0
+                    && (!external || allowed);
+                y += 37;
+            }
+            y += 10;
+        }
+        self.bottom = y + 6;
+        for node in &mut self.nodes[start..] {
+            node.surface = self.colors.panel;
+        }
+        self.shapes.insert(
+            pos,
+            Shape::Panel(
+                (self.x, top, self.w, self.bottom - top),
+                self.colors.panel,
+                self.colors.edge,
+                14,
+            ),
+        );
     }
 
     fn access_panel(&mut self, a: &App, top: i32) {
@@ -2029,9 +2100,15 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 21] = [
+        let versions: [ReleaseNotes; 22] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay27",
+                "newsPowerTitle",
+                [&["newsPower", "newsPowerCli"], &["newsTrayQuit"], &[]],
+            ),
+            (
+                "0.4.3",
                 "buildDay27",
                 "newsUpdatePreviewTitle",
                 [&["newsUpdateDirect"], &["newsUpdateReadability"], &[]],

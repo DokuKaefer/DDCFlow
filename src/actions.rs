@@ -278,6 +278,9 @@ impl App {
             CaptureProfile => false,
             Edit(Dialog::Group(_) | Dialog::Templates | Dialog::Sync)
             | NewSyncGroup
+            | PowerMenu
+            | PowerPermission(..)
+            | ConfirmPower
             | ManualMode
             | Unlock
             | Identify
@@ -304,12 +307,14 @@ impl App {
         use Act::*;
         if let Some(dialog) = self.dialog.filter(|d| d.is_confirmation()) {
             match (dialog, act) {
+                (Dialog::Power, ConfirmPower) => return self.finish_power(true),
                 (Dialog::HistoryRestore, ConfirmRestore) => return self.finish_restore(true),
                 (Dialog::UpdateConsent { .. }, ConfirmUpdates) => {
                     return self.finish_update_consent(true);
                 }
                 (_, Cancel | Hide | Quit) => {
                     match dialog {
+                        Dialog::Power => self.finish_power(false)?,
                         Dialog::UpdateConsent { .. } => self.finish_update_consent(false)?,
                         _ => self.finish_restore(false)?,
                     }
@@ -357,6 +362,10 @@ impl App {
                 self.reset();
                 self.scroll = 1735 + update_ui::SPACE;
             }
+            PowerMenu => self.power_menu()?,
+            PowerPermission(i, external, generation) => {
+                self.power_permission(i, external, generation)?
+            }
             MonitorHistory => {
                 let id = self.current().id.clone();
                 self.action(Nav(Page::History))?;
@@ -369,7 +378,8 @@ impl App {
             RestoreValue(i) => self.begin_restore(i)?,
             ConfirmRestore
             | ConfirmUpdates
-            | Edit(Dialog::HistoryRestore | Dialog::UpdateConsent { .. }) => {
+            | ConfirmPower
+            | Edit(Dialog::Power | Dialog::HistoryRestore | Dialog::UpdateConsent { .. }) => {
                 return Err("invalidChange");
             }
             Nav(page) => {

@@ -466,6 +466,20 @@ fn native_controls_and_messages_on_hidden_test_window() {
                 Ok(true)
             });
             dispatch(Act::Nav(Page::Home));
+            let power = child(hwnd, id_for(Act::PowerMenu));
+            assert_ne!(GetWindowLongW(power, GWL_STYLE) as u32 & WS_TABSTOP, 0);
+            assert!(content(power).contains(lang::t(lang, "powerControl")));
+            event(|a| {
+                let d = a.cfg.devices.get_mut("demo-1").unwrap();
+                d.power = true;
+                d.external_sleep = true;
+                a.cli(&power_args("1", "standby"))?;
+                Ok(true)
+            });
+            let confirm = child(hwnd, id_for(Act::ConfirmPower));
+            assert!(content(confirm).contains("DDC/CI"));
+            dispatch(Act::Cancel);
+            APP.with_borrow(|a| assert_eq!(a.as_ref().unwrap().jobs, 0));
             let clock = child(hwnd, id_for(Act::MonitorHistory));
             assert_ne!(GetWindowLongW(clock, GWL_STYLE) as u32 & WS_TABSTOP, 0);
             assert!(!content(clock).is_empty());
@@ -2577,4 +2591,286 @@ fn history_confirmation_uses_the_main_window_and_queues_one_request() {
     let _ = a.action(confirm);
     assert!(requests.try_recv().is_err());
     assert_eq!(a.jobs, 1);
+}
+
+fn power_args(target: &str, state: &str) -> [String; 3] {
+    [target.into(), "power".into(), state.into()]
+}
+fn enable_power(a: &mut App, index: usize, cli: bool) {
+    a.action(Act::Nav(Page::Settings)).unwrap();
+    let generation = a.power_generation;
+    a.action(Act::PowerPermission(index, false, generation))
+        .unwrap();
+    if cli {
+        a.action(Act::PowerPermission(index, true, generation))
+            .unwrap();
+    }
+    a.action(Act::Nav(Page::Home)).unwrap();
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn power_permissions_are_individual_passive_and_excluded_from_restores() {
+    let mut a = simulated();
+    assert_eq!(a.cli(&power_args("1", "on")), Err("powerDisabled"));
+    a.action(Act::Nav(Page::Settings)).unwrap();
+    assert_eq!(
+        a.action(Act::PowerPermission(0, true, 0)),
+        Err("powerDisabled")
+    );
+    enable_power(&mut a, 0, false);
+    assert_eq!(
+        a.cli(&power_args("1", "standby")),
+        Err("powerExternalDisabled")
+    );
+    assert_eq!(a.cli(&power_args("1", "off")), Err("powerExternalDisabled"));
+    assert_eq!(a.cli(&power_args("2", "on")), Err("powerDisabled"));
+    a.action(Act::Nav(Page::Settings)).unwrap();
+    a.action(Act::PowerPermission(0, true, 0)).unwrap();
+    let saved = serde_json::to_vec(&a.cfg).unwrap();
+    let loaded: Config = serde_json::from_slice(&saved).unwrap();
+    let key = a.current().id.clone();
+    assert!(loaded.devices[&key].power && loaded.devices[&key].external_sleep);
+    let restored = Config::restored(&saved).unwrap();
+    assert!(!restored.devices[&key].power && !restored.devices[&key].external_sleep);
+    a.action(Act::PowerPermission(0, false, 0)).unwrap();
+    a.action(Act::PowerPermission(0, false, 0)).unwrap();
+    assert!(!a.cfg.devices[&key].external_sleep);
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn power_one_screen_absolute_commands_and_diagnostics_agree() {
+    let mut a = simulated();
+    enable_power(&mut a, 1, true);
+    let name = a.name(1);
+    for (selector, state, expected, key) in [
+        ("2", "off", 4, "powerConfirmedOff"),
+        ("Vela 24", "off", 4, "powerConfirmedOff"),
+        (name.as_str(), "standby", 2, "powerConfirmedStandby"),
+        ("2", "standby", 2, "powerConfirmedStandby"),
+        ("2", "on", 1, "powerConfirmedOn"),
+        ("2", "on", 1, "powerConfirmedOn"),
+    ] {
+        a.cli(&power_args(selector, state)).unwrap();
+        assert_eq!((a.dialog, a.jobs), (Some(Dialog::Power), 0));
+        assert!(a.power_question.as_ref().unwrap().label.contains("Vela 24"));
+        assert!(a.action(Act::Select(2)).is_err());
+        a.action(Act::ConfirmPower).unwrap();
+        assert!(a.action(Act::ConfirmPower).is_err());
+        assert_eq!(a.jobs, 1);
+        assert_eq!(a.reading_status(), a.t("powerRequested"));
+        wait(&mut a);
+        assert!(!a.error && a.notice.contains(a.t(key)));
+        assert_eq!(a.selected, 0);
+        assert_eq!(a.panels[1].power, Some(expected));
+        assert!(
+            a.panels
+                .iter()
+                .enumerate()
+                .all(|(i, d)| i == 1 || d.power == Some(1))
+        );
+        assert!(a.cfg.changes.is_empty());
+        a.action(Act::Select(1)).unwrap();
+        a.send(engine::Job::Inspect(a.current().id.clone(), Some(0xd6)))
+            .unwrap();
+        wait(&mut a);
+        assert_eq!(a.info.values[&0xd6].unwrap().0, expected);
+        a.action(Act::Select(0)).unwrap();
+    }
+}
+
+#[test]
+fn power_menu_cancellation_last_screen_and_tray_are_distinct() {
+    use commands::{Power, PowerCommand::Set};
+    let mut a = simulated();
+    enable_power(&mut a, 0, false);
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        let home = Scene::compose(&a, 750, 540);
+        let power = home
+            .nodes
+            .iter()
+            .find(|n| n.action == Act::PowerMenu)
+            .unwrap();
+        let clock = home
+            .nodes
+            .iter()
+            .find(|n| n.action == Act::MonitorHistory)
+            .unwrap();
+        assert_eq!(power.icon, "power");
+        assert!(power.name.contains(&a.name(0)));
+        assert_eq!(
+            (power.rect.0, power.rect.1),
+            (clock.rect.0 + 38, clock.rect.1)
+        );
+        a.action(power.action).unwrap();
+        let tray = popup::scene(&a);
+        let quit = tray.nodes.iter().find(|n| n.action == Act::Quit).unwrap();
+        assert_eq!(
+            (quit.icon, quit.name.as_str()),
+            ("log-out", a.t("trayQuitApp"))
+        );
+        assert!(quit.name.contains("DDCFlow") && vector::has_icon(quit.icon));
+        assert!(
+            !tray
+                .nodes
+                .iter()
+                .any(|n| n.icon == "power" || n.action == Act::PowerMenu)
+        );
+        assert!(
+            tray.nodes
+                .iter()
+                .any(|n| n.action == Act::Hide && n.icon == "x")
+        );
+        assert!(
+            tray.nodes
+                .iter()
+                .any(|n| n.action == Act::Refresh && n.icon == "refresh-cw")
+        );
+        for mode in [Power::Standby, Power::Off] {
+            a.single = true;
+            a.request_power(0, Set(mode), None).unwrap();
+            let scene = Scene::compose(&a, 750, 540);
+            let confirm = scene
+                .nodes
+                .iter()
+                .find(|n| n.action == Act::ConfirmPower)
+                .unwrap();
+            assert!(confirm.name.contains(a.t("powerLast")) && confirm.name.contains("DDC/CI"));
+            check_page(&a);
+            a.action(Act::Cancel).unwrap();
+            assert!(a.power_question.is_none() && a.dialog.is_none());
+            assert_eq!(a.jobs, 0);
+        }
+    }
+    a.single = false;
+    a.panels.truncate(1);
+    a.request_power(0, Set(Power::Off), None).unwrap();
+    assert!(
+        a.power_question
+            .as_ref()
+            .unwrap()
+            .warnings(&a)
+            .contains(&"powerLast")
+    );
+    a.action(Act::Cancel).unwrap();
+    a.request_power(0, Set(Power::On), None).unwrap();
+    wait(&mut a);
+    assert_eq!(a.current().power, Some(1));
+}
+
+#[test]
+fn power_rechecks_after_confirmation_and_never_redirects() {
+    for case in 0..12 {
+        let mut a = simulated();
+        enable_power(&mut a, 0, true);
+        a.cli(&power_args("1", "off")).unwrap();
+        let before = a.current().id.clone();
+        match case {
+            0 => a.panels.clear(),
+            1 => a.panels.swap(0, 1),
+            2 => a.panels[0].blocked = true,
+            3 => a.panels[1].id = before,
+            4 => a.panels[1].number = "1".into(),
+            5 => a.cfg.devices.get_mut(&before).unwrap().external_sleep = false,
+            6 => a.cfg.devices.get_mut(&before).unwrap().power = false,
+            7 => a.read_only_start = true,
+            8 => a.layout_dirty = true,
+            9 => a.locked_save = true,
+            10 => a.power_generation += 1,
+            _ => a.panels[0].model = "Sample".into(),
+        }
+        assert!(a.action(Act::ConfirmPower).is_err());
+        assert!(a.power_question.is_none());
+        assert_eq!(a.jobs, 0);
+    }
+    let mut a = simulated();
+    enable_power(&mut a, 0, false);
+    a.request_power(
+        0,
+        commands::PowerCommand::Set(commands::Power::Standby),
+        None,
+    )
+    .unwrap();
+    a.selected = 1;
+    assert!(a.action(Act::ConfirmPower).is_err());
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn power_cli_has_no_implicit_or_ambiguous_targets_or_session_bypass() {
+    let mut a = simulated();
+    enable_power(&mut a, 0, true);
+    for line in [
+        "power off",
+        "1 power toggle",
+        "1 power 5",
+        "1 power off 2 power on",
+        "1 power off #",
+        "all power on",
+        "* power off",
+        "9 power on",
+        "1 b 30 1 power on",
+    ] {
+        assert!(
+            a.cli(
+                &line
+                    .split_whitespace()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>()
+            )
+            .is_err()
+        );
+    }
+    a.panels[1].model = a.panels[0].model.clone();
+    assert_eq!(a.cli(&power_args("Nova 27Q", "off")), Err("cliMonitor"));
+    a.read_only_start = true;
+    assert!(a.cli(&power_args("1", "on")).is_err());
+    a.cli(&power_args("1", "status")).unwrap();
+    wait(&mut a);
+    assert!(a.notice.contains(a.t("powerReadOn")));
+    a.read_only_start = false;
+    // Replace both endpoints before exercising real-mode policy with fake panels.
+    let (tx, rx) = std::sync::mpsc::channel();
+    a.worker.send = tx;
+    a.real = true;
+    a.manual = true;
+    a.start_args = power_args("1", "off").into();
+    a.finish_start();
+    assert!(a.dialog.is_none() && !a.unlocked && a.error);
+    a.unlocked = true;
+    a.cli(&power_args("1", "off")).unwrap();
+    a.unlocked = false;
+    assert_eq!(a.action(Act::ConfirmPower), Err("realNotice"));
+    assert!(rx.try_recv().is_err() && a.jobs == 0);
+}
+
+#[test]
+fn power_simulator_handles_unsupported_and_lost_link_until_manual_recovery() {
+    let mut a = simulated();
+    enable_power(&mut a, 3, true);
+    a.send(engine::Job::Test("demo-4".into(), Scenario::Partial))
+        .unwrap();
+    wait(&mut a);
+    a.cli(&power_args("4", "standby")).unwrap();
+    a.action(Act::ConfirmPower).unwrap();
+    wait(&mut a);
+    assert!(a.error && a.notice.contains(a.t("powerUnsupported")));
+    assert_eq!(a.panels[3].power, Some(1));
+    a.send(engine::Job::Test("demo-4".into(), Scenario::Normal))
+        .unwrap();
+    wait(&mut a);
+    a.cli(&power_args("4", "off")).unwrap();
+    a.action(Act::ConfirmPower).unwrap();
+    wait(&mut a);
+    assert!(a.error && a.notice.contains(a.t("powerSentUnreachable")));
+    assert_eq!(a.panels[3].power, None);
+    assert!(a.panels[3].blocked);
+    assert!(a.cli(&power_args("4", "on")).is_err());
+    assert_eq!(a.jobs, 0);
+    a.send(engine::Job::Test("demo-4".into(), Scenario::Normal))
+        .unwrap();
+    wait(&mut a);
+    assert_eq!(a.panels[3].power, Some(1));
 }

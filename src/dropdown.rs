@@ -537,3 +537,36 @@ fn scaled_picker_uses_the_same_edges_for_paint_and_hit_testing() {
         assert!(at(px(INSET + 5 * ROW, dpi)).is_none());
     }
 }
+
+#[cfg(test)]
+pub fn power_preview(a: &App, blocked: &[usize]) -> Scene {
+    let labels = a.power_choices();
+    let mut v = Choices {
+        decoration: Decoration::Plain,
+        items: &labels,
+        blocked,
+        marked: None,
+        focus: None,
+        first: 0,
+        rows: labels.len(),
+        width: 270,
+        colors: Colors::new(a.dark()),
+    };
+    v.select(1);
+    assert_eq!(v.focus, Some(if blocked.is_empty() { 0 } else { 3 }));
+    v.select(1);
+    assert_eq!(v.focus, Some(if blocked.is_empty() { 1 } else { 4 }));
+    v.scene()
+}
+
+#[test]
+fn keyboard_skips_locked_power_choices() {
+    let mut a = App::new(null_mut(), true);
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        for locked in [&[][..], &[0, 1, 2][..]] {
+            let _ = power_preview(&a, locked);
+        }
+    }
+    assert_eq!(a.jobs, 0);
+}

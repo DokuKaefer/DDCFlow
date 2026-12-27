@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## [0.4.4](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.4) · 27. Dezember 2026
+
+### Added
+
+* Unter **Einstellungen → Energiesteuerung** kannst du einzelne Monitore freigeben. Über **⏻** neben der Uhr schaltest du den ausgewählten Monitor ein, versetzt ihn in Standby, schaltest ihn aus oder fragst seinen Zustand ab. Vor Standby und Ausschalten erscheint eine Rückfrage.
+* Die Befehlszeile kennt `power on`, `power standby`, `power off` und `power status` für genau einen Monitor. Standby und Ausschalten per Befehlszeile brauchen eine zusätzliche Freigabe. Bei unterbrochener DDC/CI-Verbindung musst du den Monitor eventuell am Gerät einschalten.
+
+### Changed
+
+* Eine Tür mit Pfeil kennzeichnet im Schnellmenü **DDCFlow beenden**. Die Monitore bleiben dabei unverändert.
+
 ## [0.4.3](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.3) · 27. Dezember 2026
 
 ### Added

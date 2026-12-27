@@ -47,7 +47,9 @@ pub fn incoming(lp: isize) -> isize {
         } else if a.dialog.is_some() || a.nav_dirty {
             return Err("trayLocked");
         } else {
-            if args == ["--diagnose"] {
+            // The power dialog names the device and command and is the sole
+            // confirmation. App::cli rechecks the session and per-panel grants.
+            if args == ["--diagnose"] || commands::power_args(&args).is_some() {
                 a.action(Act::Open)?;
             } else if a.real && (!a.can_automate() || !a.confirm(a.t("appOpen"), a.t("warn"))) {
                 return Err("declined");
