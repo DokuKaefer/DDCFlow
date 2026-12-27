@@ -129,6 +129,8 @@ Zurückgestellt. Die Versionen 0.4.0 bis 0.4.2 sind unsigniert. Die [SignPath Fo
 
 ## Bilder für die READMEs
 
+Auf der GitHub-Startseite steht die englische [README.md](../README.md). Die deutsche Fassung liegt in [README.de.md](../README.de.md). Bei Releases beide Fassungen aktualisieren und die Sprachlinks prüfen. Für die Links aus 0.4.0 bleiben [README.en.md](../README.en.md) als Wegweiser und der Anker `erste-schritte` in der englischen README erhalten. Das mitgelieferte Handbuch stammt weiterhin aus `GUIDE.md`.
+
 Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnellsteuerung, Werteverlauf, Helligkeitsabgleich und XML-Import. Das Element `picture` wählt je nach Farbschema die dunkle oder helle Variante. Die Programmoberfläche rendert jedes Bild direkt in einen Speicherpuffer. Die Aufnahme erfasst weder den Windows-Desktop noch andere Fenster. Der Test verwendet nur die isolierte Simulation, eine feste Beispielhistorie und erfundene XML-Einträge.
 
 1. In der lokalen Testumgebung `DDCFLOW_README` für den Testprozess auf `1` setzen und `cargo test --locked --release --bin DDCFlow-Preview paint::render_readme_views -- --exact` ausführen. Die BMP-Dateien mit dem Präfix `readme-` liegen anschließend unter `out/views`.

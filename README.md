@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="README.en.md">English</a>
+  <strong>English</strong> · <a href="README.de.md">Deutsch</a>
 </p>
 
 <p align="center"><img src="docs/mark.svg" width="82" height="82" alt=""></p>
 <h1 align="center">DDCFlow</h1>
 <p align="center">
-  <strong>Mit einem Profil vom Desktop-PC zum Notebook wechseln.</strong><br>
-  Wähle für jeden Bildschirm den passenden Eingang und regle Helligkeit, Kontrast und Lautstärke direkt in Windows.
+  <strong>Switch every monitor from your desktop to your laptop with one profile.</strong><br>
+  Choose the input for each display and adjust brightness, contrast and volume from Windows.
 </p>
 
 <p align="center">
@@ -14,235 +14,237 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-Setup-x64.exe"><img src="docs/setup-de.svg" height="48" alt="Windows-Setup für x64 herunterladen"></a><br>
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3.zip">ZIP ohne Installation</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-Setup-x64.exe"><img src="docs/setup-en.svg" height="48" alt="Download Windows setup for x64"></a><br>
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3.zip">App ZIP</a> &nbsp; · &nbsp;
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-StreamDeck.zip">Stream Deck</a> &nbsp; · &nbsp;
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/latest">Release v0.4.3</a> &nbsp; · &nbsp;
   <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-SHA256SUMS.txt">SHA-256</a>
 </p>
 <p align="center">
-  <a href="#erste-schritte">Erste Schritte</a> ·
-  <a href="#profile-und-verlauf">Profile und Verlauf</a> ·
-  <a href="#schnellmenü-und-mausrad">Schnellmenü</a> ·
-  <a href="#automatisierung">Automatisierung</a> ·
-  <a href="#von-clickmonitorddc-wechseln">XML-Import</a> ·
-  <a href="#stream-deck-und-lokale-api">Stream Deck</a> ·
-  <a href="#fehler-beheben">Fehler beheben</a><br>
-  <a href="GUIDE.md">Handbuch</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="#datenschutz">Datenschutz</a> ·
-  <a href="LICENSE">Lizenz</a>
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#profiles-and-history">Profiles and history</a> ·
+  <a href="#tray-and-mouse-controls">Tray</a> ·
+  <a href="#automation">Automation</a> ·
+  <a href="#import-from-clickmonitorddc">XML import</a> ·
+  <a href="#stream-deck-and-local-api">Stream Deck</a> ·
+  <a href="#troubleshooting">Troubleshooting</a><br>
+  <a href="GUIDE.md">Manual (DE)</a> ·
+  <a href="CHANGELOG.md">Changelog (DE)</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="LICENSE">License</a>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/home-de-dark.png">
-    <img src="docs/screens/home-de-light.png" width="100%" alt="Vier simulierte Monitore in ihrer Windows-Anordnung. Der mittlere Bildschirm ist ausgewählt und auf 56 % Helligkeit eingestellt.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/home-en-dark.png">
+    <img src="docs/screens/home-en-light.png" width="100%" alt="Four simulated monitors in their Windows layout. The center display is selected and its brightness is set to 56%.">
   </picture>
-  <br><sub>Simulation mit vier Bildschirmen. Wähle einen Monitor, um Eingang, Helligkeit, Kontrast oder Lautstärke zu ändern.</sub>
+  <br><sub>Demo with four displays. Select one to change its input, brightness, contrast or volume.</sub>
 </p>
 
 > [!IMPORTANT]
-> **DDCFlow wurde mit KI-Unterstützung entwickelt.** Ein unabhängiges Sicherheitsaudit liegt nicht vor. Wir empfehlen, die Funktionen zunächst in der Simulation auszuprobieren. Prüfe vor dem ersten Eingangswechsel, wie du den bisherigen Anschluss am Monitor manuell wieder auswählst. Bei einem Eingang ohne Signal kann der Bildschirm dunkel bleiben.
+> **DDCFlow was developed with AI assistance.** It has not undergone an independent security audit. We recommend trying the features in Simulation first. Before switching inputs for the first time, make sure you know how to select the original input using the monitor’s controls. The screen may stay blank if the selected input has no signal.
 
-## Erste Schritte
+<a name="erste-schritte"></a>
 
-DDCFlow ist für Windows 10 und 11 (x64) ausgelegt. Um echte Monitore zu steuern, muss **DDC/CI** im Bildschirmmenü aktiviert sein. Welche Funktionen verfügbar sind, hängt vom Monitor und der Verbindung ab. Jeder Rechner braucht eine eigene Bildverbindung zu den Monitoren, die er nutzen soll.
+## Getting started
 
-| Variante | So startest du |
+DDCFlow targets Windows 10 and 11 (x64). To control real displays, enable **DDC/CI** in each monitor’s menu. Available controls depend on the monitor and the connection. Each computer needs a video connection to every display it will use.
+
+| Download | How to start |
 | --- | --- |
-| [Windows-Setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-Setup-x64.exe) | Installiere DDCFlow für dein Windows-Konto. Startmenüeintrag, optionales Desktopsymbol und Autostart im Infobereich sind im Setup enthalten. |
-| [ZIP ohne Installation](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3.zip) | Entpacke das gesamte Archiv. Starte `DDCFlow-0.4.3.exe`. Die Einstellungen liegen zunächst im Benutzerordner. Den portablen Modus kannst du später einschalten. |
+| [Windows setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-Setup-x64.exe) | Install DDCFlow for your Windows account. Setup adds a Start menu entry and offers a desktop shortcut and the option to start in the tray at sign-in. |
+| [App ZIP](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3.zip) | Extract the entire archive and run `DDCFlow-0.4.3.exe`. Settings go to your user folder by default. You can enable portable mode later. |
 
-**Teststand für 0.4.3** · Wir haben diese Version unter Windows 11 (x64) mit simulierten Monitoren getestet. Tests unter Windows 10, mit echten Monitoren bei unterschiedlicher Skalierung, mit Dockingstationen und mit einem physischen Stream Deck stehen noch aus. Auch ein vollständiger Test mit der Windows-Sprachausgabe ist noch offen.
+**Testing for 0.4.3** · We tested this version on Windows 11 (x64) with simulated monitors. We haven’t yet tested it on Windows 10, with physical displays at different scaling settings, with docking stations or with a physical Stream Deck. A full walkthrough with Windows Narrator is also pending.
 
-**Vor dem Start** · App und Setup sind nicht digital signiert. Vergleiche die SHA-256-Prüfsumme deines Downloads mit der [Prüfsummenliste](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-SHA256SUMS.txt). Bei einer Abweichung starte die Datei nicht.
+**Before you start** · The app and installer are unsigned. Compare the SHA-256 hash of your download with the [published checksums](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-SHA256SUMS.txt). If the values differ, do not run the file.
 
-[Quellcode als ZIP · v0.4.3](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.4.3.zip) · [Abhängigkeiten und Build-Anleitung](docs/SOURCES-0.4.3.md) · [Lizenzen der Laufzeitbibliotheken](licenses/Runtime-0.4.3.txt)
+[Source ZIP · v0.4.3](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.4.3.zip) · [Dependency sources and build instructions](docs/SOURCES-0.4.3.md) · [Runtime licences](licenses/Runtime-0.4.3.txt)
 
-### In einer Minute ausprobieren
+### Try it in a minute
 
-1. **Simulation starten.** Ohne gespeicherte Auswahl öffnet DDCFlow die Demo. Du erkennst sie am Zusatz **Demo** unter **Changelog**. Deine Einstellungen für Windows-Monitore bleiben getrennt.
-2. **Profil wechseln.** Klicke im Schnellwechsel auf **Notebook** und dann auf **Konsole**. Beobachte, wie nur der rechte Monitor zu HDMI 1 wechselt.
-3. **Einen Wert zurückholen.** Wähle **Mitte**, ändere die Helligkeit mit dem Mausrad und warte nach dem Scrollen 1,5 Sekunden. Öffne das Uhrsymbol neben **Mitte** und klicke den vorherigen Prozentwert an. Bestätige die Wiederherstellung.
+1. **Start in Simulation.** With no saved mode, DDCFlow opens the demo. Look for **Demo** below **Changelog**. Your settings for Windows monitors stay separate.
+2. **Switch profiles.** Under **Quick switch**, select **Laptop**, then **Console**. Watch just the right display switch to HDMI 1.
+3. **Restore a value.** Select **Center**, adjust brightness with the mouse wheel and pause for 1.5 seconds. Open the clock next to **Center**, select the previous percentage and confirm.
 
-### Windows-Monitore einrichten
+### Set up Windows monitors
 
-Für einen ersten Lesetest beende DDCFlow im Infobereich und starte die installierte `DDCFlow.exe` mit `--read-only`. Wähle **Einstellungen → Betriebsart → Windows-Monitore verwenden**. Über **Identifizieren** ordnest du die Bildschirme zu. Unter **Diagnose → Werte auslesen** siehst du, welche Funktionen über die aktuelle Verbindung antworten.
+For a read-only check, quit DDCFlow from the tray and start the installed `DDCFlow.exe` with `--read-only`. Choose **Settings → Operating mode → Use Windows monitors**. Select **Identify** to match the tiles to your displays. **Diagnostics → Read values** shows which controls respond over your current connection.
 
-| Betriebsart | Was du damit tun kannst |
+| Mode | What you can do |
 | --- | --- |
-| **Nur lesen** | Monitore abfragen und Profile bearbeiten. Mit `--read-only` bleibt die Gerätesteuerung bis zum Beenden gesperrt. |
-| **Direktsteuerung** | Eingänge und Werte im Fenster oder im Schnellmenü ändern. Wenn du zuletzt Windows-Monitore ausgewählt hast, ist dieser Modus beim normalen Start aktiv. |
-| **Automatik freigeben** | Zusätzlich Zeitpläne, Programmregeln, Helligkeitsabgleich und externe Steuerung für die laufende Sitzung zulassen. Prüfe vorher alle Ziele. |
+| **Read only** | Read monitor values and edit profiles. Starting with `--read-only` keeps monitor changes locked until you quit. |
+| **Manual control** | Change inputs and values in the main window or tray. This is the normal startup mode when you previously selected Windows monitors. |
+| **Enable automation** | Also allow schedules, application rules, brightness sync and external control for the current session. Review your targets first. |
 
-Starte DDCFlow nach dem Lesetest ohne `--read-only` neu, um die Monitore zu steuern. **Automatik sperren** lässt die Direktsteuerung aktiv. Wähle **Nur lesen**, um auch manuelle Änderungen zu sperren. Solange DDCFlow im Infobereich weiterläuft, bleibt die Sitzung bestehen.
+To control real displays after a read-only check, restart DDCFlow without `--read-only`. **Lock automation** leaves manual control available. Choose **Read only** to block manual changes too. Your session continues while DDCFlow runs in the tray.
 
 <details>
-<summary>DDCFlow aktualisieren und vorhandene Einstellungen übernehmen</summary>
+<summary>Updating DDCFlow and transferring existing settings</summary>
 
-**Update auf 0.4.3** · Beende DDCFlow über den Infobereich. Das Setup erkennt die bisherige Installation und behält deine Einstellungen und Profile. Wenn du die ZIP-Version mit portabler Speicherung verwendest, entpacke sie in denselben Ordner und passe deine Verknüpfungen an den neuen Dateinamen an.
+**Updating to 0.4.3** · Quit DDCFlow from the system tray first. Setup detects the previous installation and keeps your settings and profiles. If you use the ZIP with portable storage, extract it into the same folder and update your shortcuts to point to the new executable.
 
-**Bei einem direkten Wechsel von 0.3.15** erstelle eigene Profilverknüpfungen neu, da die installierte Datei nun `DDCFlow.exe` heißt. Für den Umstieg von einer separat installierten Ausgabe siehe [Installation und Datenübernahme](GUIDE.md#start).
+**If you are upgrading directly from 0.3.15**, recreate your profile shortcuts because the installed program is now called `DDCFlow.exe`. If a separate edition already uses the same Start menu shortcut, rename that shortcut and choose an empty folder for this installation.
 
-Bei einer separaten älteren Installation kannst du die [Einstellungen übernehmen](GUIDE.md#vorhandene-einstellungen-übernehmen). Prüfe anschließend die Zuordnung aller Monitore und die aktiven Regeln.
+To copy settings from a separate older installation, see the [migration guide in German](GUIDE.md#vorhandene-einstellungen-übernehmen). Review the display mappings and active rules afterwards.
 
 </details>
 
-## Profile und Verlauf
+## Profiles and history
 
-### Ein Profil für jeden Rechner
+### One profile per computer
 
-Mit **Profile → Neues Profil** beginnst du mit einer leeren Zuordnung. Wenn alle Bildschirme bereits die richtigen Eingänge verwenden, wähle **Monitore → Schnellwechsel → Neues Profil**. So übernimmst du die bestätigten Eingänge. Speichern allein schaltet keinen Monitor um.
+Choose **Profiles → New profile** to start with no assignments. If the displays are already using the inputs you want, choose **Monitors → Quick switch → New profile** to capture the confirmed inputs. Saving a profile leaves the active inputs unchanged.
 
-Die drei Profile aus der Simulation zeigen, wie du auch nur einen Teil deines Schreibtischs umschaltest.
+The three demo profiles show how to switch all your displays or just one.
 
-| Profil | Mitte, oben und links | Rechts |
+| Profile | Center, top and left | Right |
 | --- | --- | --- |
-| **Notebook** | DisplayPort 1 | DisplayPort 1 |
+| **Laptop** | DisplayPort 1 | DisplayPort 1 |
 | **Desktop** | HDMI 1 | HDMI 1 |
-| **Konsole** | Unverändert | HDMI 1 |
+| **Console** | Unchanged | HDMI 1 |
 
-Wähle für deine eigenen Profile die tatsächlich verkabelten Anschlüsse. Unter **Eingänge** kannst du Monitore umbenennen und einem Anschluss einen verständlichen Namen geben. Markiere häufig verwendete Profile mit dem Stern, damit sie im Schnellmenü erscheinen.
+Choose the actual connections for your own profiles. Under **Inputs**, you can rename displays and give each port a descriptive label. Use the star to add your favorite profiles to the tray menu.
 
 <details>
-<summary>Profil „Konsole“ im Editor ansehen</summary>
+<summary>See the Console profile in the editor</summary>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/editor-de-dark.png">
-    <img src="docs/screens/editor-de-light.png" width="100%" alt="Beim Profil Konsole bleiben drei Monitore unverändert. Nur der rechte wechselt auf HDMI 1.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/editor-en-dark.png">
+    <img src="docs/screens/editor-en-light.png" width="100%" alt="The Console profile switches only the right display to HDMI 1. The other three remain unchanged.">
   </picture>
 </p>
 
 </details>
 
-### Einen früheren Wert wiederherstellen
+### Restore an earlier value
 
-**Verlauf → Werteänderungen** zeigt die letzten 100 erfolgreichen Änderungen an Helligkeit, Kontrast und Lautstärke. Mit dem **Uhrsymbol am Monitor** öffnest du direkt dessen Verlauf. Über **Alle Werte** filterst du nach einer bestimmten Einstellung.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/history-de-dark.png">
-    <img src="docs/screens/history-de-light.png" width="100%" alt="Der Verlauf zeigt die Änderung der Helligkeit von 50 auf 56 Prozent durch das Mausrad sowie zwei weitere Wertänderungen.">
-  </picture>
-</p>
-
-Im ersten Eintrag ist die Helligkeit von **50 % auf 56 %** gestiegen. Klicke links vom Pfeil auf **50 %**, prüfe Monitor und Zielwert und wähle **Bestätigen**. Die erfolgreiche Wiederherstellung wird als neuer Eintrag gespeichert. Bei aktivem Helligkeitsabgleich können weitere Bildschirme dem Wert folgen.
-
-Mausradschritte wirken sofort. DDCFlow fasst sie pro Monitor und Regler nach **1,5 Sekunden Pause** zusammen. Kommst du innerhalb derselben Bewegung zum Ausgangswert zurück, entsteht kein Eintrag. Unter **Automatisierungen** findest du getrennt davon die letzten 100 automatischen Vorgänge und ihre Ergebnisse.
-
-## Schnellmenü und Mausrad
-
-Ein **Rechtsklick** auf das DDCFlow-Symbol im Infobereich öffnet die Schnellsteuerung. Wähle oben den Monitor, passe einen Wert an oder rufe einen Favoriten auf. Die Stecknadel hält das Menü beim Wechsel in eine andere App offen. Ein **Linksklick** auf das DDCFlow-Symbol bringt dich zurück ins Hauptfenster.
+**History → Value changes** lists the last 100 successful changes to brightness, contrast and volume. The **clock next to the monitor name** opens that display’s history. Use **All values** to filter by control.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/tray-de-dark.png">
-    <img src="docs/screens/tray-de-light.png" width="430" alt="Schnellsteuerung für den mittleren Monitor mit drei Reglern, Eingang und den Favoriten Notebook und Desktop.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/history-en-dark.png">
+    <img src="docs/screens/history-en-light.png" width="100%" alt="The first entry shows the mouse wheel changing brightness from 50 to 56 percent. Contrast and volume changes follow.">
   </picture>
 </p>
 
-Unter **Steuerung** kannst du Mausrad und Mittelklick für einen Monitor oder eine Gruppe belegen. Möchtest du beim Lesen die Helligkeit ändern, kannst du dafür zum Beispiel **Strg + Alt + Mausrad** einrichten. Die Bildschirmanzeige blendet den Wert kurz ein. Über **Taskleistensymbole** lässt sich ein Wert dauerhaft neben der Uhr anzeigen.
+In the first entry, brightness went from **50% to 56%**. Select **50%** to the left of the arrow, check the monitor and value, then select **Confirm**. A successful restore adds a new entry. If you restore brightness on a sync source, other displays in the group may follow.
 
-## Automatisierung
+Mouse wheel changes take effect immediately. After a **1.5-second pause**, DDCFlow groups the steps for each display and control into one entry. Returning to the original value in the same gesture leaves no entry. **Automations** keeps a separate list of the last 100 runs and their outcomes.
 
-### Helligkeit mehrerer Monitore abgleichen
+## Tray and mouse controls
 
-Lege unter **Steuerung → Monitorgruppen** eine Gruppe an. Wähle in **Automatisierung** die Funktion **Helligkeit synchronisieren**, den Quellmonitor und die Zielgruppe. Im Beispiel gibt **Mitte** die Helligkeit vor. **Links** und **Rechts** folgen, während **Oben** unabhängig bleibt.
+**Right-click** the DDCFlow icon in the Windows notification area to open quick controls. Choose a monitor at the top, adjust a value or activate a favorite profile. Pin the menu to keep it open when you switch apps. **Left-click** the DDCFlow icon to return to the main window.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/tray-en-dark.png">
+    <img src="docs/screens/tray-en-light.png" width="430" alt="Quick controls for the center display with three sliders, an input selector and two favorite profiles, Laptop and Desktop.">
+  </picture>
+</p>
+
+Under **Controls**, assign the mouse wheel and middle button to one monitor or a group. For example, set up **Ctrl + Alt + wheel** to adjust brightness while reading. The on-screen display briefly shows the new value. Under **Tray icons**, you can keep a value visible next to the clock.
+
+## Automation
+
+### Match brightness across displays
+
+Create a group in **Controls → Monitor groups**. Under **Automation**, choose **Sync brightness**, a source display and a target group. In this example, **Left** and **Right** follow the brightness of **Center**. **Top** stays independent.
 
 <details>
-<summary>Quelle und Zielmonitore im Helligkeitsabgleich ansehen</summary>
+<summary>See the source and targets in the brightness sync dialog</summary>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/sync-de-dark.png">
-    <img src="docs/screens/sync-de-light.png" width="100%" alt="Die türkise Quelle Mitte steuert die blauen Zielmonitore Links und Rechts. Der obere Bildschirm ist nicht verknüpft.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/sync-en-dark.png">
+    <img src="docs/screens/sync-en-light.png" width="100%" alt="The teal center monitor is the source. The blue left and right displays follow it. The top display is unlinked.">
   </picture>
 </p>
 
 </details>
 
-### Zeitpläne und Programmregeln
+### Schedules and application rules
 
-- **Abends dimmen.** Lege unter **Neuer Zeitplan** einen Termin zum Sonnenuntergang an. Wähle einen Ort über die Offline-Suche, die gewünschten Wochentage, die Zielgruppe und einen Helligkeitswert. Mit einem Übergang ändert sich der Wert schrittweise.
-- **Beim Programmstart wechseln.** Unter **Automatisierung → Regeln** kannst du eine Anwendung auswählen und beim Start oder Maximieren ein Profil aufrufen. Ein Folgeprofil legt fest, was danach passieren soll.
-- **Eine Pause einlegen.** Mit **Einmal überspringen** setzt du einen einzelnen Termin aus. Der **Urlaubsmodus** pausiert die Automatisierung für einen Zeitraum.
+- **Dim your displays in the evening.** Choose **New schedule** and select sunset. Use the offline city search, choose the days, target group and brightness level, then set a gradual transition.
+- **Switch when an app opens.** Under **Automation → Rules**, choose an app and a profile to activate when the app starts or its window is maximized. Choose a follow-up profile for when the condition ends.
+- **Take a break.** Select **Skip once** to miss a single occurrence. **Vacation mode** pauses automation for a date range.
 
-Zeitpläne benötigen eine laufende App. Der Infobereich genügt. Verpasste Termine werden nicht nachgeholt.
+Schedules require DDCFlow to be running. Keeping it in the tray is enough. Missed events are skipped.
 
-## Von ClickMonitorDDC wechseln
+## Import from ClickMonitorDDC
 
-Öffne **Profile → ClickMonitorDDC XML Konfig importieren** und wähle deine `ClickMonitorDDC.xml`. Prüfe vor dem Import die Zuordnung der Monitore und die vorgeschlagenen Profilnamen. DDCFlow übernimmt reine Eingangswechsel. Gemischte Befehle und einzelne Helligkeitsbefehle werden übersprungen. Der Import legt Profile an und lässt die aktiven Eingänge unverändert.
+Select **Profiles → Import ClickMonitorDDC XML settings** and choose your `ClickMonitorDDC.xml`. Review the display mappings and suggested profile names. DDCFlow imports entries that only switch inputs. It skips mixed commands and brightness changes. Importing creates profiles and leaves the active inputs unchanged.
 
 <details>
-<summary>Import mit zwei passenden Einträgen und einem übersprungenen Befehl ansehen</summary>
+<summary>See two valid entries and one skipped command</summary>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/import-de-dark.png">
-    <img src="docs/screens/import-de-light.png" width="100%" alt="Zwei Eingangswechsel sind zum Import ausgewählt. Ein Helligkeitsbefehl wird mit Begründung übersprungen.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/import-en-dark.png">
+    <img src="docs/screens/import-en-light.png" width="100%" alt="Two input switches are selected for import. A brightness command is skipped with an explanation.">
   </picture>
 </p>
 
 </details>
 
-## Stream Deck und lokale API
+## Stream Deck and local API
 
-1. Entpacke das [Stream-Deck-Modul](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-StreamDeck.zip) für Stream Deck ab Version 7.1. Lass DDCFlow während der Verwendung laufen.
-2. Aktiviere **Einstellungen → Stream Deck und lokale API → Lokalen Zugriff erlauben**. Über **API-Test öffnen** kannst du die Verbindung prüfen und Profile auslesen, ohne etwas umzuschalten.
-3. Der erste Tastendruck wählt das erste Profil. Halte die Taste mindestens **0,75 Sekunden** gedrückt, um weiterzublättern. Ein kurzer Druck fordert das ausgewählte Profil an. Eine Rückfrage in DDCFlow kann noch ausstehen.
+1. Extract the [Stream Deck module](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.4.3/DDCFlow-0.4.3-StreamDeck.zip) for Stream Deck 7.1 or later. Keep DDCFlow running while you use it.
+2. Enable **Settings → Stream Deck and local API → Allow local access**. Choose **Open API tester** to check the connection and read the profile list without switching inputs.
+3. The first press selects the first profile. Hold the key for at least **0.75 seconds** to cycle through profiles. Tap to request the selected profile. You may still need to confirm the switch in DDCFlow.
 
-Für externe Profilwechsel an Windows-Monitoren muss die Automatik freigegeben sein. Die lokale API erlaubt Programmen unter deinem Windows-Konto, Profilnamen und Monitorwerte abzufragen. Schalte sie nur ein, wenn du sie nutzt.
+External profile requests for Windows monitors require automation to be enabled. The local API lets programs running under your Windows account read profile names and monitor values. Enable it only when needed.
 
 <details>
-<summary>Desktopverknüpfungen und PowerShell-Befehle</summary>
+<summary>Desktop shortcuts and PowerShell commands</summary>
 
-Wähle beim gewünschten Profil **Desktopverknüpfung erstellen**. Im Profileditor kannst du auch eine eigene Tastenkombination hinterlegen. Öffne DDCFlow zuerst. Für externe Profilaufrufe und globale Tastenkürzel an Windows-Monitoren muss die Automatik für die Sitzung freigegeben sein.
+Choose **Create desktop shortcut** for the profile you want. You can also assign a keyboard shortcut in the profile editor. Open DDCFlow first. External profile requests and global shortcuts for Windows monitors require automation to be enabled for the session.
 
-Diese Beispiele kannst du im Installationsordner einzeln ausführen.
+Run the following examples individually from the installation folder.
 
-| Befehl | Wirkung |
+| Command | Effect |
 | --- | --- |
-| `.\DDCFlow.exe --sandbox` | Öffnet eine isolierte Simulation ohne gespeicherte Einstellungen. |
-| `.\DDCFlow.exe --sandbox --api-test` | Öffnet den API-Test mit erfundenen Antworten. |
-| `.\DDCFlow.exe --read-only` | Startet bei geschlossener App mit gesperrter Gerätesteuerung. |
-| `.\DDCFlow.exe --profile "Notebook"` | Fordert das gleichnamige Profil an. Bei freigegebener Steuerung kann dies echte Eingänge umschalten. |
+| `.\DDCFlow.exe --sandbox` | Opens an isolated simulation without saved settings. |
+| `.\DDCFlow.exe --sandbox --api-test` | Opens the API tester with simulated responses. |
+| `.\DDCFlow.exe --read-only` | Starts with monitor changes locked. Quit any running instance first. |
+| `.\DDCFlow.exe --profile "Laptop"` | Requests the named profile. This can switch real inputs when control is enabled. |
 
 </details>
 
-## Fehler beheben
+## Troubleshooting
 
-| Beobachtung | Nächster Schritt |
+| What you see | What to try |
 | --- | --- |
-| Der Bildschirm bleibt nach dem Wechsel dunkel. | Stelle den vorherigen Eingang am Bildschirm selbst wieder ein. Prüfe, ob der andere Rechner ein Signal liefert. |
-| DDCFlow zeigt **Gesendet**. | Klicke auf **Neu einlesen**. Erst die Rückmeldung des Monitors zeigt, welchen Eingang er meldet. |
-| Ein Eingang fehlt. | Wähle **Eingänge → Eingänge neu erkennen**. Prüfe DDC/CI am Gerät und teste eine direkte Verbindung ohne Dock oder Adapter. |
-| Ein einzelner Regler reagiert nicht. | Öffne **Diagnose → Werte auslesen**. Im VCP-Explorer kannst du einzelne Funktionen über **Code lesen** abfragen, etwa `0x10` für die Helligkeit. |
-| Der alte Prozentwert ist ausgegraut. | Prüfe, ob der Monitor erreichbar ist, der Regler unterstützt wird und Änderungen erlaubt sind. Ist der Zielwert bereits eingestellt, bleibt die Schaltfläche ebenfalls gesperrt. |
+| The screen stays blank after switching. | Select the previous input using the monitor buttons. Check whether the other computer is sending a video signal. |
+| DDCFlow shows **Sent**. | Select **Refresh** to see which input the monitor reports. |
+| An input is missing. | Choose **Inputs → Detect inputs again**. Check DDC/CI on the display and try a direct connection without a dock or adapter. |
+| A slider has no effect. | Open **Diagnostics → Read values**. In the VCP explorer, use **Read code** to query one function, such as `0x10` for brightness. |
+| A previous percentage is unavailable. | Check that the monitor is connected, the control is supported and changes are allowed. The button is also disabled if the display is already at the target value. |
 
-## Datenschutz
+## Privacy
 
-**Update-Suche** · Unter **Einstellungen → Updates** prüfst du mit **Nach Updates suchen** einmalig die neueste reguläre Version. Nach erfolgreicher Suche kannst du die gefundene Version direkt unter dem Ergebnis auf GitHub öffnen, auch wenn sie schon installiert ist. **Änderungen anzeigen** zeigt bei einer neuen Version einen kurzen Auszug mit den wichtigsten Änderungen. Die automatische Suche ist anfangs ausgeschaltet. Ein Klick auf **Bestätigen** im Hauptfenster schaltet sie ein. Mit **Abbrechen** oder der Esc-Taste bleibt sie aus. Wähle zwischen täglich, wöchentlich und alle 30 Tage. Eine Glocke beim Changelog und im Infobereich führt zu den Änderungen. [So funktionieren die Hinweise](GUIDE.md#nach-updates-suchen).
+**Update checks** · Choose **Settings → Updates → Check for updates** to check the latest stable release once. After a successful check, use the link below the result to open that release on GitHub, even if it is already installed. When an update is available, **View changes** shows a short summary with the main changes. Automatic checks are off by default. Click **Confirm** once in the main window to turn them on. Choose **Cancel** or press Esc to leave them off. You can choose once a day, once a week or every 30 days. A bell by the changelog and in the tray menu leads to the changes. Choose **Later** to hide the reminder until the next successful check or **Skip this version** to dismiss it for that release.
 
-Bei einer Prüfung sieht GitHub deine IP-Adresse. DDCFlow fragt ohne Anmeldung und Cookies an und sendet weder Geräte- noch Nutzungsdaten oder eine Installationskennung. Der Versionsvergleich erfolgt lokal. Erst ein Klick auf den Versionslink oder auf **Release auf GitHub öffnen** startet deinen Browser mit dessen eigenen Datenschutzeinstellungen. Der Hinweis ist keine unabhängige Bestätigung der Freigabe. DDCFlow lädt und installiert keine Updates.
+GitHub sees your IP address during each check. DDCFlow uses no sign-in or cookies and sends no device data, usage data or installation ID. It compares versions locally. Your browser opens only when you click the version link or **Open release on GitHub**. Your browser’s own privacy settings apply. The notice does not independently verify the release. DDCFlow never downloads or installs updates.
 
-DDCFlow speichert die Einstellungen für Simulation und Windows-Monitore getrennt. Sicherungen können eigene Namen, Gerätezuordnungen, Verlauf und einen gewählten Ort enthalten. Prüfe auch Diagnoseberichte vor der Weitergabe. Die Screenshots auf dieser Seite verwenden ausschließlich simulierte Monitore und Beispieldaten.
+DDCFlow stores separate settings for Simulation and Windows monitors. Backups can contain your labels, display mappings, history and chosen location. Review diagnostic reports before sharing them. All screenshots on this page use simulated displays and example data.
 
 <details>
-<summary>Speicherort wechseln und Einstellungen sichern</summary>
+<summary>Change storage location and back up settings</summary>
 
-Wähle **Einstellungen → Konfiguration sichern → JSON exportieren**. Über **Sicherungen öffnen** findest du die gespeicherten Dateien. Bei **JSON importieren** kannst du die Monitorzuordnung vor der Wiederherstellung prüfen. Dein lokaler Verlauf bleibt erhalten.
+Choose **Settings → Configuration backups → Export JSON**. Use **Open backups** to find the saved files. When you select **Import JSON**, you can check display mappings before restoring settings. Your local history is preserved.
 
-Mit **Portablen Modus verwenden** speicherst du deine Daten neben der Programmdatei. Prüfe vor dem Wechsel, ob am Ziel bereits Einstellungen liegen. Vor dem Überschreiben legt DDCFlow eine Sicherung an. Wenn du DDCFlow weitergeben möchtest, verwende das unveränderte ZIP aus dem Release. So bleiben deine Einstellungen und Sicherungen bei dir.
+Choose **Use portable mode** to store data alongside the executable. Check for existing settings at the destination before switching. DDCFlow creates a backup before replacing them. If you want to share DDCFlow, use the original ZIP from the release so your settings and backups stay private.
 
 </details>
 
 <details>
-<summary>Wie beende ich DDCFlow vollständig?</summary>
+<summary>How do I quit DDCFlow completely?</summary>
 
-Öffne das Schnellmenü mit einem Rechtsklick auf das DDCFlow-Symbol und wähle unten rechts **Beenden**. Wenn du das Fenster nur in den Infobereich schließt, laufen freigegebene Zeitpläne und Regeln weiter.
+Right-click the DDCFlow icon in the tray and choose **Quit** in the lower right. Closing the window to the tray keeps enabled schedules and rules running.
 
 </details>
 
-[Handbuch](GUIDE.md) · [Daten und Sicherungen](GUIDE.md#daten-und-sicherungen) · [Quellcode zu v0.4.3](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.3) · [Lizenz](LICENSE) · [Drittsoftware und Ortsdaten](licenses/Dependencies.md) · [Symbole](licenses/Lucide.txt)
+[Manual in German](GUIDE.md) · [Source code for v0.4.3](https://github.com/DokuKaefer/DDCFlow/tree/v0.4.3) · [License](LICENSE) · [Dependencies and city data](licenses/Dependencies.md) · [Icons](licenses/Lucide.txt)
