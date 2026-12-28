@@ -1529,6 +1529,23 @@ fn fades_across_midnight_conflict_only_on_shared_values() {
 }
 
 #[test]
+fn storage_change_can_be_found_by_the_new_file_name_in_every_language() {
+    let mut a = simulated();
+    a.action(Act::Nav(Page::News)).unwrap();
+    for code in lang::NAMES {
+        a.cfg.lang = code.into();
+        a.put(0, "Settings.json");
+        let scene = Scene::compose(&a, 750, 540);
+        assert!(
+            scene.shapes.iter().any(|s| matches!(s,
+                view::Shape::CopyArea(_, text) if text.contains("Settings.json")
+            )),
+            "{code}"
+        );
+    }
+}
+
+#[test]
 fn filtered_releases_keep_the_unfiltered_expansion_state() {
     let mut a = simulated();
     a.cfg.lang = "de".into();

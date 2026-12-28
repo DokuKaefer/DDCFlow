@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## [0.4.6](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.6) · 28. Dezember 2026
+
+### Changed
+
+* Deine Einstellungen für Windows-Monitore liegen jetzt unter `%APPDATA%\DDCFlow\Settings.json`. Im portablen Modus findest du `Settings.json` in `DDCFlow.data` neben der EXE. Die Simulation behält ihre eigene Datei.
+* Beim ersten Start nach dem Update sichert DDCFlow deine bisherigen Einstellungen und Profile und übernimmt sie automatisch. Eine bereits vorhandene gültige `Settings.json` im aktuellen Format hat Vorrang. Die Sicherung findest du unter **Einstellungen → Sicherungen öffnen**.
+
 ## [0.4.5](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.5) · 27. Dezember 2026
 
 ### Changed

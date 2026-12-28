@@ -5,8 +5,8 @@ use std::io::Write;
 use std::time::{Duration, Instant};
 
 pub fn command(flag: &str) -> i32 {
-    let store = store::Store::new(false);
-    let result = match flag {
+    let mut store = store::Store::new(false);
+    let result = store.prepare().and_then(|_| match flag {
         "--import-settings" => store.import_settings().map(|cfg| {
             format!(
                 "profiles={} groups={} devices={}",
@@ -17,7 +17,7 @@ pub fn command(flag: &str) -> i32 {
         }),
         "--check-ddc" => store.load(true).and_then(check_ddc),
         _ => Err("cliSyntax"),
-    };
+    });
     match result {
         Ok(report) => {
             let _ = writeln!(std::io::stdout(), "{report}");

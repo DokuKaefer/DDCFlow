@@ -23,6 +23,13 @@ __pycache__/
 /logs*/
 /diagnostics*/
 /backups*/
+/DDCFlow.data/
+/DDCFlow-Rust.data/
+/DDCFlow/
+/DDCFlow-Rust/
+/windows.json
+/simulator.json
+/Settings.json
 /edid*/
 *.pfx
 *.sqlite

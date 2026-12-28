@@ -148,9 +148,15 @@ Function ValidateDirectory
     all_clear:
       FindClose $2
     ${If} $PreviousDir != ""
-    ${AndIf} ${FileExists} "$PreviousDir\DDCFlow-Rust.data\.portable"
-      MessageBox MB_ICONEXCLAMATION "$(PortableMove)" /SD IDOK
-      Abort
+      ; After migration the old marker is only a backup for older versions.
+      ${If} ${FileExists} "$PreviousDir\DDCFlow.data\.portable"
+        MessageBox MB_ICONEXCLAMATION "$(PortableMove)" /SD IDOK
+        Abort
+      ${ElseIf} ${FileExists} "$PreviousDir\DDCFlow-Rust.data\.portable"
+      ${AndIfNot} ${FileExists} "$PreviousDir\DDCFlow.data\.migrated-v1"
+        MessageBox MB_ICONEXCLAMATION "$(PortableMove)" /SD IDOK
+        Abort
+      ${EndIf}
     ${EndIf}
   ${EndIf}
   ; Avoid overwriting through a redirected application or documentation folder.

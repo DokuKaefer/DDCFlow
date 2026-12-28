@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o modelo en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-0.4.5.exe --profile "Laptop" o DDCFlow-0.4.5.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-0.4.6.exe --profile "Laptop" o DDCFlow-0.4.6.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -353,7 +353,7 @@ portLabel	Etiqueta
 portVga1	VGA 1
 portVga2	VGA 2
 portable	Portátil
-portableHint	Los ajustes y perfiles están en «DDCFlow-Rust.data» junto al ejecutable.
+portableHint	Los ajustes y perfiles están en «DDCFlow.data» junto al ejecutable.
 portableMode	Usar modo portátil
 portsLoading	Detectando entradas…
 powerMode	Modo de energía
@@ -441,6 +441,7 @@ startHint	Se inicia en la bandeja del sistema.
 storage	Almacenamiento
 storageBackedUp	Ubicación cambiada. Se han guardado copias de los archivos anteriores en la nueva carpeta.
 storageBackup	Antes de sustituir los archivos de destino, DDCFlow los guarda en «backups».
+migrationFailed	DDCFlow no ha podido trasladar los ajustes. Comprueba los archivos de configuración y los permisos de escritura y reinicia DDCFlow. Se conservan los archivos originales.
 storageChanged	La ubicación ha cambiado fuera de DDCFlow. Reinicia la aplicación.
 storageConflict	El destino ya contiene ajustes. Cárgalos o transfiere los ajustes y perfiles actuales. Los archivos originales se conservarán.
 storageDestination	Nueva ubicación
@@ -830,6 +831,7 @@ nextPage	Página siguiente
 previousPage	Página anterior
 dateFormat	AAAA-MM-DD
 buildDay27	27 de diciembre de 2026
+buildDay28	28 de diciembre de 2026
 buildDay26	26 de diciembre de 2026
 buildDay25	25 de diciembre de 2026
 buildDay24	24 de diciembre de 2026
@@ -1065,3 +1067,6 @@ newsMotion	La rueda y el panel táctil desplazan las páginas largas con suavida
 newsBackgroundSave	Muchos ajustes se guardan en segundo plano. Si falla el guardado al salir, DDCFlow permanece abierto.
 newsSmallDeltas	Los movimientos pequeños del panel táctil se acumulan. El desplazamiento se detiene en el borde de la página.
 newsCalendarWheel	Usa la rueda sobre el calendario para recorrer meses o años sin seleccionar una fecha.
+newsStorageTitle	Nueva ubicación de los ajustes
+newsStoragePaths	DDCFlow guarda los ajustes de los monitores de Windows en %APPDATA%\DDCFlow\Settings.json. En modo portátil, el archivo está en DDCFlow.data junto al ejecutable.
+newsStorageBackup	Al iniciar la aplicación por primera vez, DDCFlow transfiere automáticamente los ajustes y perfiles. Encontrarás las copias en la carpeta before-migration-… de las copias de seguridad.

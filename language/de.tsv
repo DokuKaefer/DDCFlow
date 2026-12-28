@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Modell unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.5.exe --profile "Notebook" und DDCFlow-0.4.5.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.6.exe --profile "Notebook" und DDCFlow-0.4.6.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -353,7 +353,7 @@ portLabel	Bezeichnung
 portVga1	VGA 1
 portVga2	VGA 2
 portable	Portabel
-portableHint	Einstellungen und Profile liegen in „DDCFlow-Rust.data“ neben der EXE.
+portableHint	Einstellungen und Profile liegen in „DDCFlow.data“ neben der EXE.
 portableMode	Portablen Modus verwenden
 portsLoading	Eingänge werden ermittelt …
 powerMode	Energiezustand
@@ -441,6 +441,7 @@ startHint	Startet im Infobereich der Taskleiste.
 storage	Speicherverwaltung
 storageBackedUp	Speicherort gewechselt. Die bisherigen Zieldateien sind im neuen Ordner gesichert.
 storageBackup	Vor dem Ersetzen sichert DDCFlow die bisherigen Zieldateien unter „backups“.
+migrationFailed	DDCFlow konnte die Einstellungen nicht übernehmen. Prüfe die Konfigurationsdateien und die Schreibrechte und starte DDCFlow erneut. Die bisherigen Dateien bleiben erhalten.
 storageChanged	Der Speicherort wurde außerhalb von DDCFlow geändert. Starte die App neu.
 storageConflict	Am Ziel gibt es bereits Einstellungen. Du kannst diese laden oder deine aktuellen Einstellungen und Profile übernehmen. Die bisherigen Dateien bleiben im Quellordner.
 storageDestination	Neuer Speicherort
@@ -830,6 +831,7 @@ nextPage	Nächste Seite
 previousPage	Vorherige Seite
 dateFormat	JJJJ-MM-TT
 buildDay27	27. Dezember 2026
+buildDay28	28. Dezember 2026
 buildDay26	26. Dezember 2026
 buildDay25	25. Dezember 2026
 buildDay24	24. Dezember 2026
@@ -1065,3 +1067,6 @@ newsMotion	Mausrad und Touchpad bewegen lange Seiten in kurzen Zwischenschritten
 newsBackgroundSave	Viele Schalter speichern im Hintergrund. Bei einem Speicherfehler bleibt DDCFlow beim Beenden geöffnet.
 newsSmallDeltas	Auch kleine Bewegungen auf dem Touchpad zählen. Am Seitenrand läuft die Seite nicht weiter.
 newsCalendarWheel	Mit dem Mausrad blätterst du im Kalender durch Monate oder Jahre, ohne ein Datum auszuwählen.
+newsStorageTitle	Neuer Speicherort für deine Einstellungen
+newsStoragePaths	DDCFlow speichert die Einstellungen für Windows-Monitore unter %APPDATA%\DDCFlow\Settings.json. Im portablen Modus liegt die Datei in DDCFlow.data neben der EXE.
+newsStorageBackup	Beim ersten Start übernimmt DDCFlow deine bisherigen Einstellungen und Profile automatisch. Unter „Sicherungen öffnen“ findest du die Kopien im Ordner before-migration-….

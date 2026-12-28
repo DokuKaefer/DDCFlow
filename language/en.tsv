@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or model under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-0.4.5.exe --profile "Laptop" or DDCFlow-0.4.5.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.4.6.exe --profile "Laptop" or DDCFlow-0.4.6.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -353,7 +353,7 @@ portLabel	Label
 portVga1	VGA 1
 portVga2	VGA 2
 portable	Portable
-portableHint	Settings and profiles are stored in “DDCFlow-Rust.data” beside the EXE.
+portableHint	Settings and profiles are stored in “DDCFlow.data” beside the EXE.
 portableMode	Use portable mode
 portsLoading	Detecting inputs…
 powerMode	Power mode
@@ -441,6 +441,7 @@ startHint	Starts in the system tray.
 storage	Storage
 storageBackedUp	Location changed. The previous destination files have been backed up in the new folder.
 storageBackup	Before replacing the destination files, DDCFlow saves them under “backups”.
+migrationFailed	DDCFlow could not migrate your settings. Check the configuration files and write permissions, then restart DDCFlow. The original files are still available.
 storageChanged	The storage location changed outside DDCFlow. Restart the app.
 storageConflict	The destination already contains settings. Load those settings or transfer your current settings and profiles. The source files will stay in place.
 storageDestination	New location
@@ -830,6 +831,7 @@ nextPage	Next page
 previousPage	Previous page
 dateFormat	YYYY-MM-DD
 buildDay27	December 27, 2026
+buildDay28	December 28, 2026
 buildDay26	December 26, 2026
 buildDay25	December 25, 2026
 buildDay24	December 24, 2026
@@ -1065,3 +1067,6 @@ newsMotion	Long pages scroll smoothly with the wheel or touchpad. Turn off anima
 newsBackgroundSave	Many switches save in the background. If saving fails when you quit, DDCFlow stays open.
 newsSmallDeltas	Small touchpad movements now add up. Scrolling stops at the edge of the page.
 newsCalendarWheel	Use the wheel over the calendar to browse months or years without selecting a date.
+newsStorageTitle	New location for your settings
+newsStoragePaths	DDCFlow saves Windows monitor settings in %APPDATA%\DDCFlow\Settings.json. In portable mode, the file is in DDCFlow.data beside the executable.
+newsStorageBackup	DDCFlow transfers your settings and profiles automatically on first launch. Choose Open backups to find the copies in the before-migration-… folder.

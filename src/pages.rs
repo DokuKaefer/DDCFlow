@@ -2100,9 +2100,15 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 23] = [
+        let versions: [ReleaseNotes; 24] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay28",
+                "newsStorageTitle",
+                [&[], &["newsStoragePaths", "newsStorageBackup"], &[]],
+            ),
+            (
+                "0.4.5",
                 "buildDay27",
                 "newsMotionTitle",
                 [
@@ -2310,6 +2316,7 @@ impl Scene {
         ];
         let mut layouts = a.news_layout.borrow_mut();
         for (i, (version, date, title, sections)) in versions.into_iter().enumerate() {
+            let installed = version == env!("CARGO_PKG_VERSION");
             let headline = t("releaseVersion").replace("{version}", version);
             let matches = |text: &str| text.to_lowercase().contains(&filter);
             let whole = [headline.as_str(), t(date), t(title)]
@@ -2332,7 +2339,7 @@ impl Scene {
                 continue;
             }
             let expanded = a.history_expanded(i);
-            let header = if i == 0 { 100 } else { 82 };
+            let header = if installed { 100 } else { 82 };
             let mut row = y + header;
             let order = self.shapes.len();
             if expanded {
@@ -2389,7 +2396,7 @@ impl Scene {
                 }
                 row += 16;
             }
-            let edge = if i == 0 {
+            let edge = if installed {
                 paint::blend(c.edge, c.key, 0.36)
             } else {
                 c.edge
@@ -2407,7 +2414,7 @@ impl Scene {
                 ));
             }
             dot = Some(y + 34);
-            for (size, ink) in if i == 0 {
+            for (size, ink) in if installed {
                 [(10, c.soft), (6, c.key)]
             } else {
                 [(6, c.muted), (4, c.bg)]
@@ -2425,7 +2432,7 @@ impl Scene {
                 (left, y, width, header),
                 label,
                 "",
-                Release(i == 0, expanded),
+                Release(installed, expanded),
                 Act::HistoryEntry(i),
             );
             n.cue = filter.clone();

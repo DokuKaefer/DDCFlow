@@ -1,5 +1,23 @@
 # Entwicklung und Prüfung von DDCFlow
 
+## Verifikation von 0.4.6
+
+### Speicherorte
+
+Die Windows-App bereitet nur den aktiven Speicherort vor. Beim Wechsel berücksichtigt die Vorschau alte Konfigurationen ohne Schreibzugriff. Erst nach Bestätigung bereitet DDCFlow den Zielordner vor. Die Migration prüft native Dateien und das ältere Importformat getrennt, da Windows die Dateinamen `Settings.json` und `settings.json` normalerweise gleich behandelt. Die alte Importquelle bleibt für `--import-settings` unter `backups/legacy` erhalten. Die neuen Sicherungen enthalten getrennte Kopien der erkannten Dateien von Quelle und Ziel. Bisherige Sicherungsverzeichnisse bleiben am ursprünglichen Ort.
+
+Die App schreibt `.migrated-v1` nach dem Prüfen der Kopien zuletzt. Der alte portable Marker bleibt für ältere Versionen erhalten. Beim Rückwechsel zur Benutzerspeicherung ignorieren App und Setup diesen Marker nach abgeschlossener Migration. Die Namen der Windows-Registrierungseinträge, Fensterklassen, lokalen API und Stream-Deck-Aktionen bleiben für bestehende Installationen und Clients stabil.
+
+Die neuen Speichertests verwenden temporäre Ordner und synthetische Profile. Sie prüfen unter anderem identische und abweichende manuelle Kopien, die Vorrangregel, einen abgebrochenen Schreibvorgang mit erneutem Start, verweigerte Sicherungen, den Wechsel zwischen beiden Speicherorten und die isolierte Simulation. Der Oberflächentest sucht die neue Datei im lokalen Changelog in allen vier Sprachen.
+
+### Freigabeprüfung für 0.4.6
+
+* Windows 11 x64, Formatierung, Clippy mit Warnungen als Fehler, 25 Kerntests, 168 Anwendungstests und der separat ausgeführte Zeitmesstest bestanden. Der zusätzliche Kerntestlauf und zehn Datenschutztests bestanden ebenfalls.
+* Beim zweimaligen Aufruf von `--import-settings` mit der gebauten EXE auf einem isolierten Windows-Desktop blieben die beiden synthetischen Kopien und die ältere Importquelle erhalten. Es entstand nur eine Migrationssicherung. Sechs isolierte Setup-Tests bestanden. Der zusätzliche Wechsel zwischen Testinstallationen mit den tatsächlichen Programmdateien von 0.4.5 und 0.4.6 erhielt die Testoptionen und portablen Beispieldateien. Ein Ordnerwechsel bei aktivem portablen Speicher wurde abgelehnt. Nach der Deinstallation waren die bisherigen Beispieldateien unverändert.
+* 1072 Schlüssel und übereinstimmende Platzhalter in vier Sprachen. Die 24 vorhandenen Bilder stimmen mit den geprüften Bilddaten überein. Alle 37 Cargo-Quellarchive für Windows stimmen mit Lockfile und [Quellenübersicht](SOURCES-0.4.6.md) überein. Die Abhängigkeiten blieben unverändert.
+* Die vier SHA-256-Werte, die entpackten App- und Moduldateien, die Lizenztexte, die Programmversionen, das Setup und der rekonstruierte Deinstaller wurden geprüft. Der lokale Elgato-Prüfer und die Modulverbindung mit simuliertem Gegenüber bestanden.
+* Ausschließlich synthetische Daten. Keine Installation im Benutzerprofil, keine Tests mit physischen Monitoren oder einem physischen Stream Deck. Windows 10, unterschiedliche physische Skalierungen, Dockingstationen und ein vollständiger Test mit Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
+
 ## Entscheidung für die erste Monitorübersicht
 
 Für Windows 10 und 11 x64 verwendet der Prototyp die Windows-API über die Rust-Bindings von Microsoft. Das Fenster, die gesamte Darstellung, die Ereignisverarbeitung und der Simulator sind in Rust geschrieben. Windows liefert native Schaltflächen, Schieberegler und Menüs. Die Darstellung erfolgt doppelt gepuffert mit GDI. Pro Monitor ist eine eigene DPI-Skalierung aktiviert. Die Lösung benötigt keine Web-Laufzeit und keinen zusätzlichen Shader-Compiler. Dafür müssen wir Layout, Fokus, Zeichnen und die Sicherheit der Windows-Aufrufe selbst warten.
@@ -40,7 +58,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.5.exe out/DDCFlow-0.4.5.zip out/DDCFlow-0.4.5-StreamDeck.zip out/DDCFlow-0.4.5-Setup-x64.exe out/DDCFlow-0.4.5-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.6.exe out/DDCFlow-0.4.6.zip out/DDCFlow-0.4.6-StreamDeck.zip out/DDCFlow-0.4.6-Setup-x64.exe out/DDCFlow-0.4.6-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -54,7 +72,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-**DDCFlow 0.4.5** verwendet die [überarbeitete Seitennavigation und Speicherung](#verifikation-von-045). Die Energiesteuerung gilt weiterhin für jeweils einen Monitor. Die Freigaben stehen unter Einstellungen. Das Verlassen-Symbol im Infobereich beendet ausschließlich die App. Für den Wechsel von 0.3.15 bleiben Konfigurationsordner, portabler Speicher, interne Windows-Kennungen, lokale Schnittstelle und Modulkennung stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Bestehende eigene Profilverknüpfungen zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.6** verwendet die [neuen Speicherorte mit automatischer Migration](#verifikation-von-046). Die Energiesteuerung gilt weiterhin für jeweils einen Monitor. Die Freigaben stehen unter Einstellungen. Das Verlassen-Symbol im Infobereich beendet ausschließlich die App. Die internen Windows-Kennungen, die lokale Schnittstelle und die Modulkennung bleiben für Updates stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Profilverknüpfungen aus 0.3.15 zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 

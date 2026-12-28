@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son modèle dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-0.4.5.exe --profile "Laptop" ou DDCFlow-0.4.5.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-0.4.6.exe --profile "Laptop" ou DDCFlow-0.4.6.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -353,7 +353,7 @@ portLabel	Libellé
 portVga1	VGA 1
 portVga2	VGA 2
 portable	Portable
-portableHint	Les réglages et profils se trouvent dans « DDCFlow-Rust.data » près de l’exécutable.
+portableHint	Les réglages et profils se trouvent dans « DDCFlow.data » près de l’exécutable.
 portableMode	Utiliser le mode portable
 portsLoading	Détection des entrées…
 powerMode	Mode d’alimentation
@@ -441,6 +441,7 @@ startHint	Démarre dans la zone de notification.
 storage	Stockage
 storageBackedUp	Emplacement modifié. Les fichiers précédents ont été sauvegardés dans le nouveau dossier.
 storageBackup	DDCFlow sauvegarde les fichiers de destination dans « backups » avant de les remplacer.
+migrationFailed	DDCFlow n’a pas pu transférer vos paramètres. Vérifiez les fichiers de configuration et les droits d’écriture, puis redémarrez DDCFlow. Les fichiers d’origine sont conservés.
 storageChanged	L’emplacement a changé en dehors de DDCFlow. Redémarrez l’application.
 storageConflict	La destination contient déjà des réglages. Chargez-les ou transférez vos réglages et profils actuels. Les fichiers sources resteront en place.
 storageDestination	Nouvel emplacement
@@ -830,6 +831,7 @@ nextPage	Page suivante
 previousPage	Page précédente
 dateFormat	AAAA-MM-JJ
 buildDay27	27 décembre 2026
+buildDay28	28 décembre 2026
 buildDay26	26 décembre 2026
 buildDay25	25 décembre 2026
 buildDay24	24 décembre 2026
@@ -1065,3 +1067,6 @@ newsMotion	La molette et le pavé tactile font défiler les longues pages en dou
 newsBackgroundSave	De nombreux réglages sont enregistrés en arrière-plan. En cas d’échec à la fermeture, DDCFlow reste ouvert.
 newsSmallDeltas	Les petits mouvements du pavé tactile se cumulent. Le défilement s’arrête au bord de la page.
 newsCalendarWheel	Dans le calendrier, faites défiler les mois ou les années avec la molette sans choisir de date.
+newsStorageTitle	Nouvel emplacement des paramètres
+newsStoragePaths	DDCFlow enregistre les paramètres des moniteurs Windows dans %APPDATA%\DDCFlow\Settings.json. En mode portable, le fichier se trouve dans DDCFlow.data à côté de l’exécutable.
+newsStorageBackup	Au premier démarrage, DDCFlow transfère automatiquement vos paramètres et profils. Les copies se trouvent dans le dossier before-migration-… parmi vos sauvegardes.

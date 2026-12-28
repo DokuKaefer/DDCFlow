@@ -268,8 +268,8 @@ impl App {
                     return Err("busyError");
                 }
                 let target = self.store.destination();
-                let can_load = target.file(self.real).is_file();
-                let conflict = can_load || target.file(!self.real).is_file();
+                let can_load = target.has_config(self.real)?;
+                let conflict = can_load || target.has_config(!self.real)?;
                 if let Some(load) = self.storage_choice(target.dir(), conflict, can_load) {
                     self.cfg = self.store.switch(&c, self.real, load)?;
                     self.updates.relocate(&self.store);

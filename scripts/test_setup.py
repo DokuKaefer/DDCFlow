@@ -277,12 +277,15 @@ class Setup(unittest.TestCase):
         self.verify_install(self.install, VERSION, True)
         self.execute(current)
         self.verify_install(self.install, VERSION, True)
-        data = self.install / "DDCFlow-Rust.data"
-        data.mkdir()
-        (data / ".portable").write_bytes(b"1")
-        self.execute(current, self.moved, success=False)
-        self.assertFalse(self.moved.exists())
-        (data / ".portable").unlink()
+        for folder in ("DDCFlow-Rust.data", "DDCFlow.data"):
+            data = self.install / folder
+            data.mkdir()
+            (data / ".portable").write_bytes(b"1")
+            self.execute(current, self.moved, success=False)
+            self.assertFalse(self.moved.exists())
+            (data / ".portable").unlink()
+        (self.install / "DDCFlow-Rust.data/.portable").write_bytes(b"1")
+        (data / ".migrated-v1").write_bytes(b"1")
         keep = data / "note.txt"
         keep.write_bytes(b"test")
         self.execute(current, self.moved)
@@ -322,7 +325,7 @@ class Setup(unittest.TestCase):
         self.execute(current, self.moved)
         self.verify_install(self.moved, VERSION, False, foreign_link=True)
         self.assertEqual(self.desktop.read_bytes(), b"foreign")
-        marker = self.moved / "DDCFlow-Rust.data/.portable"
+        marker = self.moved / "DDCFlow.data/.portable"
         marker.parent.mkdir()
         marker.write_bytes(b"1")
         self.uninstall(self.moved, current)

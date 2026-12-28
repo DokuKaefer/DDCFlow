@@ -1159,7 +1159,17 @@ fn main() {
         if RegisterClassW(&class) == 0 {
             return;
         }
-        let store = store::Store::new(sandbox || tester);
+        let mut store = store::Store::new(sandbox || tester);
+        if let Err(key) = store.prepare() {
+            let lang = store.load(store.windows()).unwrap_or_default().lang;
+            MessageBoxW(
+                null_mut(),
+                wide(lang::t(&lang, key)).as_ptr(),
+                wide(lang::t(&lang, "title")).as_ptr(),
+                MB_OK | MB_ICONERROR,
+            );
+            return;
+        }
         let (rect, maximized) = placement::initial(&store);
         // Set the style while still hidden. A tray start must not show a
         // window or lose the normal restore rectangle.

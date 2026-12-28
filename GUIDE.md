@@ -7,13 +7,13 @@ Wechsle die Eingänge mehrerer Monitore mit einem Profil und passe Helligkeit, K
 
 ## Start
 
-**Setup** · Öffne **DDCFlow-0.4.5-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
+**Setup** · Öffne **DDCFlow-0.4.6-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
 
 **Aktualisieren** · Beende DDCFlow über den Infobereich. Das Setup erkennt vorhandene Installationen ab 0.3.15 und schlägt ihren bisherigen Ordner vor. Einstellungen und Profile bleiben erhalten. Entpacke die ZIP-Version bei portabler Speicherung in denselben Ordner. Passe Verknüpfungen an, wenn sich der EXE-Name oder der Ordner ändert. Das gilt auch beim direkten Wechsel von 0.3.15 auf die installierte `DDCFlow.exe`. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
 
 **Ältere, separat installierte Ausgabe** · Bewahre eine Sicherung deiner Einstellungen auf. Ist der Name im Startmenü schon durch eine andere Installation belegt, benenne deren Verknüpfung vor dem Setup um. Wähle einen leeren Installationsordner. Die Übernahme vorhandener Einstellungen beschreiben wir weiter unten.
 
-**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.4.5.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
+**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.4.6.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
 
 DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt hast. Im Windows-Modus beginnt der normale Start mit der **Direktsteuerung**. Ein Klick auf den Modus in der Seitenleiste führt zu **Einstellungen → Betriebsart**. Dort schaltest du auf **Nur lesen** oder gibst die Automatik für die Sitzung frei.
 
@@ -51,9 +51,17 @@ Ohne Internet funktionieren die Monitorsteuerung und der lokale Changelog weiter
 
 ### Vorhandene Einstellungen übernehmen
 
-Beende die Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in PowerShell einmal `.\DDCFlow-0.4.5.exe --import-settings` aus. DDCFlow liest die vorhandene lokale DDCFlow-Konfiguration im Windows-Benutzerordner und ersetzt die Windows-Einstellungen der Vorschau. Die Quelldatei bleibt unverändert. Starte die EXE anschließend normal.
+**Beim Update** beendest du zuerst die bisherige Version über den Infobereich. Starte dann die neue Version wie gewohnt. DDCFlow übernimmt die Einstellungen aus `%APPDATA%\DDCFlow-Rust` oder bei portabler Speicherung aus `DDCFlow-Rust.data` neben der EXE. Die bisherigen Ordner und die darin enthaltenen älteren Sicherungen bleiben erhalten. Bei einem Wechsel des Speicherorts prüft DDCFlow auch den anderen Ordner.
 
-* Vor dem Ersetzen sichert DDCFlow die vorhandenen Konfigurationen der Vorschau im eigenen Unterordner `backups`. Du erreichst ihn unter **Einstellungen → Sicherungen öffnen**. Die Simulation bleibt separat nutzbar. Wiederhole die Übernahme nur, wenn du die Windows-Einstellungen erneut ersetzen möchtest. Bei einer Installation lautet der Befehl im Installationsordner `.\DDCFlow.exe --import-settings`.
+Unter **Einstellungen → Sicherungen öffnen** findest du die Sicherung in `before-migration-…`. Der Unterordner `source` enthält die bisherigen Dateien. Waren am Ziel schon Dateien vorhanden, liegen ihre Kopien unter `destination`. DDCFlow prüft diese Kopien vor der Übernahme.
+
+* Eine gültige `Settings.json` im aktuellen Format bleibt aktiv.
+* Andernfalls übernimmt DDCFlow die `windows.json` aus dem bisherigen Ordner. Falls du die Datei schon in den neuen Ordner kopiert hast, bleiben beide Fassungen erhalten. Fehlt das Original, verwendet DDCFlow die Kopie.
+* Eine Kopie allein aktiviert keine Windows-Monitore. Die bisherige Auswahl zwischen Simulation und Windows-Monitoren bleibt beim Update erhalten.
+
+**Bei einer älteren DDCFlow-Ausgabe mit anderem Dateiformat** bewahrt DDCFlow die ursprüngliche `settings.json` unter `backups\legacy\settings.json` auf. Ist nur diese Datei vorhanden, übernimmt DDCFlow sie mit deaktivierten Automatisierungen. Prüfe nach dem Update die Zuordnungen und Regeln. Möchtest du deine Windows-Einstellungen ausdrücklich durch diese ältere Konfiguration ersetzen, beende DDCFlow und führe im Installationsordner `.\DDCFlow.exe --import-settings` aus. Bei einer ZIP verwende den Namen der entpackten EXE.
+
+* Vor dem Ersetzen sichert DDCFlow die vorhandenen Konfigurationen im Unterordner `backups`. Die Simulation bleibt separat nutzbar. Wiederhole die Übernahme nur, wenn du die Windows-Einstellungen erneut ersetzen möchtest.
 * Die Übernahme umfasst Monitor- und Eingangsnamen, Profile, Favoriten, gespeicherte Tastenkombinationen, Gruppen, Mausrad, Bildschirmanzeige, Zeitpläne und Regeln. Prüfe vor dem Freigeben der Steuerung alle Ziele und aktiven Regeln. Die lokale API, die Registrierung globaler Profilkürzel und der Windows-Autostart werden durch die Übernahme nicht eingeschaltet.
 * Für eine andere Datei verwende in der gewünschten Betriebsart **Einstellungen → JSON importieren**. Du kannst die Zuordnungen vor dem Speichern prüfen.
 
@@ -66,7 +74,7 @@ Beende die Vorschau vor der direkten Übernahme. Führe im entpackten Ordner in 
 3. Wenn sich die Windows-Anordnung ändert, aktualisiert DDCFlow die Übersicht. Speichere oder verwirf ausstehende Änderungen zuerst und prüfe anschließend die Zuordnung. Nach einer erkannten Änderung ist die Steuerung wieder gesperrt.
 4. Mit der **Direktsteuerung** kannst du Eingänge und Profile umschalten und Werte per Klick, Ziehen oder Mausrad ändern. Ein Eingang ohne Signal kann den Bildschirm dunkel lassen. Zum erneuten Freigeben nach einem Wechsel der Anordnung wähle **Direktsteuerung aktivieren**.
 5. Prüfe Zuordnungen, Regeln und Zeitpläne, bevor du **Automatik freigeben** wählst. Die Freigabe gilt für die Sitzung und ermöglicht auch globale Aktionen, Desktoplinks, externe Befehle und Profilwechsel über die aktivierte lokale API. Mit **Automatik sperren** bleibt die Direktsteuerung verfügbar. **Nur lesen** sperrt beide Arten von Änderungen.
-6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.4.5.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
+6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.4.6.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
 
 ### Wenn eine Abfrage fehlschlägt
 
@@ -74,7 +82,7 @@ Bei fehlender Verbindung kannst du unter **Monitore** oder **Diagnose** erneut n
 
 Auch ohne verbundene Monitore bleiben gespeicherte Profile, Regeln, Verlauf, Einstellungen und Changelog zugänglich. Bereits zugeordnete Eingänge bleiben im Profil erhalten. Sobald Windows wieder Monitore meldet, prüfe die Zuordnung vor der Freigabe.
 
-Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.4.5.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
+Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.4.6.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
 
 ### Fenster und Skalierung
 
@@ -174,7 +182,14 @@ Der gespeicherte Standort gilt für alle Sonnenzeiten. Die Berechnung verwendet 
 
 ## Daten und Sicherungen
 
-Die Vorschau speichert Einstellungen für Simulation und Windows-Geräte getrennt. Der Konfigurationsordner lässt sich in den Einstellungen öffnen. Beim Wechsel des Speicherorts kannst du bereits vorhandene Einstellungen der aktuellen Betriebsart laden oder deine aktuellen Einstellungen übertragen. Vor dem Ersetzen sichert DDCFlow die bisherigen Dateien am Ziel unter `backups`. Im portablen Modus heißt der eigene Ordner neben der EXE `DDCFlow-Rust.data`. Behandle die Dateien und alle Sicherungen vertraulich. Sie können Namen, Zuordnungen, lokale Kennungen, Kürzel, Regeln, Standort und Verlauf enthalten.
+Unter **Einstellungen → Speicherverwaltung** siehst du die aktive Datei. **Konfigurationsordner öffnen** zeigt ihren Ordner im Explorer.
+
+| Speicherort | Windows-Monitore | Simulation |
+| --- | --- | --- |
+| Benutzerordner | `%APPDATA%\DDCFlow\Settings.json` | `%APPDATA%\DDCFlow\simulator.json` |
+| Portabel neben der EXE | `DDCFlow.data\Settings.json` | `DDCFlow.data\simulator.json` |
+
+Schalte **Portablen Modus verwenden** um und prüfe den Zielordner. **Aktuelle übernehmen** kopiert deine Einstellungen und Profile. **Vorhandene laden** öffnet die bereits dort gespeicherten Einstellungen der aktuellen Betriebsart. Vor dem Ersetzen sichert DDCFlow die bisherigen Dateien am Ziel unter `backups`. Behandle die Dateien und alle Sicherungen vertraulich. Sie können Namen, Zuordnungen, lokale Kennungen, Kürzel, Regeln, Standort und Verlauf enthalten.
 
 Beim Wiederherstellen einer kompatiblen DDCFlow-JSON-Sicherung kannst du Geräte neu zuordnen. DDCFlow sichert die aktuelle Konfiguration und erhält den lokalen Verlauf. Die Übernahme der Automatisierungen ist in der Vorschau standardmäßig ausgeschaltet. Lokale API, globale Tastenkürzel und globale Mausradsteuerung bleiben deaktiviert. Der XML-Import unter **Profile** unterstützt reine Eingangswechsel aus ClickMonitorDDC. Wähle die Datei und prüfe die Zielmonitore. Nummern allein reichen für eine automatische Zuordnung nicht aus. Bereits vorhandene Belegungen sind abgewählt. Ungeeignete Befehle erscheinen mit einem Hinweis. Korrigiere doppelte Profilnamen und prüfe die Auswahl vor dem Import. Das Speichern der neuen Profile schaltet keine Eingänge um.
 

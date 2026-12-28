@@ -1,4 +1,7 @@
 use super::*;
+mod upgrade;
+#[cfg(test)]
+mod upgrade_tests;
 use std::{
     fs,
     io::{self, Write},
@@ -23,6 +26,8 @@ pub fn test_root() -> tempfile::TempDir {
     fs::create_dir_all(".tools/tmp").unwrap();
     tempfile::tempdir_in(".tools/tmp").unwrap()
 }
+const SETTINGS: &str = "Settings.json";
+const SIMULATOR: &str = "simulator.json";
 pub struct Store {
     pub writes: RefCell<writes::Writes>,
     local: PathBuf,
@@ -33,30 +38,22 @@ pub struct Store {
 impl Store {
     #[cfg(test)]
     pub fn isolated(root: &Path) -> Self {
-        Self {
-            writes: RefCell::default(),
-            local: root.join("local"),
-            roaming: root.join("roaming"),
-            portable: false,
-            sandbox: false,
-        }
+        Self::at(root, root, false)
     }
     pub fn new(sandbox: bool) -> Self {
-        let local = std::env::current_exe()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .join("DDCFlow-Rust.data");
+        let exe = std::env::current_exe().unwrap();
+        let base = exe.parent().unwrap();
         let roaming = std::env::var_os("APPDATA")
             .map(PathBuf::from)
-            .unwrap_or_else(|| local.clone())
-            .join("DDCFlow-Rust");
-        let portable = !sandbox && local.join(".portable").is_file();
+            .unwrap_or_else(|| base.to_owned());
+        Self::at(base, &roaming, sandbox)
+    }
+    fn at(base: &Path, appdata: &Path, sandbox: bool) -> Self {
         Self {
             writes: RefCell::default(),
-            local,
-            roaming,
-            portable,
+            local: base.join("DDCFlow.data"),
+            roaming: appdata.join("DDCFlow"),
+            portable: false,
             sandbox,
         }
     }
@@ -74,11 +71,7 @@ impl Store {
         }
     }
     pub fn file(&self, real: bool) -> PathBuf {
-        self.dir().join(if real {
-            "windows.json"
-        } else {
-            "simulator.json"
-        })
+        self.dir().join(if real { SETTINGS } else { SIMULATOR })
     }
     pub fn windows(&self) -> bool {
         !self.sandbox && self.dir().join(".windows").is_file()
@@ -100,11 +93,7 @@ impl Store {
         if self.sandbox {
             return Err("unavailable");
         }
-        let root = std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .ok_or("importReadError")?;
-        let source = root.join("DDCFlow").join("settings.json");
-        let bytes = limited(&source, 8)?;
+        let bytes = self.import_source()?;
         let value = serde_json::from_slice(bytes.strip_prefix(&[239, 187, 191]).unwrap_or(&bytes))
             .map_err(|_| "backupInvalid")?;
         let mut cfg = monitor_core::migration::convert(value)?;
@@ -125,7 +114,7 @@ impl Store {
             .join("backups")
             .join(format!("before-import-{}", unique()));
         let mut previous = None;
-        for file in ["simulator.json", "windows.json", ".windows", ".portable"] {
+        for file in [SIMULATOR, SETTINGS, ".windows", ".portable"] {
             let path = self.dir().join(file);
             if path.try_exists().map_err(|_| "backupFailed")? {
                 let bytes = limited(&path, 8)?;
@@ -134,7 +123,7 @@ impl Store {
                 if limited(&dest, 8)? != bytes {
                     return Err("backupFailed");
                 }
-                if file == "windows.json" {
+                if file == SETTINGS {
                     previous = Some(bytes)
                 }
             }
@@ -155,7 +144,7 @@ impl Store {
     pub fn load(&self, real: bool) -> Check<Config> {
         self.flush()?;
         let p = self.file(real);
-        if self.sandbox || !p.exists() {
+        if self.sandbox || !p.try_exists().map_err(|_| "storageFailed")? {
             return Ok(if real {
                 Config::default()
             } else {
@@ -211,6 +200,7 @@ impl Store {
         if marker.try_exists().map_err(|_| "storageFailed")? != self.portable {
             return Err("storageChanged");
         }
+        target.migrate()?;
         let selected = if existing {
             if !target.file(real).is_file() {
                 return Err("storageChanged");
@@ -460,7 +450,7 @@ fn import_preserves_both_files_before_switching_mode() {
         fs::read(backup.join("simulator.json")).unwrap(),
         previous[0]
     );
-    assert_eq!(fs::read(backup.join("windows.json")).unwrap(), previous[1]);
+    assert_eq!(fs::read(backup.join("Settings.json")).unwrap(), previous[1]);
     assert_eq!(fs::read(store.file(false)).unwrap(), previous[0]);
     assert_eq!(store.load(true).unwrap(), next);
     assert!(store.windows());
