@@ -252,8 +252,13 @@ impl App {
                 if self.store.sandbox {
                     return Err("unavailable");
                 }
-                store::set_run(!self.autostart)?;
-                self.autostart = !self.autostart;
+                let requested = !self.autostart;
+                let result = store::set_run(requested);
+                self.autostart = store::registered();
+                result?;
+                if self.autostart != requested {
+                    return Err("autostartError");
+                }
                 self.notify("saved", false);
                 return Ok(());
             }
@@ -929,6 +934,12 @@ impl App {
                     .map_err(|_| "apiLaunchError")?;
             }
             TryApi(i) => self.test_request(i)?,
+        }
+        if matches!(
+            act,
+            Nav(Page::Settings) | ModeSettings | Edit(Dialog::Session) | Open
+        ) {
+            self.refresh_autostart();
         }
         Ok(())
     }

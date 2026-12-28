@@ -323,18 +323,38 @@ pub fn pick(hwnd: HWND, xml: bool) -> Option<PathBuf> {
         &buf[..buf.iter().position(|v| *v == 0)?],
     )))
 }
-fn autorun(write: bool) -> io::Result<winreg::RegKey> {
-    let extra = if write {
-        winreg::enums::KEY_SET_VALUE
-    } else {
-        0
-    };
-    winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey_with_flags(
-        r"Software\Microsoft\Windows\CurrentVersion\Run",
-        winreg::enums::KEY_READ | extra,
-    )
+#[cfg(test)]
+mod autostart_tests;
+#[cfg(test)]
+use autostart_tests::current_user;
+#[cfg(not(test))]
+fn current_user() -> winreg::RegKey {
+    winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
 }
 const RUN: &str = "DDCFlow-RustPreview";
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const APPROVAL_KEY: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+// Task Manager keeps this decision separately, even after the command is removed.
+fn approved() -> io::Result<bool> {
+    let value = match current_user()
+        .open_subkey(APPROVAL_KEY)
+        .and_then(|key| key.get_raw_value(RUN))
+    {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(true),
+        result => result?,
+    };
+    if value.vtype != winreg::enums::REG_BINARY || value.bytes.len() != 12 {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    // The first DWORD is the state. The remaining bytes can contain a timestamp.
+    match &value.bytes[..4] {
+        [0 | 2 | 6, 0, 0, 0] => Ok(true),
+        [3 | 7, 0, 0, 0] => Ok(false),
+        _ => Err(io::ErrorKind::InvalidData.into()),
+    }
+}
 fn login_command() -> io::Result<String> {
     let exe = std::env::current_exe()?;
     let path = exe.to_str().ok_or(io::ErrorKind::InvalidData)?;
@@ -345,28 +365,62 @@ fn owns_run(value: &str, command: &str) -> bool {
 }
 pub fn registered() -> bool {
     login_command().is_ok_and(|cmd| {
-        autorun(false)
+        current_user()
+            .open_subkey(RUN_KEY)
             .and_then(|k| k.get_value::<String, _>(RUN))
             .is_ok_and(|v| owns_run(&v, &cmd))
+            && approved().unwrap_or(false)
     })
 }
 pub fn set_run(on: bool) -> Check<()> {
-    let reg = autorun(true).map_err(|_| "settingsError")?;
-    let command = login_command().map_err(|_| "settingsError")?;
+    use winreg::enums::{KEY_QUERY_VALUE, KEY_SET_VALUE};
+    let hkcu = current_user();
+    let access = KEY_QUERY_VALUE | KEY_SET_VALUE;
+    let reg = match hkcu.open_subkey_with_flags(RUN_KEY, access) {
+        Ok(key) => key,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            if !on {
+                return Ok(());
+            }
+            hkcu.create_subkey_with_flags(RUN_KEY, access)
+                .map_err(|_| "autostartError")?
+                .0
+        }
+        Err(_) => return Err("autostartError"),
+    };
+    let command = login_command().map_err(|_| "autostartError")?;
     let present = match reg.get_value::<String, _>(RUN) {
         Ok(v) if owns_run(&v, &command) => true,
         Err(e) if e.kind() == io::ErrorKind::NotFound => false,
         _ => return Err("loginConflict"),
     };
-    if on == present {
+    if !on {
+        if present {
+            reg.delete_value(RUN).map_err(|_| "autostartError")?;
+        }
         return Ok(());
     }
-    if on {
-        reg.set_value(RUN, &command)
-    } else {
-        reg.delete_value(RUN)
+    let blocked = !approved().map_err(|_| "autostartError")?;
+    if !present {
+        reg.set_value(RUN, &command).map_err(|_| "autostartError")?;
     }
-    .map_err(|_| "settingsError")
+    // Only explicit enable may reset a saved block. No value means Windows' default.
+    if blocked
+        && let Err(e) = hkcu
+            .open_subkey_with_flags(APPROVAL_KEY, KEY_SET_VALUE)
+            .and_then(|key| key.delete_value(RUN))
+        && e.kind() != io::ErrorKind::NotFound
+    {
+        if !present
+            && reg
+                .get_value::<String, _>(RUN)
+                .is_ok_and(|v| owns_run(&v, &command))
+        {
+            let _ = reg.delete_value(RUN);
+        }
+        return Err("autostartError");
+    }
+    Ok(())
 }
 
 #[test]

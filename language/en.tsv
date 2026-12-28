@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or model under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-0.4.6.exe --profile "Laptop" or DDCFlow-0.4.6.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.4.7.exe --profile "Laptop" or DDCFlow-0.4.7.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -797,6 +797,7 @@ newsMigration	Import your DDCFlow profiles, favorites, monitor groups and settin
 openBackups	Open backups
 responseCount	{valid} of {total} responses
 loginConflict	Another copy uses startup. Turn it off in that copy first.
+autostartError	DDCFlow could not verify the change. Check Startup apps in Task Manager.
 newsInstaller	Setup and window frame
 newsFrame	On Windows 11 the active window has a thin blue border. The title bar follows the theme.
 newsAutorun	Changing settings preserves startup for other copies.
@@ -1070,3 +1071,5 @@ newsCalendarWheel	Use the wheel over the calendar to browse months or years with
 newsStorageTitle	New location for your settings
 newsStoragePaths	DDCFlow saves Windows monitor settings in %APPDATA%\DDCFlow\Settings.json. In portable mode, the file is in DDCFlow.data beside the executable.
 newsStorageBackup	DDCFlow transfers your settings and profiles automatically on first launch. Choose Open backups to find the copies in the before-migration-… folder.
+newsAutostartTitle	Start with Windows
+newsAutostartFix	The “Start with Windows” switch now reflects changes you make in Task Manager. Turn it back on in DDCFlow to start the app the next time you sign in.

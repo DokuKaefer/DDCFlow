@@ -836,6 +836,8 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
             WM_DISPLAYCHANGE | PROBE => {
                 if msg == WM_DISPLAYCHANGE {
                     placement::reposition(hwnd, None);
+                } else {
+                    event(|a| Ok(a.refresh_autostart()));
                 }
                 APP.with_borrow_mut(|app| {
                     if let Some(a) = app {

@@ -562,6 +562,22 @@ fn native_controls_and_messages_on_hidden_test_window() {
                 assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);
                 DispatchMessageW(&click);
             };
+            // Test builds route startup changes to a private per-thread hive.
+            let startup = Act::Toggle("auto");
+            let state = || node(id_for(startup)).unwrap().style;
+            assert!(state() == Style::Toggle(false));
+            store::set_run(true).unwrap();
+            SendMessageW(hwnd, WM_ACTIVATE, WA_ACTIVE as usize, 0);
+            let mut probe = MSG::default();
+            assert_ne!(PeekMessageW(&mut probe, hwnd, PROBE, PROBE, PM_REMOVE), 0);
+            DispatchMessageW(&probe);
+            assert!(state() == Style::Toggle(true));
+            let toggle = child(hwnd, id_for(startup));
+            assert!(content(toggle).contains(lang::t(lang, "auto")));
+            SendMessageW(toggle, WM_KEYDOWN, VK_SPACE as usize, 0);
+            SendMessageW(toggle, WM_KEYUP, VK_SPACE as usize, 0);
+            next_click();
+            assert!(!store::registered() && state() == Style::Toggle(false));
             for accept in [false, true] {
                 let toggle = child(hwnd, id_for(Act::Updates(Automatic)));
                 SendMessageW(toggle, BM_CLICK, 0, 0);

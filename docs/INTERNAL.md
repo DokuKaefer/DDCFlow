@@ -1,5 +1,23 @@
 # Entwicklung und Prüfung von DDCFlow
 
+## Verifikation von 0.4.7
+
+### Autostart und Task-Manager
+
+Der Schalter und der Hinweis zum Anmeldeprofil berücksichtigen für das aktuelle Windows-Konto den eigenen Anmeldebefehl und die Freigabe unter `Explorer\StartupApproved\Run`. Fehlt der Freigabewert, gilt der Windows-Standard. Bei einem unbekannten Datenformat bleibt der Schalter aus. Nur beim ausdrücklichen Einschalten darf DDCFlow eine gespeicherte Deaktivierung für seinen Eintrag aufheben. Fremde Programmpfade bleiben geschützt. Nach jedem Umschalten liest die App den Zustand erneut.
+
+Beim Öffnen der Einstellungen oder des Anmeldeprofils und beim Aktivieren des Fensters aktualisiert DDCFlow die Anzeige. Bleibt die Ansicht sichtbar, prüft der vorhandene Sekundentimer auf Änderungen. Ein unveränderter Status löst keine zusätzliche Neuzeichnung aus.
+
+Die Regressionstests verwenden pro Testthread eine temporäre Windows-Registrierungsdatei. Sie decken getrennte Änderungen am Anmeldebefehl und an der Freigabe ab, einschließlich einer verbliebenen Deaktivierung ohne Startbefehl. Der native Fenstertest prüft den Fokuswechsel und die Leertaste auf Deutsch und Englisch.
+
+### Freigabeprüfung für 0.4.7
+
+* Unter Windows 11 x64 bestanden die Formatprüfung, Clippy mit Warnungen als Fehler, 25 Kerntests, 174 Anwendungstests einschließlich sechs Autostarttests, der separate Zeitmesstest und zehn Datenschutztests. Der zusätzliche Kerntestlauf bestand ebenfalls.
+* Sechs isolierte Setup-Tests bestanden. Beim zusätzlichen Wechsel von 0.4.6 auf 0.4.7 mit den jeweiligen Programmdateien blieben der umgeleitete Anmeldebefehl und die synthetische portable Einstellungsdatei erhalten. Die Testdeinstallation entfernte den Anmeldebefehl und behielt die Datei.
+* Alle vier Sprachen enthalten dieselben 1075 Schlüssel mit passenden Platzhaltern. Die 24 freigegebenen Bildschirmfotos und die Abhängigkeiten blieben unverändert. Die Prüfsummen der 37 Cargo-Quellarchive stimmen mit dem Lockfile und der [Quellenübersicht](SOURCES-0.4.7.md) überein.
+* Programmversionen, ZIP-Inhalte, Lizenzhinweise, Installationsdateien, rekonstruierter Deinstaller und vier SHA-256-Prüfsummen wurden geprüft. Die lokale Validierung des entpackten Stream-Deck-Moduls und der Test mit einem simulierten Gegenüber bestanden.
+* Ausschließlich simulierte Geräte und isolierte Autostarteinträge. Kein Test mit einer echten Windows-Anmeldung, physischen Monitoren, wechselnder physischer Skalierung, Dockingstationen oder einem physischen Stream Deck. Windows 10 und ein vollständiger Test mit der Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
+
 ## Verifikation von 0.4.6
 
 ### Speicherorte
@@ -58,7 +76,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.6.exe out/DDCFlow-0.4.6.zip out/DDCFlow-0.4.6-StreamDeck.zip out/DDCFlow-0.4.6-Setup-x64.exe out/DDCFlow-0.4.6-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.7.exe out/DDCFlow-0.4.7.zip out/DDCFlow-0.4.7-StreamDeck.zip out/DDCFlow-0.4.7-Setup-x64.exe out/DDCFlow-0.4.7-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -72,7 +90,7 @@ Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript pr�
 
 ## Stand und Einstiegspunkte
 
-**DDCFlow 0.4.6** verwendet die [neuen Speicherorte mit automatischer Migration](#verifikation-von-046). Die Energiesteuerung gilt weiterhin für jeweils einen Monitor. Die Freigaben stehen unter Einstellungen. Das Verlassen-Symbol im Infobereich beendet ausschließlich die App. Die internen Windows-Kennungen, die lokale Schnittstelle und die Modulkennung bleiben für Updates stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Profilverknüpfungen aus 0.3.15 zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
+**DDCFlow 0.4.7** gleicht den [Autostart mit dem Task-Manager](#verifikation-von-047) ab. Die [Speicherorte und die automatische Migration](#verifikation-von-046) bleiben unverändert. Die Energiesteuerung gilt weiterhin für jeweils einen Monitor. Die Freigaben stehen unter Einstellungen. Das Verlassen-Symbol im Infobereich beendet ausschließlich die App. Die internen Windows-Kennungen, die lokale Schnittstelle und die Modulkennung bleiben für Updates stabil. Die ausführbare Datei heißt nach der Installation **DDCFlow.exe**. Profilverknüpfungen aus 0.3.15 zeigen auf den alten Dateinamen und müssen neu erstellt werden. Das Offline-Handbuch aus `GUIDE.md` liegt in Installation und App-Archiv als `README.md`.
 
 **Als Nächstes** die [offenen Funktionen und Entscheidungen](PLAN.md#offene-funktionen-und-entscheidungen) in dieser Reihenfolge prüfen.
 

@@ -141,7 +141,7 @@ impl App {
     }
     pub fn with_store(hwnd: HWND, store: store::Store) -> Self {
         let addr = hwnd as usize;
-        let autostart = !cfg!(test) && !store.sandbox && store::registered();
+        let autostart = !store.sandbox && store::registered();
         let real = store.windows();
         let loaded = store.load(real);
         let locked = loaded.is_err();
@@ -241,6 +241,17 @@ impl App {
             m.notify("storageFailed", true);
         }
         m
+    }
+    pub fn refresh_autostart(&mut self) -> bool {
+        if self.store.sandbox
+            || (self.page != Page::Settings && self.dialog != Some(Dialog::Session))
+        {
+            return false;
+        }
+        let enabled = store::registered();
+        let changed = self.autostart != enabled;
+        self.autostart = enabled;
+        changed
     }
     pub fn waiting() -> Vec<ddc::Display> {
         vec![ddc::Display {

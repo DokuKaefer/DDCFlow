@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.4.7](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.7) · 28. Dezember 2026
+
+### Fixed
+
+* **Mit Windows starten** zeigt jetzt auch Änderungen aus dem Task-Manager an. Hast du den Autostart dort deaktiviert, kannst du ihn direkt in DDCFlow wieder einschalten.
+
 ## [0.4.6](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.6) · 28. Dezember 2026
 
 ### Changed

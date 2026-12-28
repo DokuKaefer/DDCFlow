@@ -7,13 +7,13 @@ Wechsle die Eingänge mehrerer Monitore mit einem Profil und passe Helligkeit, K
 
 ## Start
 
-**Setup** · Öffne **DDCFlow-0.4.6-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
+**Setup** · Öffne **DDCFlow-0.4.7-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
 
 **Aktualisieren** · Beende DDCFlow über den Infobereich. Das Setup erkennt vorhandene Installationen ab 0.3.15 und schlägt ihren bisherigen Ordner vor. Einstellungen und Profile bleiben erhalten. Entpacke die ZIP-Version bei portabler Speicherung in denselben Ordner. Passe Verknüpfungen an, wenn sich der EXE-Name oder der Ordner ändert. Das gilt auch beim direkten Wechsel von 0.3.15 auf die installierte `DDCFlow.exe`. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
 
 **Ältere, separat installierte Ausgabe** · Bewahre eine Sicherung deiner Einstellungen auf. Ist der Name im Startmenü schon durch eine andere Installation belegt, benenne deren Verknüpfung vor dem Setup um. Wähle einen leeren Installationsordner. Die Übernahme vorhandener Einstellungen beschreiben wir weiter unten.
 
-**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.4.6.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
+**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.4.7.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
 
 DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt hast. Im Windows-Modus beginnt der normale Start mit der **Direktsteuerung**. Ein Klick auf den Modus in der Seitenleiste führt zu **Einstellungen → Betriebsart**. Dort schaltest du auf **Nur lesen** oder gibst die Automatik für die Sitzung frei.
 
@@ -74,7 +74,7 @@ Unter **Einstellungen → Sicherungen öffnen** findest du die Sicherung in `bef
 3. Wenn sich die Windows-Anordnung ändert, aktualisiert DDCFlow die Übersicht. Speichere oder verwirf ausstehende Änderungen zuerst und prüfe anschließend die Zuordnung. Nach einer erkannten Änderung ist die Steuerung wieder gesperrt.
 4. Mit der **Direktsteuerung** kannst du Eingänge und Profile umschalten und Werte per Klick, Ziehen oder Mausrad ändern. Ein Eingang ohne Signal kann den Bildschirm dunkel lassen. Zum erneuten Freigeben nach einem Wechsel der Anordnung wähle **Direktsteuerung aktivieren**.
 5. Prüfe Zuordnungen, Regeln und Zeitpläne, bevor du **Automatik freigeben** wählst. Die Freigabe gilt für die Sitzung und ermöglicht auch globale Aktionen, Desktoplinks, externe Befehle und Profilwechsel über die aktivierte lokale API. Mit **Automatik sperren** bleibt die Direktsteuerung verfügbar. **Nur lesen** sperrt beide Arten von Änderungen.
-6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.4.6.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
+6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.4.7.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
 
 ### Wenn eine Abfrage fehlschlägt
 
@@ -82,7 +82,7 @@ Bei fehlender Verbindung kannst du unter **Monitore** oder **Diagnose** erneut n
 
 Auch ohne verbundene Monitore bleiben gespeicherte Profile, Regeln, Verlauf, Einstellungen und Changelog zugänglich. Bereits zugeordnete Eingänge bleiben im Profil erhalten. Sobald Windows wieder Monitore meldet, prüfe die Zuordnung vor der Freigabe.
 
-Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.4.6.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
+Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.4.7.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
 
 ### Fenster und Skalierung
 
@@ -93,6 +93,8 @@ Fehlt der bisherige Bildschirm oder hat sich die Skalierung geändert, passt DDC
 Verschiebe das Fenster zwischen Bildschirmen mit unterschiedlicher Windows-Skalierung. Schrift, Symbole, Menüs und Dialoge passen sich an. Bei wenig Platz wechseln die Regler unter die Eingangsauswahl. Scrolle für die unteren Einstellungen oder wechsle mit Tab zum nächsten Feld. Reicht die Arbeitsfläche selbst für das kleinste Fenster nicht aus, verkleinert DDCFlow den Inhalt vorübergehend. Deine Windows-Skalierung bleibt dabei unverändert.
 
 ### Bedienung
+
+Unter **Einstellungen → Windows-Integration → Mit Windows starten** siehst du, ob DDCFlow bei der Anmeldung im Infobereich startet. Deaktivierst du den Eintrag im Task-Manager, schaltet sich auch die Option in DDCFlow aus. Du kannst sie an beiden Stellen wieder einschalten. Schaltest du die Option in DDCFlow aus, entfernt die App ihren Autostarteintrag aus der Liste.
 
 * Unter **Changelog** suchst du mit **Strg+F** in Versionsnamen und einzelnen Änderungen. **Esc** löscht die Suche und stellt die aufgeklappten Abschnitte wieder her.
 * Unter **Monitore** zeigen die Kacheln den aktiven Eingang. Eine Auswahl in der Liste bereitet den Wechsel vor. **Umschalten** führt ihn aus. Bei Windows-Monitoren bedeutet **Gesendet**, dass DDCFlow die Anforderung übermittelt hat. Mit **Neu einlesen** oder einer Diagnose des Eingangs prüfst du, welchen Anschluss der Monitor tatsächlich meldet. In der Übersicht wählen die Zifferntasten einen Monitor. Mit Tab und Umschalt+Tab wechselst du den Fokus. In der Simulation und bei freigegebener Steuerung kannst du auf die gewünschte Reglerposition klicken oder den Griff ziehen. Beim Loslassen wird der angezeigte Wert übernommen. Pfeiltasten bewegen Regler und die Auswahl in geöffneten Listen. Eingabe bestätigt, Escape schließt die Liste.

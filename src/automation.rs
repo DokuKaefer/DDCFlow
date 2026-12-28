@@ -544,6 +544,11 @@ impl App {
     pub fn timer(&mut self) -> Check<bool> {
         self.tick = self.tick.wrapping_add(1);
         let mut changed = self.saves_ready() | self.expire();
+        if self.hwnd.is_null()
+            || unsafe { IsWindowVisible(self.hwnd) != 0 && IsIconic(self.hwnd) == 0 }
+        {
+            changed |= self.refresh_autostart();
+        }
         changed |= self.updates.tick(&self.store);
         if self.jobs > 0 {
             changed |= self.drain_replies();

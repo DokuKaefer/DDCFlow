@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son modèle dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-0.4.6.exe --profile "Laptop" ou DDCFlow-0.4.6.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-0.4.7.exe --profile "Laptop" ou DDCFlow-0.4.7.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -797,6 +797,7 @@ newsMigration	Importez vos profils DDCFlow, favoris, groupes et paramètres. Le 
 openBackups	Voir les sauvegardes
 responseCount	{valid} réponses sur {total}
 loginConflict	Une autre copie se lance à la connexion. Désactive d’abord ce réglage dans cette copie.
+autostartError	DDCFlow n’a pas pu confirmer la modification. Vérifie les applications de démarrage dans le Gestionnaire des tâches.
 newsInstaller	Installation et cadre de fenêtre
 newsFrame	Sous Windows 11, la fenêtre active a un fin contour bleu. La barre de titre suit le thème.
 newsAutorun	Les réglages préservent le démarrage automatique des autres copies.
@@ -1070,3 +1071,5 @@ newsCalendarWheel	Dans le calendrier, faites défiler les mois ou les années av
 newsStorageTitle	Nouvel emplacement des paramètres
 newsStoragePaths	DDCFlow enregistre les paramètres des moniteurs Windows dans %APPDATA%\DDCFlow\Settings.json. En mode portable, le fichier se trouve dans DDCFlow.data à côté de l’exécutable.
 newsStorageBackup	Au premier démarrage, DDCFlow transfère automatiquement vos paramètres et profils. Les copies se trouvent dans le dossier before-migration-… parmi vos sauvegardes.
+newsAutostartTitle	Démarrage avec Windows
+newsAutostartFix	Le réglage « Démarrer avec Windows » reflète les modifications du Gestionnaire des tâches. Réactive-le dans DDCFlow pour lancer l’application à ta prochaine connexion.

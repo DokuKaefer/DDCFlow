@@ -94,7 +94,7 @@ cliInput	Entrada desconocida o ambigua. Revisa los puertos y las etiquetas en En
 cliMonitor	Pantalla ausente o ambigua. Comprueba su número, nombre o modelo en Entradas.
 cliProfile	Perfil ausente o ambiguo. Comprueba el nombre o crea otro acceso directo para el perfil.
 cliScan	No se pudieron actualizar las pantallas. No se envió ningún comando.
-cliSyntax	Comando no válido. Prueba DDCFlow-0.4.6.exe --profile "Laptop" o DDCFlow-0.4.6.exe 1 b 50.
+cliSyntax	Comando no válido. Prueba DDCFlow-0.4.7.exe --profile "Laptop" o DDCFlow-0.4.7.exe 1 b 50.
 cliValue	Usa un valor de 0 a 100. Para cambios relativos usa + o - seguido de la cantidad.
 clockTime	Hora
 close	Cerrar
@@ -797,6 +797,7 @@ newsMigration	Importa perfiles de DDCFlow, favoritos, grupos y ajustes. El archi
 openBackups	Abrir copias
 responseCount	{valid} de {total} respuestas
 loginConflict	Otra copia se inicia con Windows. Desactiva primero el inicio en esa copia.
+autostartError	DDCFlow no pudo confirmar el cambio. Revisa las aplicaciones de inicio en el Administrador de tareas.
 newsInstaller	Instalación y marco de ventana
 newsFrame	En Windows 11, la ventana activa tiene un borde azul fino. La barra de título sigue el tema.
 newsAutorun	Al cambiar los ajustes se conserva el inicio automático de otras copias.
@@ -1070,3 +1071,5 @@ newsCalendarWheel	Usa la rueda sobre el calendario para recorrer meses o años s
 newsStorageTitle	Nueva ubicación de los ajustes
 newsStoragePaths	DDCFlow guarda los ajustes de los monitores de Windows en %APPDATA%\DDCFlow\Settings.json. En modo portátil, el archivo está en DDCFlow.data junto al ejecutable.
 newsStorageBackup	Al iniciar la aplicación por primera vez, DDCFlow transfiere automáticamente los ajustes y perfiles. Encontrarás las copias en la carpeta before-migration-… de las copias de seguridad.
+newsAutostartTitle	Inicio con Windows
+newsAutostartFix	El interruptor «Iniciar con Windows» refleja los cambios del Administrador de tareas. Vuelve a activarlo en DDCFlow para que la aplicación se abra la próxima vez que inicies sesión.
