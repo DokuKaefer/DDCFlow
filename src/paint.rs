@@ -548,15 +548,22 @@ impl Canvas {
         }
     }
     fn draw(&self, n: &Node, c: Colors, hwnd: HWND, id: usize) {
-        use Style::*;
-        let (w, h) = (self.w, self.h);
-        let full = (0, 0, w, h);
         let hover = HOVER.get() == id && n.enabled;
         let focus = !hwnd.is_null()
             && unsafe {
                 GetFocus() == hwnd
                     && SendMessageW(hwnd, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS as isize == 0
             };
+        self.draw_control(n, c, hwnd, hover, focus);
+    }
+    fn draw_control(&self, n: &Node, c: Colors, hwnd: HWND, hover: bool, focus: bool) {
+        use Style::*;
+        let (w, h) = (self.w, self.h);
+        let full = (0, 0, w, h);
+        let profile_check = matches!(
+            (n.style, n.action),
+            (CheckBox(_), Act::Profile(_) | Act::Key(101))
+        );
         let base = n.surface;
         self.fill(full, 0, base);
         match n.style {
@@ -750,14 +757,15 @@ impl Canvas {
                 self.glyph((w - 26, 0, 20, h), "clock", 15, c.key);
             }
             CheckBox(on) => {
+                let x = if profile_check { 4 } else { 2 };
                 self.rect(
-                    (2, h / 2 - 7, 14, 14),
+                    (x, h / 2 - 7, 14, 14),
                     2,
                     if on { c.key } else { c.side },
                     if on { c.key } else { c.muted },
                 );
                 if on {
-                    self.glyph((2, h / 2 - 7, 14, 14), "check", 14, c.on);
+                    self.glyph((x, h / 2 - 7, 14, 14), "check", 14, c.on);
                 }
                 self.text((24, 0, w - 24, h), &n.value, 13, c.ink, 500, DT_LEFT);
             }
@@ -1019,7 +1027,11 @@ impl Canvas {
             }
         }
         if focus {
-            self.frame((1, 1, w - 2, h - 2), 7, c.key);
+            if profile_check {
+                self.frame((1, h / 2 - 10, 20, 20), 5, c.key);
+            } else {
+                self.frame((1, 1, w - 2, h - 2), 7, c.key);
+            }
         }
     }
 }
@@ -1207,7 +1219,7 @@ pub fn icon(instance: HINSTANCE) -> HICON {
 
 #[cfg(test)]
 fn snapshot(scene: &Scene, width: i32, name: &str) {
-    save_frame(scene, width, name, null_mut());
+    save_frame(scene, width, name, null_mut(), None);
 }
 #[cfg(test)]
 pub fn window_frame(hwnd: HWND, name: &str) {
@@ -1215,10 +1227,10 @@ pub fn window_frame(hwnd: HWND, name: &str) {
         return;
     }
     let (width, _, _) = dimensions(hwnd);
-    CURRENT.with_borrow(|s| save_frame(s, width, name, hwnd));
+    CURRENT.with_borrow(|s| save_frame(s, width, name, hwnd, None));
 }
 #[cfg(test)]
-fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
+fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND, focus: Option<Act>) {
     use std::fs;
     let height = if hwnd.is_null() {
         scene.h
@@ -1307,7 +1319,7 @@ fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
                             scene.colors.ink
                         },
                         400,
-                        DT_LEFT,
+                        if n.right_align { DT_RIGHT } else { DT_LEFT },
                     );
                 } else {
                     render_into(h, i + 1, dc);
@@ -1330,10 +1342,10 @@ fn save_frame(scene: &Scene, width: i32, name: &str, hwnd: HWND) {
                         scene.colors.ink
                     },
                     400,
-                    DT_LEFT,
+                    if n.right_align { DT_RIGHT } else { DT_LEFT },
                 );
             } else {
-                control.draw(n, scene.colors, null_mut(), usize::MAX);
+                control.draw_control(n, scene.colors, null_mut(), false, focus == Some(n.action));
             }
             RestoreDC(dc, saved);
         }
@@ -1941,20 +1953,49 @@ fn render_readme_views() {
             a.action(Act::Edit(Dialog::Profile(2))).unwrap();
             a.action(Act::Profile(assignments::Action::Expand(3)))
                 .unwrap();
+            for (k, v) in [100, 80, 50].into_iter().enumerate() {
+                a.put(assignments::field(0, k), v);
+            }
+            a.action(Act::Profile(assignments::Action::Expand(0)))
+                .unwrap();
+            page(&a, "passive", 1020);
+            a.action(Act::Profile(assignments::Action::Expand(0)))
+                .unwrap();
             a.action(Act::Profile(assignments::Action::Toggle(3, 0)))
                 .unwrap();
             a.action(Act::Profile(assignments::Action::Toggle(3, 2)))
                 .unwrap();
             a.profile_level(3, 0, 35).unwrap();
             a.profile_level(3, 2, 0).unwrap();
-            page(&a, "editor", 884);
+            let editor = Scene::compose(&a, 1120, 884);
+            snapshot(&editor, 1120, &name("editor"));
+            save_frame(
+                &editor,
+                1120,
+                &name("focus"),
+                null_mut(),
+                Some(Act::Profile(assignments::Action::Toggle(3, 0))),
+            );
             a.action(Act::Save).unwrap();
             a.cfg.profiles[1].inputs.clear();
             a.cfg.profiles[1]
                 .levels
                 .insert("demo-2".into(), [Some(20), None, Some(0)]);
             a.notify("", false);
+            let example = &mut a.cfg.profiles[0];
+            example.inputs.insert("demo-3".into(), Some(17));
+            example.inputs.insert("demo-4".into(), Some(17));
+            for (num, levels) in [
+                (1, [Some(65), None, Some(0)]),
+                (2, [Some(100), Some(80), Some(50)]),
+                (3, [Some(45), Some(70), None]),
+                (4, [None, Some(60), Some(25)]),
+            ] {
+                example.levels.insert(format!("demo-{num}"), levels);
+            }
             page(&a, "cards", 756);
+            snapshot(&Scene::compose(&a, 750, 660), 750, &name("compact"));
+
             let changes = commands::profile_plan(&a.cfg.profiles[2]);
             snapshot(
                 &prompt::switch_scene(

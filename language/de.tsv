@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Modell unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.5.0.exe --profile "Notebook" und DDCFlow-0.5.0.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.5.1.exe --profile "Notebook" und DDCFlow-0.5.1.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -1088,3 +1088,7 @@ newsProfileApply	Profilkarten und Rückfragen zeigen die gewählten Änderungen.
 profileValues	Werte
 buildDay29	29. Dezember 2026
 newsProfileConfirm	Bei Desktopverknüpfungen, weitergeleiteten Profilbefehlen und im API-Test bestätigst du alle Ziele in einer einzigen Rückfrage.
+newsProfileLayoutTitle	Übersichtlichere Profile
+newsProfileRows	Auf Profilkarten stehen die Monitore untereinander. Eingänge und Werte sind spaltenweise ausgerichtet. In schmalen Fenstern stehen die Werte unter dem jeweiligen Monitor.
+newsProfileFocus	Im Profileditor zeigt das Kontrollkästchen den Tastaturfokus. Der Name bleibt ohne Rahmen.
+newsProfilePercent	Inaktive Prozentwerte erscheinen ohne weißen Hintergrund. Bei der Eingabe stehen Zahl und Prozentzeichen im selben Feld.

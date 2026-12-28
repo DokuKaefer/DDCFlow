@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## [0.5.1](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.5.1) · 29. Dezember 2026
+
+### Changed
+
+* Auf Profilkarten stehen die Monitore untereinander. Eingänge und Werte sind spaltenweise ausgerichtet. In schmalen Fenstern stehen die Werte unter dem jeweiligen Monitor.
+* Im Profileditor ist der Tastaturfokus direkt am Kontrollkästchen sichtbar. Die Beschriftung bleibt ohne Rahmen.
+
+### Fixed
+
+* Inaktive Prozentwerte erscheinen auch im dunklen Design ohne weißen Hintergrund. Bei der Eingabe stehen Zahl und Prozentzeichen im selben Feld.
+
 ## [0.5.0](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.5.0) · 29. Dezember 2026
 
 ### Added

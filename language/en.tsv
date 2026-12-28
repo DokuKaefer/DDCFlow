@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or model under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-0.5.0.exe --profile "Laptop" or DDCFlow-0.5.0.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.5.1.exe --profile "Laptop" or DDCFlow-0.5.1.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -1088,3 +1088,7 @@ newsProfileApply	Profile cards and confirmations show the selected changes. Valu
 profileValues	Values
 buildDay29	December 29, 2026
 newsProfileConfirm	Desktop shortcuts, forwarded profile commands and the API tester now show one confirmation for all targets.
+newsProfileLayoutTitle	Clearer profiles
+newsProfileRows	Profile cards list one monitor per row, with inputs and values aligned in columns. In narrow windows, values appear below each monitor.
+newsProfileFocus	In the profile editor, keyboard focus appears around the checkbox only. The label stays clear.
+newsProfilePercent	Inactive percentages no longer have a white background. When editing, the number and percent sign share one field.

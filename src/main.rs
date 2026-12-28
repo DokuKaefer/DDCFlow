@@ -238,6 +238,7 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
             if change_dialog
                 || nodes.get(i).is_none_or(|m| {
                     kind(m.style) != kind(n.style)
+                        || m.right_align != n.right_align
                         || ((m.action == Act::Quit || n.action == Act::Quit)
                             && (m.action != n.action || m.name != n.name))
                         || (n.action != m.action
@@ -263,7 +264,10 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
             let ty = kind(n.style);
             if h.is_null() {
                 let (class, style) = match ty {
-                    1 => (w!("EDIT"), ES_AUTOHSCROLL as u32),
+                    1 => (
+                        w!("EDIT"),
+                        (ES_AUTOHSCROLL | if n.right_align { ES_RIGHT } else { 0 }) as u32,
+                    ),
                     2 => (w!("STATIC"), 0),
                     3 => (TRACKBAR_CLASSW, TBS_NOTICKS),
                     _ => (w!("BUTTON"), BS_OWNERDRAW as u32),
@@ -877,7 +881,11 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 InvalidateRect(child(hwnd, wp), null(), 0);
                 return 1;
             }
-            WM_CTLCOLOREDIT => {
+            WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC
+                if msg == WM_CTLCOLOREDIT
+                    || node(GetDlgCtrlID(lp as HWND) as usize)
+                        .is_some_and(|n| n.style == Style::Edit) =>
+            {
                 let dc = wp as HDC;
                 let c = CURRENT.with_borrow(|s| s.colors);
                 SetTextColor(dc, paint::bgr(c.ink));

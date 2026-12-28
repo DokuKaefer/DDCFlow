@@ -190,6 +190,7 @@ pub struct Node {
     pub enabled: bool,
     pub surface: u32,
     pub cue: String,
+    pub right_align: bool,
     pub limit: edit::Limit,
 }
 pub enum Shape {
@@ -391,6 +392,7 @@ impl Scene {
         self.nodes.push(Node {
             surface,
             cue: String::new(),
+            right_align: false,
             limit: edit::Limit::Exact(0),
             rect: r,
             name: value.clone(),

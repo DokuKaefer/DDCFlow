@@ -7,13 +7,13 @@ Wechsle die Eingänge mehrerer Monitore mit einem Profil und passe Helligkeit, K
 
 ## Start
 
-**Setup** · Öffne **DDCFlow-0.5.0-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
+**Setup** · Öffne **DDCFlow-0.5.1-Setup-x64.exe**. Der Assistent richtet **DDCFlow** im Startmenü deines Windows-Kontos ein. Die installierte Datei heißt **DDCFlow.exe**. Desktopverknüpfung und Start im Infobereich bei der Anmeldung sind optional. Für den vorgeschlagenen Ordner brauchst du keine Administratorrechte.
 
 **Aktualisieren** · Beende DDCFlow über den Infobereich. Das Setup erkennt vorhandene Installationen ab 0.3.15 und schlägt ihren bisherigen Ordner vor. Einstellungen und Profile bleiben erhalten. Entpacke die ZIP-Version bei portabler Speicherung in denselben Ordner. Passe Verknüpfungen an, wenn sich der EXE-Name oder der Ordner ändert. Das gilt auch beim direkten Wechsel von 0.3.15 auf die installierte `DDCFlow.exe`. Die Deinstallation über die Windows-Einstellungen lässt deine Konfiguration und Sicherungen bestehen.
 
 **Ältere, separat installierte Ausgabe** · Bewahre eine Sicherung deiner Einstellungen auf. Ist der Name im Startmenü schon durch eine andere Installation belegt, benenne deren Verknüpfung vor dem Setup um. Wähle einen leeren Installationsordner. Die Übernahme vorhandener Einstellungen beschreiben wir weiter unten.
 
-**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.5.0.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
+**Ohne Installation** · Entpacke die ZIP-Datei vollständig in einen eigenen Ordner und starte **DDCFlow-0.5.1.exe**. Das ZIP verwendet zunächst den Benutzerordner. Eine laufende Vorschau kann den zweiten Start übernehmen. Beende sie vorher über das Symbol im Infobereich.
 
 DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt hast. Im Windows-Modus beginnt der normale Start mit der **Direktsteuerung**. Ein Klick auf den Modus in der Seitenleiste führt zu **Einstellungen → Betriebsart**. Dort schaltest du auf **Nur lesen** oder gibst die Automatik für die Sitzung frei.
 
@@ -74,7 +74,7 @@ Unter **Einstellungen → Sicherungen öffnen** findest du die Sicherung in `bef
 3. Wenn sich die Windows-Anordnung ändert, aktualisiert DDCFlow die Übersicht. Speichere oder verwirf ausstehende Änderungen zuerst und prüfe anschließend die Zuordnung. Nach einer erkannten Änderung ist die Steuerung wieder gesperrt.
 4. Mit der **Direktsteuerung** kannst du Eingänge und Profile umschalten und Werte per Klick, Ziehen oder Mausrad ändern. Ein Eingang ohne Signal kann den Bildschirm dunkel lassen. Zum erneuten Freigeben nach einem Wechsel der Anordnung wähle **Direktsteuerung aktivieren**.
 5. Prüfe Zuordnungen, Regeln und Zeitpläne, bevor du **Automatik freigeben** wählst. Die Freigabe gilt für die Sitzung und ermöglicht auch globale Aktionen, Desktoplinks, externe Befehle und Profilwechsel über die aktivierte lokale API. Mit **Automatik sperren** bleibt die Direktsteuerung verfügbar. **Nur lesen** sperrt beide Arten von Änderungen.
-6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.5.0.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
+6. Für eine reine Leseprüfung beende die laufende Vorschau und starte `.\DDCFlow-0.5.1.exe --read-only`. Die Steuerung der Windows-Monitore bleibt bis zum Beenden gesperrt.
 
 ### Wenn eine Abfrage fehlschlägt
 
@@ -82,7 +82,7 @@ Bei fehlender Verbindung kannst du unter **Monitore** oder **Diagnose** erneut n
 
 Auch ohne verbundene Monitore bleiben gespeicherte Profile, Regeln, Verlauf, Einstellungen und Changelog zugänglich. Zugeordnete Eingänge und Werte bleiben im Profil erhalten. Sobald Windows wieder Monitore meldet, prüfe die Zuordnung vor der Freigabe.
 
-Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.5.0.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
+Für eine einmalige Prüfung ohne Fenster beende die laufende Vorschau und verwende `.\DDCFlow-0.5.1.exe --check-ddc`. Bei umgeleiteter Ausgabe erhältst du Anzahlen und Laufzeiten. `responding` zählt die Geräte mit mindestens einer Antwort, `eligible` die für die Prüfung zugänglichen Geräte und `basics` die verwendbaren Grundwerte. Vergleiche `readings` mit `attempted`, um fehlende Antworten zu erkennen. Einzelne fehlende Werte bedeuten nicht zwingend einen Defekt. Bei einem vollständig ausbleibenden Ergebnis für ein geprüftes Gerät endet der Aufruf mit Fehlercode 1. Code 2 zeigt eine bereits laufende Vorschau an.
 
 ### Fenster und Skalierung
 
@@ -96,13 +96,13 @@ Verschiebe das Fenster zwischen Bildschirmen mit unterschiedlicher Windows-Skali
 
 1. Öffne **Profile → Neues Profil**. Gib einen eindeutigen Namen ein. Ein neues Profil lässt zunächst alles unverändert.
 2. Wähle den Eingang direkt in der Monitorzeile oder lass **Unverändert** stehen. Öffne daneben **Werte** mit einem Klick oder mit **Tab** und der **Leertaste**.
-3. Aktiviere Helligkeit, Kontrast und Lautstärke einzeln nach Bedarf. Ziehe den Regler, nutze die Pfeiltasten oder gib im Prozentfeld eine ganze Zahl von 0 bis 100 ein. **0 %** setzt den Wert ausdrücklich auf null. Ohne Häkchen bleibt die Einstellung unverändert. Nicht verfügbare Funktionen sind gekennzeichnet.
+3. Aktiviere Helligkeit, Kontrast und Lautstärke einzeln nach Bedarf. Ziehe den Regler, nutze die Pfeiltasten oder gib im Prozentfeld eine ganze Zahl von 0 bis 100 ein. **0 %** setzt den Wert ausdrücklich auf null. Ohne Häkchen siehst du eine Vorschau in Grau und die Einstellung bleibt unverändert. Mit **Tab** erkennst du den Fokus am Kästchen. Mit der **Leertaste** setzt oder entfernst du das Häkchen. Nicht verfügbare Funktionen sind gekennzeichnet.
 4. Ein Beispiel für ein Nachtprofil ist **Helligkeit 20 %** auf zwei Monitoren und **Lautstärke 0 %** auf einem davon. Lass beide Eingänge unverändert. Für einen Rechnerwechsel kannst du im selben Profil zusätzlich die verkabelten Eingänge auswählen.
 5. Klappe die Zeilen wieder zu und prüfe die Symbole und Prozentwerte. **Speichern** ändert nur das Profil. Mit **Abbrechen** verwirfst du den Entwurf. Die Regler unter **Monitore** bedienen die Monitore direkt.
 
 **Aktuelle Werte übernehmen** kopiert die letzten bekannten verfügbaren Werte des aufgeklappten Monitors in den Entwurf. Die Eingangsauswahl bleibt erhalten. Unter **Monitore → Schnellwechsel → Neues Profil** wählst du stattdessen für alle Monitore zwischen Eingängen, Helligkeit, Kontrast und Lautstärke. Anfangs sind nur bestätigte Eingänge ausgewählt. Ein lediglich gesendeter Eingang wird übersprungen. Die Übernahme liest die Geräte nicht erneut aus.
 
-**Anwenden** verwendet nur die Angaben auf der Profilkarte. Kontrolliere in der Rückfrage alle Ziele, bei langen Listen auch die Folgeseiten. Die gleiche Zuordnung gilt für Schnellwechsel, Favoriten, Tastenkürzel, Desktopverknüpfungen, Befehlszeile, Zeitpläne, Regeln, Sitzungsprofile, Stream Deck und lokale API. Die Freigaben der jeweiligen Funktion gelten weiterhin. Die Energiesteuerung bleibt separat.
+Auf der Profilkarte hat jeder Monitor eine eigene Zeile. Der Pfeil zeigt auf den gewählten Eingang. Fehlt er, bleibt der Eingang unverändert. Bei wenig Platz stehen die Werte direkt unter dem Monitornamen. **Anwenden** verwendet nur die Angaben auf der Karte. Kontrolliere in der Rückfrage alle Ziele, bei langen Listen auch die Folgeseiten. Die gleiche Zuordnung gilt für Schnellwechsel, Favoriten, Tastenkürzel, Desktopverknüpfungen, Befehlszeile, Zeitpläne, Regeln, Sitzungsprofile, Stream Deck und lokale API. Die Freigaben der jeweiligen Funktion gelten weiterhin. Die Energiesteuerung bleibt separat.
 
 Fehlt ein benötigter Monitor oder ein Wert, startet das Profil nicht. Gespeicherte Zuordnungen bleiben erhalten, bis du sie ausdrücklich entfernst. DDCFlow setzt die Werte vor den Eingängen. Schlägt ein Befehl während der Ausführung fehl, können einzelne Änderungen bereits wirksam sein. Prüfe den Werteverlauf und die Eingänge. DDCFlow wiederholt Schreibbefehle nicht automatisch.
 

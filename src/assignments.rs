@@ -322,14 +322,37 @@ impl Scene {
                             Act::ProfileSlider(j, k),
                         );
                         slider.enabled = enabled;
-                        self.entry(
-                            (right - 73, y, 52, 34),
-                            a,
-                            field(j, k),
-                            &format!("{title} (%)"),
-                        );
-                        self.nodes.last_mut().unwrap().enabled = enabled;
-                        self.hint((right - 16, y, 16, 34), "%");
+                        // An unchecked value is a preview. Let the scene draw it in
+                        // the current theme instead of disabling a native EDIT.
+                        let index = field(j, k);
+                        let digits = (right - 64, y + 7, 34, 20);
+                        if enabled {
+                            let edge = if a.limit_field == Some(index) {
+                                c.warn
+                            } else {
+                                c.edge
+                            };
+                            self.shapes.push(view::Shape::Panel(
+                                (right - 72, y, 72, 34),
+                                c.panel,
+                                edge,
+                                8,
+                            ));
+                            let edit =
+                                self.button(digits, a.field(index), "", Edit, Act::Field(index));
+                            edit.name = format!("{title} (%)");
+                            edit.right_align = true;
+                        } else {
+                            self.shapes.push(view::Shape::Text(
+                                digits,
+                                a.field(index).into(),
+                                14,
+                                400,
+                                c.muted,
+                                DT_RIGHT,
+                            ));
+                        }
+                        self.words((right - 25, y, 18, 34), "%", 14, 400, c.muted);
                     } else {
                         let mut label = t("unavailable").to_string();
                         if enabled {
@@ -392,17 +415,20 @@ impl Scene {
         }
         y
     }
+    pub fn profile_value(&mut self, x: i32, y: i32, k: usize, n: u8) {
+        self.glyph((x, y, 18, 22), ICONS[k], self.colors.muted);
+        self.words(
+            (x + 22, y, 47, 22),
+            format!("{n} %"),
+            13,
+            550,
+            self.colors.ink,
+        );
+    }
     pub fn profile_values(&mut self, mut x: i32, y: i32, values: [Option<u8>; 3]) {
         for (k, v) in values.into_iter().enumerate() {
             if let Some(n) = v {
-                self.glyph((x, y, 18, 22), ICONS[k], self.colors.muted);
-                self.words(
-                    (x + 22, y, 47, 22),
-                    format!("{n} %"),
-                    13,
-                    550,
-                    self.colors.ink,
-                );
+                self.profile_value(x, y, k, n);
                 x += 72;
             }
         }

@@ -475,15 +475,39 @@ fn native_controls_and_messages_on_hidden_test_window() {
             let mut click = MSG::default();
             assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);
             DispatchMessageW(&click);
-            dispatch(Act::Profile(assignments::Action::Toggle(0, 0)));
+            let toggle = Act::Profile(assignments::Action::Toggle(0, 0));
+            let field = Act::Field(assignments::field(0, 0));
+            let check_preview = |expected: &str| {
+                CURRENT.with_borrow(|s| {
+                    assert!(s.nodes.iter().all(|n| n.action != field));
+                    let slider = s.nodes.iter().find(|n| n.action == Act::ProfileSlider(0, 0)).unwrap();
+                    assert!(!slider.enabled);
+                    let center = slider.rect.1 + slider.rect.3 / 2;
+                    assert!(s.shapes.iter().any(|shape| {
+                        matches!(shape, view::Shape::Text(rect, text, _, _, color, DT_RIGHT)
+                            if rect.1 + rect.3 / 2 == center && text == expected && *color == s.colors.muted)
+                    }));
+                });
+            };
+            check_preview("56");
+            dispatch(toggle);
             let track = child(hwnd, id_for(Act::ProfileSlider(0, 0)));
-            let entry = child(hwnd, id_for(Act::Field(assignments::field(0, 0))));
+            let entry = child(hwnd, id_for(field));
+            assert_ne!(GetWindowLongW(entry, GWL_STYLE) & ES_RIGHT, 0);
+            assert_eq!(
+                GetWindowLongW(child(hwnd, id_for(Act::Field(0))), GWL_STYLE) & ES_RIGHT,
+                0
+            );
             SendMessageW(track, TBM_SETPOS, 0, 0);
             SendMessageW(hwnd, WM_HSCROLL, 8, track as isize);
             assert_eq!(content(entry), "0");
             SetWindowTextW(entry, w!("100"));
             event(|_| Ok(true));
             assert_eq!(SendMessageW(track, TBM_GETPOS, 0, 0), 100);
+            dispatch(toggle);
+            check_preview("100");
+            dispatch(toggle);
+            assert_eq!(content(child(hwnd, id_for(field))), "100");
             APP.with_borrow(|a| {
                 let a = a.as_ref().unwrap();
                 assert_eq!(a.jobs, 0);
@@ -3099,6 +3123,67 @@ fn power_simulator_handles_unsupported_and_lost_link_until_manual_recovery() {
         .unwrap();
     wait(&mut a);
     assert_eq!(a.panels[3].power, Some(1));
+}
+
+#[test]
+fn card_rows_align_sources_and_sparse_values_without_overlapping_actions() {
+    use view::Shape;
+    let mut a = simulated();
+    a.action(Act::Nav(Page::Profiles)).unwrap();
+    a.cfg.profiles.truncate(1);
+    let p = &mut a.cfg.profiles[0];
+    p.inputs.insert("demo-3".into(), Some(17));
+    p.inputs.remove("demo-4");
+    p.levels
+        .insert("demo-1".into(), [Some(100), Some(80), Some(50)]);
+    p.levels.insert("demo-3".into(), [Some(0), None, Some(70)]);
+    p.levels.insert("demo-4".into(), [None, None, Some(10)]);
+    p.levels.insert("absent".into(), [None, Some(42), None]);
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        for theme in ["light", "dark"] {
+            a.cfg.theme = theme.into();
+            for w in [750, 1120, 1550] {
+                let s = Scene::compose(&a, w, 756);
+                let pos = |text: &str| {
+                    s.shapes
+                        .iter()
+                        .find_map(|shape| match shape {
+                            Shape::Text(rect, val, ..) if val == text => Some(*rect),
+                            _ => None,
+                        })
+                        .unwrap()
+                };
+                let mut prev = 0;
+                for i in a.order() {
+                    let rect = pos(&a.name(i));
+                    assert_eq!(rect.0, s.x + 21);
+                    assert!(rect.1 >= prev);
+                    prev = rect.1 + rect.3;
+                }
+                let arrows: Vec<_> = s
+                    .shapes
+                    .iter()
+                    .filter_map(|shape| match shape {
+                        Shape::Glyph(rect, "arrow-right", ..) => Some(*rect),
+                        _ => None,
+                    })
+                    .collect();
+                assert_eq!(arrows.len(), 3);
+                assert!(arrows.iter().all(|rect| rect.0 == arrows[0].0));
+                assert_eq!(pos("0 %").0, pos("100 %").0);
+                assert_eq!(pos("80 %").0, pos("42 %").0);
+                assert_eq!(pos("10 %").0, pos("70 %").0);
+                assert_eq!(pos("50 %").0, pos("70 %").0);
+                assert_eq!(pos("50 %").1, pos("100 %").1);
+                assert_eq!(pos("50 %").1 > pos(&a.name(0)).1, w == 750);
+                let action = |act| s.nodes.iter().find(|n| n.action == act).unwrap().rect;
+                assert!(pos("50 %").0 + pos("50 %").2 < action(Act::Favorite(0)).0);
+                assert!(pos("42 %").1 + 22 < action(Act::Shortcut(0)).1);
+            }
+        }
+    }
+    assert_eq!(a.jobs, 0);
 }
 
 #[test]

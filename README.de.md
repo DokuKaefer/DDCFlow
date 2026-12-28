@@ -14,11 +14,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0-Setup-x64.exe"><img src="docs/setup-de.svg" height="48" alt="Windows-Setup für x64 herunterladen"></a><br>
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0.zip">ZIP ohne Installation</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0-StreamDeck.zip">Stream Deck</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/latest">Release v0.5.0</a> &nbsp; · &nbsp;
-  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0-SHA256SUMS.txt">SHA-256</a>
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1-Setup-x64.exe"><img src="docs/setup-de.svg" height="48" alt="Windows-Setup für x64 herunterladen"></a><br>
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1.zip">ZIP ohne Installation</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1-StreamDeck.zip">Stream Deck</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/latest">Release v0.5.1</a> &nbsp; · &nbsp;
+  <a href="https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1-SHA256SUMS.txt">SHA-256</a>
 </p>
 <p align="center">
   <a href="#erste-schritte">Erste Schritte</a> ·
@@ -51,14 +51,14 @@ DDCFlow ist für Windows 10 und 11 (x64) ausgelegt. Um echte Monitore zu steuern
 
 | Variante | So startest du |
 | --- | --- |
-| [Windows-Setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0-Setup-x64.exe) | Installiere DDCFlow für dein Windows-Konto. Startmenüeintrag, optionales Desktopsymbol und Autostart im Infobereich sind im Setup enthalten. |
-| [ZIP ohne Installation](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0.zip) | Entpacke das gesamte Archiv. Starte `DDCFlow-0.5.0.exe`. Die Einstellungen liegen zunächst im Benutzerordner. Den portablen Modus kannst du später einschalten. |
+| [Windows-Setup](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1-Setup-x64.exe) | Installiere DDCFlow für dein Windows-Konto. Startmenüeintrag, optionales Desktopsymbol und Autostart im Infobereich sind im Setup enthalten. |
+| [ZIP ohne Installation](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1.zip) | Entpacke das gesamte Archiv. Starte `DDCFlow-0.5.1.exe`. Die Einstellungen liegen zunächst im Benutzerordner. Den portablen Modus kannst du später einschalten. |
 
-**Teststand für 0.5.0** · Wir haben diese Version unter Windows 11 (x64) mit simulierten Monitoren getestet. Tests unter Windows 10, mit echten Monitoren bei unterschiedlicher Skalierung, mit Dockingstationen und mit einem physischen Stream Deck stehen noch aus. Auch ein vollständiger Test mit der Windows-Sprachausgabe ist noch offen. Den Autostart haben wir in einer getrennten Windows-Registrierung geprüft. Ein Test mit einer echten Windows-Anmeldung steht noch aus.
+**Teststand für 0.5.1** · Wir haben diese Version unter Windows 11 (x64) mit simulierten Monitoren getestet. Tests unter Windows 10, mit echten Monitoren bei unterschiedlicher Skalierung, mit Dockingstationen und mit einem physischen Stream Deck stehen noch aus. Auch ein vollständiger Test mit der Windows-Sprachausgabe ist noch offen. Den Autostart haben wir in einer getrennten Windows-Registrierung geprüft. Ein Test mit einer echten Windows-Anmeldung steht noch aus.
 
-**Vor dem Start** · App und Setup sind nicht digital signiert. Vergleiche die SHA-256-Prüfsumme deines Downloads mit der [Prüfsummenliste](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0-SHA256SUMS.txt). Bei einer Abweichung starte die Datei nicht.
+**Vor dem Start** · App und Setup sind nicht digital signiert. Vergleiche die SHA-256-Prüfsumme deines Downloads mit der [Prüfsummenliste](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1-SHA256SUMS.txt). Bei einer Abweichung starte die Datei nicht.
 
-[Quellcode als ZIP · v0.5.0](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.5.0.zip) · [Abhängigkeiten und Build-Anleitung](docs/SOURCES-0.5.0.md) · [Lizenzen der Laufzeitbibliotheken](licenses/Runtime-0.5.0.txt)
+[Quellcode als ZIP · v0.5.1](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.5.1.zip) · [Abhängigkeiten und Build-Anleitung](docs/SOURCES-0.5.1.md) · [Lizenzen der Laufzeitbibliotheken](licenses/Runtime-0.5.1.txt)
 
 ### Scrollen und Speichern
 
@@ -87,7 +87,7 @@ Starte DDCFlow nach dem Lesetest ohne `--read-only` neu, um die Monitore zu steu
 <details>
 <summary>DDCFlow aktualisieren und vorhandene Einstellungen übernehmen</summary>
 
-**Update auf 0.5.0** · Beende DDCFlow über das Symbol im Infobereich und starte das neue Setup. Verwendest du die ZIP-Version mit portabler Speicherung, entpacke sie in denselben Ordner und passe deine Verknüpfungen an den neuen Dateinamen an.
+**Update auf 0.5.1** · Beende DDCFlow über das Symbol im Infobereich und starte das neue Setup. Verwendest du die ZIP-Version mit portabler Speicherung, entpacke sie in denselben Ordner und passe deine Verknüpfungen an den neuen Dateinamen an.
 
 Hast du den Autostart im Task-Manager deaktiviert, bleibt er nach dem Update aus. Um DDCFlow bei der nächsten Anmeldung zu starten, aktiviere **Einstellungen → Windows-Integration → Mit Windows starten**.
 
@@ -120,13 +120,13 @@ Für die Befehlszeile brauchst du eine eindeutige Nummer, einen Namen oder ein M
 
 1. Wähle **Profile → Neues Profil** und gib dem Profil den Namen „Abend“.
 2. Lass den Eingang auf **Unverändert**. Öffne rechts neben dem gewünschten Monitor **Werte**. Aktiviere **Helligkeit** und stelle mit dem Regler oder im Zahlenfeld 25 % ein. Für einen stummen Monitor aktiviere zusätzlich **Lautstärke** und gib 0 ein.
-3. Klicke auf **Speichern**. Erst **Anwenden** ändert die ausgewählten Werte. Ohne Häkchen bleibt der jeweilige Wert unverändert.
+3. Klicke auf **Speichern**. Erst **Anwenden** ändert die ausgewählten Werte. Graue Prozentwerte ohne Häkchen dienen nur zur Vorschau.
 
 Unter **Monitore → Schnellwechsel → Neues Profil** kannst du die bestätigten Eingänge und die zuletzt bekannten Werte nach Kategorie übernehmen. **Aktuelle Werte übernehmen** im aufgeklappten Bereich kopiert die verfügbaren Werte eines einzelnen Monitors in den Entwurf.
 
 ### Eingänge und Werte kombinieren
 
-Auf der Profilkarte siehst du die gespeicherten Ziele. Vor einem Eingangswechsel wendet DDCFlow die ausgewählten Werte an. Fehlt ein benötigter Monitor oder Wert, bleibt die Zuordnung gespeichert. Prüfe bei einer teilweisen Ausführung die Monitore und den Werteverlauf, bevor du das Profil erneut aufrufst. Bereits gespeicherte Eingangsprofile funktionieren ohne Anpassung weiter.
+Auf der Profilkarte stehen die Monitore untereinander. Lies den Eingang am Pfeil ab und vergleiche Helligkeit, Kontrast und Lautstärke in den Spalten daneben. Bei wenig Platz stehen die Werte direkt unter dem jeweiligen Monitor. Vor einem Eingangswechsel wendet DDCFlow die ausgewählten Werte an. Fehlt ein benötigter Monitor oder Wert, bleibt die Zuordnung gespeichert. Prüfe bei einer teilweisen Ausführung die Monitore und den Werteverlauf, bevor du das Profil erneut aufrufst. Bereits gespeicherte Eingangsprofile funktionieren ohne Anpassung weiter.
 
 Die drei Profile aus der Simulation zeigen, wie du auch nur einen Teil deines Schreibtischs umschaltest.
 
@@ -137,6 +137,18 @@ Die drei Profile aus der Simulation zeigen, wie du auch nur einen Teil deines Sc
 | **Konsole** | Unverändert | HDMI 1 |
 
 Wähle für deine eigenen Profile die tatsächlich verkabelten Anschlüsse. Unter **Eingänge** kannst du Monitore umbenennen und einem Anschluss einen verständlichen Namen geben. Markiere häufig verwendete Profile mit dem Stern, damit sie im Schnellmenü erscheinen.
+
+<details>
+<summary>Beispiel mit vier Monitoren und zwei unterschiedlichen Eingängen ansehen</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screens/cards-de-dark.png">
+    <img src="docs/screens/cards-de-light.png" width="100%" alt="Profilkarte mit je einer Zeile pro Monitor. Oben und Mitte nutzen DisplayPort 1, links und rechts HDMI 1.">
+  </picture>
+</p>
+
+</details>
 
 <details>
 <summary>Profil „Konsole“ im Editor ansehen</summary>
@@ -222,7 +234,7 @@ Zeitpläne benötigen eine laufende App. Der Infobereich genügt. Verpasste Term
 
 ## Stream Deck und lokale API
 
-1. Entpacke das [Stream-Deck-Modul](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.0/DDCFlow-0.5.0-StreamDeck.zip) für Stream Deck ab Version 7.1. Lass DDCFlow während der Verwendung laufen.
+1. Entpacke das [Stream-Deck-Modul](https://github.com/DokuKaefer/DDCFlow/releases/download/v0.5.1/DDCFlow-0.5.1-StreamDeck.zip) für Stream Deck ab Version 7.1. Lass DDCFlow während der Verwendung laufen.
 2. Aktiviere **Einstellungen → Stream Deck und lokale API → Lokalen Zugriff erlauben**. Über **API-Test öffnen** kannst du die Verbindung prüfen und Profile auslesen, ohne etwas umzuschalten.
 3. Der erste Tastendruck wählt das erste Profil. Halte die Taste mindestens **0,75 Sekunden** gedrückt, um weiterzublättern. Ein kurzer Druck fordert das ausgewählte Profil an. Eine Rückfrage in DDCFlow kann noch ausstehen.
 
@@ -283,4 +295,4 @@ Mit **Portablen Modus verwenden** speicherst du deine Daten neben der Programmda
 
 </details>
 
-[Handbuch](GUIDE.md) · [Daten und Sicherungen](GUIDE.md#daten-und-sicherungen) · [Quellcode zu v0.5.0](https://github.com/DokuKaefer/DDCFlow/tree/v0.5.0) · [Lizenz](LICENSE) · [Drittsoftware und Ortsdaten](licenses/Dependencies.md) · [Symbole](licenses/Lucide.txt)
+[Handbuch](GUIDE.md) · [Daten und Sicherungen](GUIDE.md#daten-und-sicherungen) · [Quellcode zu v0.5.1](https://github.com/DokuKaefer/DDCFlow/tree/v0.5.1) · [Lizenz](LICENSE) · [Drittsoftware und Ortsdaten](licenses/Dependencies.md) · [Symbole](licenses/Lucide.txt)

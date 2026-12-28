@@ -23,6 +23,99 @@ impl Scene {
     pub fn wrap_profile_actions(&self, a: &App) -> bool {
         self.w < 456 + paint::label_width(a.t("profiles"), 27, 650)
     }
+    // Measure the columns once for this card. An omitted setting leaves
+    // its cell empty instead of shifting the next value into that column.
+    fn profile_rows(
+        &mut self,
+        a: &App,
+        p: &workspace::Profile,
+        left: i32,
+        top: i32,
+        area: i32,
+    ) -> i32 {
+        let mut changes = commands::profile_plan(p);
+        let order = a.order();
+        changes.sort_by_key(|op| {
+            order
+                .iter()
+                .position(|&j| a.panels[j].id == op.id)
+                .unwrap_or(usize::MAX)
+        });
+        let mut rows = Vec::new();
+        let mut name_width = 56;
+        let mut input_width = 0;
+        let mut columns = [false; 3];
+        for op in changes {
+            let panel = order
+                .iter()
+                .copied()
+                .find(|&j| a.panels[j].id == op.id && !a.panels[j].blocked);
+            let label = panel
+                .map(|j| a.name(j))
+                .unwrap_or_else(|| a.offline_name(&op.id));
+            let input = op.input.map(|n| {
+                panel
+                    .map(|j| a.port(j, n))
+                    .or_else(|| a.cfg.devices.get(&op.id)?.labels.get(&n).cloned())
+                    .unwrap_or_else(|| a.standard(n))
+            });
+            name_width = name_width.max(paint::label_width(&label, 13, 550) + 4);
+            if let Some(text) = &input {
+                input_width = input_width.max(paint::label_width(text, 13, 400) + 4);
+            }
+            for (show, level) in columns.iter_mut().zip(op.levels) {
+                *show |= level.is_some();
+            }
+            rows.push((label, input, op.levels));
+        }
+        let arrow = if input_width > 0 { 36 } else { 0 };
+        let text_room = area - arrow;
+        name_width = name_width.min(text_room - input_width.min(text_room / 2));
+        input_width = input_width.min(text_room - name_width);
+        let source = left + name_width + arrow;
+        let values = source + input_width + 16;
+        let width = columns.iter().filter(|&&show| show).count() as i32 * 72;
+        let stacked = values + width > left + area;
+        let mut y = top;
+        for (label, input, levels) in rows {
+            let names = paint::styled_lines(&label, name_width, 13, 550);
+            let mut lines = names.len().max(1);
+            for (i, line) in names.into_iter().enumerate() {
+                self.words(
+                    (left, y + i as i32 * 20, name_width, 22),
+                    line,
+                    13,
+                    550,
+                    self.colors.ink,
+                );
+            }
+            if let Some(input) = input {
+                self.glyph((source - 26, y, 16, 22), "arrow-right", self.colors.muted);
+                let inputs = paint::styled_lines(&input, input_width, 13, 400);
+                lines = lines.max(inputs.len());
+                for (i, line) in inputs.into_iter().enumerate() {
+                    self.hint((source, y + i as i32 * 20, input_width, 22), line);
+                }
+            }
+            let mut row_height = lines as i32 * 20 + 2;
+            let (mut x, value_y) = if stacked && levels.iter().any(Option::is_some) {
+                row_height += 23;
+                (left + 12, y + row_height - 22)
+            } else {
+                (values, y)
+            };
+            for (k, level) in levels.into_iter().enumerate() {
+                if let Some(n) = level {
+                    self.profile_value(x, value_y, k, n);
+                }
+                if columns[k] {
+                    x += 72;
+                }
+            }
+            y += row_height + 6;
+        }
+        (y - top - 6).max(22)
+    }
     pub fn profiles(&mut self, a: &App) {
         let wrap = self.wrap_profile_actions(a);
         let extra = if wrap { 46 } else { 0 };
@@ -60,63 +153,8 @@ impl Scene {
         for (i, p) in a.cfg.profiles.iter().enumerate() {
             let name = a.profile_name(p);
             let area = w - 254;
-            let mut changes = commands::profile_plan(p);
-            let order = a.order();
-            changes.sort_by_key(|op| {
-                order
-                    .iter()
-                    .position(|&j| a.panels[j].id == op.id)
-                    .unwrap_or(usize::MAX)
-            });
-            // Keep each monitor together. On narrow cards its values get a second line.
-            let (mut offset, mut dy) = (0, 0);
             let start = self.shapes.len();
-            for op in &changes {
-                let panel = order
-                    .iter()
-                    .copied()
-                    .find(|&j| a.panels[j].id == op.id && !a.panels[j].blocked);
-                let label = panel
-                    .map(|j| a.name(j))
-                    .unwrap_or_else(|| a.offline_name(&op.id));
-                let input = op.input.map(|n| {
-                    panel
-                        .map(|j| a.port(j, n))
-                        .or_else(|| a.cfg.devices.get(&op.id)?.labels.get(&n).cloned())
-                        .unwrap_or_else(|| a.standard(n))
-                });
-                let name_width = paint::label_width(&label, 13, 400).min((area - 32) / 2);
-                let input_width = input.as_ref().map_or(0, |s| {
-                    paint::label_width(s, 13, 400).min(area - name_width - 42) + 36
-                });
-                let levels = op.levels.iter().flatten().count() as i32;
-                let prefix = name_width + 12 + input_width;
-                let total = prefix + levels * 72;
-                if offset > 0 && offset + total > area {
-                    offset = 0;
-                    dy += 25;
-                }
-                let left = x + 21 + offset;
-                let top = y + 46 + dy;
-                self.hint((left, top, name_width + 2, 22), label);
-                if let Some(input) = input {
-                    self.glyph(
-                        (left + name_width + 9, top, 16, 22),
-                        "arrow-right",
-                        self.colors.muted,
-                    );
-                    self.hint((left + name_width + 30, top, input_width - 30, 22), input);
-                }
-                if levels > 0 && total > area {
-                    dy += 23;
-                    self.profile_values(left, y + 46 + dy, op.levels);
-                    offset = area;
-                } else {
-                    self.profile_values(left + prefix, top, op.levels);
-                    offset += total + 11;
-                }
-            }
-            let height = 125 + dy;
+            let height = 103 + self.profile_rows(a, p, x + 21, y + 46, area);
             self.panel((x, y, w, height));
             self.shapes[start..].rotate_right(1);
             let localized = p
@@ -2117,9 +2155,19 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 26] = [
+        let versions: [ReleaseNotes; 27] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay29",
+                "newsProfileLayoutTitle",
+                [
+                    &[],
+                    &["newsProfileRows", "newsProfileFocus"],
+                    &["newsProfilePercent"],
+                ],
+            ),
+            (
+                "0.5.0",
                 "buildDay29",
                 "newsProfileTitle",
                 [

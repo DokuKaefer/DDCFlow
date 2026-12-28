@@ -1,5 +1,21 @@
 # Entwicklung und Prüfung von DDCFlow
 
+## Verifikation von 0.5.1
+
+### Darstellung von Monitorprofilen
+
+* Die Profilkarte misst Monitor- und Eingangsnamen pro Karte. Jedes Ziel im bestehenden Profilplan erhält eine eigene Zeile in der Reihenfolge der Monitore. Für jede verwendete Wertart gibt es eine gemeinsame Spalte. Nicht belegte Zellen bleiben leer. Bei wenig Platz folgen die Werte unter dem Namen und der Quelle. Die Kartenhöhe berücksichtigt Zeilenumbrüche.
+* Für abgewählte Werte zeichnet der Editor eine Vorschau in der Sekundärfarbe. Nur für ausgewählte, verfügbare Werte legt er ein rechtsbündiges Windows-Eingabefeld an. Die Einheit steht außerhalb des editierbaren Textes im selben Rahmen. Den Tastaturfokus zeichnet der Editor am Kästchen. Profilformat, Zuordnung und Gerätebefehle bleiben unverändert.
+
+### Freigabeprüfung für 0.5.1
+
+* Windows 11 x64, Formatierung, Clippy mit Warnungen als Fehler, 26 Kerntests und 185 Anwendungstests bestanden. Der zusätzliche Kernlauf, die getrennte Zeitmessung und zehn Datenschutztests bestanden ebenfalls.
+* Das ausgeblendete Testfenster prüfte Vorschau, Tastaturbedienung, rechtsbündige Eingabe, Regler, Abwahl und Wiederauswahl ohne Geräteauftrag. Der Kartentest umfasste vier Sprachen, beide Farbschemata, drei Fensterbreiten, verschiedene Eingänge, nicht belegte Spalten, 0 und 100 Prozent, ein getrenntes Ziel und den Abstand zu den Aktionen.
+* 1094 Schlüssel mit gleichen Platzhaltern je Sprache. 28 synthetische Dokumentationsbilder auf Inhalt und PNG-Blöcke geprüft. Vier Kartenansichten kamen hinzu, 20 Ansichten wurden aktualisiert und die vier Schnellmenüs blieben bytegleich. Bei den vier Bildvergleichen mit und ohne Tastaturfokus änderten sich jeweils 95 Pixel ausschließlich am Kästchen. Die zusätzlichen Ansichten für schmale Karten, inaktive Werte und Tastaturfokus bleiben lokal.
+* Sechs isolierte Setup-Tests bestanden. Der zusätzliche Wechsel von 0.5.0 auf 0.5.1 mit beiden Programmdateien behielt die umgeleitete Anmeldeoption und die synthetischen portablen Daten. Die Testdeinstallation entfernte die Anmeldeoption und erhielt die Daten.
+* Die 37 Quellarchive stimmen mit Lockfile und [Quellenübersicht](SOURCES-0.5.1.md) überein. Programmversionen, ZIP-Inhalte, Lizenzhinweise, Setup, rekonstruierter Deinstaller und vier SHA-256-Werte wurden geprüft. Das entpackte Modul bestand die lokale Elgato-Validierung und den Test mit simuliertem Gegenüber.
+* Ausschließlich isolierte Simulation. Keine Geräteerkennung, realen Automatikaktionen, globalen Tastenkürzel oder Änderungen an bestehenden Installationen. Windows 10, physische Monitore, unterschiedliche physische Skalierungen, Dockingstationen, physisches Stream Deck, echte Windows-Anmeldung und ein vollständiger Durchlauf mit Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
+
 ## Verifikation von 0.5.0
 
 ### Erweiterte Monitorprofile
@@ -94,7 +110,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.5.0.exe out/DDCFlow-0.5.0.zip out/DDCFlow-0.5.0-StreamDeck.zip out/DDCFlow-0.5.0-Setup-x64.exe out/DDCFlow-0.5.0-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.5.1.exe out/DDCFlow-0.5.1.zip out/DDCFlow-0.5.1-StreamDeck.zip out/DDCFlow-0.5.1-Setup-x64.exe out/DDCFlow-0.5.1-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
@@ -185,7 +201,7 @@ Zurückgestellt. Die Versionen 0.4.0 bis 0.4.2 sind unsigniert. Die [SignPath Fo
 
 Auf der GitHub-Startseite steht die englische [README.md](../README.md). Die deutsche Fassung liegt in [README.de.md](../README.de.md). Bei Releases beide Fassungen aktualisieren und die Sprachlinks prüfen. Für die Links aus 0.4.0 bleiben [README.en.md](../README.en.md) als Wegweiser und der Anker `erste-schritte` in der englischen README erhalten. Das mitgelieferte Handbuch stammt weiterhin aus `GUIDE.md`.
 
-Die deutsche und englische README zeigen Monitorübersicht, Profileditor, Schnellsteuerung, Werteverlauf, Helligkeitsabgleich und XML-Import. Das Element `picture` wählt je nach Farbschema die dunkle oder helle Variante. Die Programmoberfläche rendert jedes Bild direkt in einen Speicherpuffer. Die Aufnahme erfasst weder den Windows-Desktop noch andere Fenster. Der Test verwendet nur die isolierte Simulation, eine feste Beispielhistorie und erfundene XML-Einträge.
+Die deutsche und englische README zeigen Monitorübersicht, Profilkarten, Profileditor, Schnellsteuerung, Werteverlauf, Helligkeitsabgleich und XML-Import. Das Element `picture` wählt je nach Farbschema die dunkle oder helle Variante. Die Programmoberfläche rendert jedes Bild direkt in einen Speicherpuffer. Die Aufnahme erfasst weder den Windows-Desktop noch andere Fenster. Der Test verwendet nur die isolierte Simulation, eine feste Beispielhistorie und erfundene XML-Einträge.
 
 1. In der lokalen Testumgebung `DDCFLOW_README` für den Testprozess auf `1` setzen und `cargo test --locked --release --bin DDCFlow-Preview paint::render_readme_views -- --exact` ausführen. Die BMP-Dateien mit dem Präfix `readme-` liegen anschließend unter `out/views`.
 2. Mit `System.Drawing` verlustfrei als PNG speichern und das Präfix im Dateinamen weglassen. Alle Varianten auf lesbare Texte und ausschließlich erfundene Daten prüfen. Nur die Bildblöcke IHDR, IDAT und IEND sowie standardisierte Angaben zu Farbraum, Gamma und Pixeldichte zulassen. Keine Kommentare, eingebetteten Profile oder Aufnahmedaten übernehmen.
