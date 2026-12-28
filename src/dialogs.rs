@@ -115,7 +115,9 @@ impl Scene {
             840
         } else if matches!(d, Vacation | Schedule(_)) {
             550
-        } else if matches!(d, Profile(_) | HistoryRestore) {
+        } else if matches!(d, Profile(_)) {
+            530
+        } else if matches!(d, HistoryRestore) {
             490
         } else {
             620
@@ -124,10 +126,9 @@ impl Scene {
         let top = if matches!(d, Vacation | Schedule(_)) || d.is_confirmation() {
             0
         } else if let Profile(i) = d {
-            let count =
-                a.panels.iter().filter(|d| !d.blocked).count() + a.offline_assignments(i).len();
-            ((self.h - 434 - count as i32 * 48 - if a.field(100).is_empty() { 0 } else { 32 }) / 2)
-                .max(16)
+            ((self.h - 434 - a.assignment_height(i) - if a.field(100).is_empty() { 0 } else { 32 })
+                / 2)
+            .max(16)
         } else if d == Sync || self.h < 720 {
             18
         } else if matches!(d, Group(_)) {
@@ -299,51 +300,8 @@ impl Scene {
                         }
                     }
                 } else {
-                    for i in a.order().into_iter().filter(|&j| !a.panels[j].blocked) {
-                        self.text((left, y, 164, 37), a.name(i));
-                        let n = a.field(i + 1).parse::<u8>().unwrap_or_default();
-                        self.button(
-                            (left + 176, y, fw - 176, 37),
-                            if n == 0 {
-                                t("keep").into()
-                            } else {
-                                if a.ports(i).contains(&n) {
-                                    a.describe(i, n, false)
-                                } else {
-                                    format!("{} · {}", a.standard(n), t("unavailable"))
-                                }
-                            },
-                            "",
-                            Drop,
-                            Act::Key(i + 1),
-                        );
-                        y += 48;
-                    }
                     if let Profile(i) = d {
-                        for (j, (id, _)) in a.offline_assignments(i).into_iter().enumerate() {
-                            if a.field(1000 + j) == "1" {
-                                continue;
-                            }
-                            let title = a
-                                .cfg
-                                .devices
-                                .get(&id)
-                                .map(|d| d.name.as_str())
-                                .filter(|s| !s.is_empty())
-                                .unwrap_or_else(|| t("monitor"));
-                            self.hint(
-                                (left, y, fw - 120, 36),
-                                format!("{} · {}", title, t("offline")),
-                            );
-                            self.button(
-                                (r - 115, y, 115, 36),
-                                t("remove"),
-                                "",
-                                Flat,
-                                Act::ForgetInput(j),
-                            );
-                            y += 48;
-                        }
+                        y = self.profile_editor(a, i, left, y, fw);
                     }
                     self.text((left, y + 5, fw, 24), t("key"));
                     self.glyph((left, y + 33, 20, 38), "keyboard", self.colors.ink);

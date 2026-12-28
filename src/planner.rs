@@ -756,7 +756,22 @@ impl Scene {
             .as_ref()
             .map(|(p, ..)| {
                 if profile {
-                    return a.profile_label(&p.profile);
+                    let mut parts = vec![a.profile_label(&p.profile)];
+                    if let Some(selected) = a.cfg.profiles.iter().find(|v| v.id == p.profile) {
+                        let changes = commands::profile_plan(selected);
+                        parts.extend(
+                            a.switch_rows(&changes)
+                                .into_iter()
+                                .map(|(name, value)| format!("{name} → {value}")),
+                        );
+                        if changes
+                            .iter()
+                            .any(|op| !a.panels.iter().any(|m| m.id == op.id && !m.blocked))
+                        {
+                            parts.push(t("offline").into());
+                        }
+                    }
+                    return parts.join(" · ");
                 }
                 let mut info = vec![a.target_name(&p.target)];
                 for (n, v) in p.levels.iter().enumerate() {
@@ -774,8 +789,6 @@ impl Scene {
         let extra = (lines.len().saturating_sub(1) as i32) * 18;
         let h = if let Some(msg) = &conflict {
             (paint::lines(msg, 448).len() as i32 * 20 + 24).max(65)
-        } else if profile && preview.is_ok() {
-            94
         } else {
             65
         } + extra
@@ -791,7 +804,7 @@ impl Scene {
                 500,
                 c.warn,
             ),
-            Ok((p, _, when)) => {
+            Ok((_, _, when)) => {
                 self.words(
                     (x + 38, y + 7, 451, 27),
                     format!("{} · {}", t("planPreview"), when),
@@ -799,29 +812,6 @@ impl Scene {
                     600,
                     c.key,
                 );
-                if profile && let Some(selected) = a.cfg.profiles.iter().find(|v| v.id == p.profile)
-                {
-                    let targets = a
-                        .order()
-                        .iter()
-                        .filter_map(|&j| {
-                            selected
-                                .inputs
-                                .get(&a.panels[j].id)
-                                .copied()
-                                .flatten()
-                                .map(|n| format!("{} → {}", a.name(j), a.port(j, n)))
-                        })
-                        .collect::<Vec<_>>();
-                    self.hint(
-                        (x + 38, y + 53 + extra, 450, 38),
-                        if targets.is_empty() {
-                            t("offline").into()
-                        } else {
-                            targets.join(" · ")
-                        },
-                    );
-                }
                 for (j, line) in lines.into_iter().enumerate() {
                     self.hint((x + 38, y + 32 + j as i32 * 18, 452, 23), line);
                 }

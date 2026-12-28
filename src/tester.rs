@@ -27,18 +27,8 @@ impl App {
     pub fn test_request(&mut self, i: usize) -> Check<()> {
         let demo = self.tester.as_ref().ok_or("apiOffline")?.demo;
         let id = self.field(3).to_owned();
-        if i == 3 {
-            if id.is_empty() || !self.cfg.profiles.iter().any(|p| p.id == id) {
-                return Err("apiGone");
-            }
-            if !self.confirm(
-                self.t("apply"),
-                &self
-                    .t("apiConfirm")
-                    .replace("{name}", &self.profile_label(&id)),
-            ) {
-                return Ok(());
-            }
+        if i == 3 && (id.is_empty() || !self.cfg.profiles.iter().any(|p| p.id == id)) {
+            return Err("apiGone");
         }
         if demo {
             let value = match i {
@@ -52,7 +42,7 @@ impl App {
                     json!({"ok":true,"profiles":items})
                 }
                 3 => {
-                    self.activate(&id)?;
+                    self.requested_profile(&id, true)?;
                     json!({"ok":true,"accepted":true})
                 }
                 _ => {

@@ -1,5 +1,23 @@
 # Entwicklung und Prüfung von DDCFlow
 
+## Verifikation von 0.5.0
+
+### Erweiterte Monitorprofile
+
+* Das optionale Feld `levels` ergänzt die Eingänge im bestehenden Sicherungsformat. Pro Monitorschlüssel stehen drei unabhängige Werte für Helligkeit, Kontrast und Lautstärke. Fehlende Werte bleiben unberührt. Die Eingangszuordnung und das neue Feld werden bei der Wiederherstellung zusammen umgeschlüsselt. Der XML-Import bleibt auf Eingangsbefehle begrenzt.
+* `assignments.rs` bindet Entwurfsfelder beim Öffnen an die Monitorschlüssel. Die Übernahme liest ausschließlich den Sitzungsspeicher. Eigene Regleraktionen bleiben von der direkten Bedienung getrennt. Eingeklappte Zeilen und Profilkarten zeigen nur ausgewählte Werte. Bei einem bekannten fehlenden Ziel oder Wert lehnt die Anwendung den ganzen Auftrag ab.
+* `commands::profile_plan` vereint die Felder je Ziel. Die Oberfläche und die Warteschlange prüfen die Zuordnungen. Das Backend bindet alle Geräte vorab, wartet auf die Wertänderungen aller Ziele und wechselt erst danach die Eingänge an den erfolgreich bearbeiteten Geräten. Erfolgreiche Wertänderungen bleiben bei Teilfehlern im Verlauf. Fehlgeschlagene Schreibvorgänge werden nicht wiederholt.
+* Bei Profilbefehlen an die laufende App mit Windows-Monitoren ersetzt die vollständige Zielübersicht die vorgelagerte allgemeine Rückfrage. Das separate API-Testfenster fordert diese Übersicht über das optionale Feld `require_confirmation` der vorhandenen Profilanforderung an. Es kann nur eine zusätzliche Pflicht zur Bestätigung setzen. Ohne das Feld bleibt die bisherige Richtlinie erhalten. Es gibt keinen neuen Befehl für Gerätewerte.
+
+### Freigabeprüfung für 0.5.0
+
+* Windows 11 x64, Formatierung, Clippy mit Warnungen als Fehler, 26 Kerntests und 184 Anwendungstests bestanden. Der zusätzliche Kernlauf, die getrennte Zeitmessung und zehn Datenschutztests bestanden ebenfalls.
+* Geprüft wurden Altprofile, reine Werteprofile, Mischprofile, 0 und 100 Prozent, ungültige Zahlen, Abwahl, fehlende Funktionen, getrennte und uneindeutige Ziele, Neuzuordnung, Abbruch, Ablehnung, Schreibsperren, Reihenfolge und Teilfehler. Der versteckte Fenstertest prüfte Leertaste, Regler, Prozentfeld und eine simulierte Kürzelnachricht. Zeitpläne, Konflikte, Programmregeln, Sitzungsprofile, Favoriten, CLI und Verknüpfungsargumente sowie die Profilanforderung von Stream Deck über die lokale API wurden mit Testdaten geprüft.
+* 1090 Schlüssel je Sprache mit gleichen Platzhaltern. Layoutprüfungen in vier Sprachen und beiden Farbschemata. Die 24 synthetischen README-Bilder wurden auf Inhalt und PNG-Blöcke geprüft. 20 wurden aktualisiert, die vier Ansichten des Schnellmenüs blieben bytegleich. Zusätzliche Testbilder zeigen Karten, Übernahmeauswahl und Rückfrage.
+* Sechs isolierte Setup-Tests bestanden. Beim zusätzlichen Wechsel mit den Programmdateien von 0.4.7 und 0.5.0 blieben die umgeleitete Anmeldeoption und die synthetische portable Einstellungsdatei erhalten. Die Testdeinstallation entfernte die Anmeldeoption und behielt die Beispieldatei.
+* Die 37 Quellarchive stimmen mit Lockfile und [Quellenübersicht](SOURCES-0.5.0.md) überein. Programmversionen, ZIP-Inhalte, Lizenzhinweise, Setup, rekonstruierter Deinstaller und vier SHA-256-Werte wurden geprüft. Der lokale Elgato-Prüfer und der Test des Moduls mit simuliertem Gegenüber bestanden.
+* Ausschließlich isolierte Simulation. Keine Geräteerkennung, keine echten Anmelde-, Abmelde- oder Automatikaktionen, keine Registrierung globaler Kürzel und keine Installation im Benutzerprofil. Tests mit Windows 10, physischen Monitoren, wechselnder physischer Skalierung, Dockingstationen, physischem Stream Deck und ein vollständiger Durchlauf mit Windows-Sprachausgabe stehen aus. App und Setup sind unsigniert.
+
 ## Verifikation von 0.4.7
 
 ### Autostart und Task-Manager
@@ -76,7 +94,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.4.7.exe out/DDCFlow-0.4.7.zip out/DDCFlow-0.4.7-StreamDeck.zip out/DDCFlow-0.4.7-Setup-x64.exe out/DDCFlow-0.4.7-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.5.0.exe out/DDCFlow-0.5.0.zip out/DDCFlow-0.5.0-StreamDeck.zip out/DDCFlow-0.5.0-Setup-x64.exe out/DDCFlow-0.5.0-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.

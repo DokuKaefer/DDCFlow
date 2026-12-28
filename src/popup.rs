@@ -119,7 +119,7 @@ pub fn scene(a: &App) -> Scene {
     }
     let top = if scheduled { 91 } else { 58 };
     if let Some((name, changes)) = pending {
-        s.words((18, top + 32, 385, 26), name, 14, 600, c.key);
+        s.words((18, top + 32, 385, 26), &name, 14, 600, c.key);
         let rows = a.switch_rows(&changes);
         let pages = rows.len().div_ceil(4).max(1);
         s.words(
@@ -147,22 +147,24 @@ pub fn scene(a: &App) -> Scene {
             s.hint((298, top, 79, 31), format!("{} / {}", page + 1, pages));
         }
         s.glyph((18, top + 189, 21, 24), "triangle-alert", c.warn);
-        s.words((45, top + 187, 365, 65), t("warn"), 13, 400, c.warn);
+        s.words(
+            (45, top + 187, 365, 65),
+            t(if changes.iter().any(|op| op.input.is_some()) {
+                "warn"
+            } else {
+                "profileOnlyValues"
+            }),
+            13,
+            400,
+            c.warn,
+        );
         s.button((182, 319, 105, 35), t("cancel"), "", Plain, Act::Cancel);
-        s.button(
-            (294, 319, 119, 35),
-            t("switch"),
-            "check",
-            Primary,
-            Act::Save,
-        )
-        .enabled = !locked
+        s.button((294, 319, 119, 35), t("apply"), "check", Primary, Act::Save)
+            .name = prompt::confirmation_label(a, &name, &rows);
+        s.nodes.last_mut().unwrap().enabled = !locked
             && !a.busy
             && a.can_write()
-            && !changes.is_empty()
-            && changes
-                .iter()
-                .all(|u| a.panels.iter().any(|d| d.id == u.id && !d.blocked));
+            && engine::validate_targets(&a.panels, &changes).is_ok();
     } else {
         s.w = 398;
         s.devices(a, top);
@@ -271,9 +273,7 @@ pub fn scene(a: &App) -> Scene {
                     )
                     .enabled = a.can_write()
                         && !locked
-                        && p.inputs.iter().all(|(id, v)| {
-                            v.is_none() || a.panels.iter().any(|m| m.id == *id && !m.blocked)
-                        });
+                        && engine::validate_targets(&a.panels, &commands::profile_plan(p)).is_ok();
                 }
             }
         }
@@ -560,18 +560,19 @@ fn execute(a: &mut App, act: Act) -> Check<bool> {
                     }],
                 ),
             };
+            engine::validate_targets(&a.panels, &changes)?;
             if a.cfg.confirm {
                 CONFIRM_PAGE.set(0);
                 CONFIRM.set(Some((name, changes)));
             } else {
-                a.change(changes, false)?;
+                a.direct_change(changes, false)?;
                 a.pending = None;
             }
             Ok(())
         })?,
         Act::Save => {
             if let Some((_, ops)) = CONFIRM.take() {
-                a.change(ops, false)?;
+                a.direct_change(ops, false)?;
                 DEVICE.with_borrow_mut(|v| v.1 = None);
             }
         }
@@ -832,4 +833,31 @@ fn native_quit_button_exposes_its_translated_tip_and_only_posts_finish() {
         WINDOW.set(null_mut());
         QUIT_TIP.set(null_mut());
     }
+}
+
+#[test]
+fn favorite_uses_one_confirmation_for_values_and_rechecks_before_sending() {
+    let mut a = App::new(null_mut(), true);
+    let p = &mut a.cfg.profiles[0];
+    p.inputs.clear();
+    p.levels.insert("demo-2".into(), [Some(0), None, Some(20)]);
+    a.cfg.confirm = true;
+    execute(&mut a, Act::Run(0)).unwrap();
+    assert!(
+        scene(&a)
+            .nodes
+            .iter()
+            .any(|n| n.action == Act::Save && n.enabled)
+    );
+    execute(&mut a, Act::Cancel).unwrap();
+    assert_eq!(a.jobs, 0);
+    execute(&mut a, Act::Run(0)).unwrap();
+    a.panels[1].volume = None;
+    assert_eq!(execute(&mut a, Act::Save), Err("cliControl"));
+    assert_eq!(a.jobs, 0);
+    a.panels[1].volume = Some(20);
+    execute(&mut a, Act::Run(0)).unwrap();
+    execute(&mut a, Act::Save).unwrap();
+    assert_eq!(a.jobs, 1);
+    assert!(CONFIRM.take().is_none());
 }

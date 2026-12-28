@@ -140,7 +140,8 @@ impl App {
                     .ok()
                     .and_then(|p| {
                         self.cfg.profiles.iter().find(|q| {
-                            q.inputs.values().flatten().count() == p.inputs.len()
+                            q.levels.values().flatten().all(Option::is_none)
+                                && q.inputs.values().flatten().count() == p.inputs.len()
                                 && p.inputs.iter().all(|(id, n)| q.inputs.get(id) == Some(n))
                         })
                     })
@@ -202,7 +203,7 @@ impl App {
         let sources: BTreeSet<_> = c
             .devices
             .keys()
-            .chain(c.profiles.iter().flat_map(|p| p.inputs.keys()))
+            .chain(c.profiles.iter().flat_map(workspace::Profile::targets))
             .chain(c.groups.iter().flat_map(|g| g.members.iter()))
             .cloned()
             .collect();
@@ -252,6 +253,10 @@ impl App {
             .map(|(id, v)| (mapped(id), v))
             .collect();
         for p in &mut c.profiles {
+            p.levels = std::mem::take(&mut p.levels)
+                .into_iter()
+                .map(|(id, v)| (mapped(id), v))
+                .collect();
             p.inputs = std::mem::take(&mut p.inputs)
                 .into_iter()
                 .map(|(id, v)| (mapped(id), v))

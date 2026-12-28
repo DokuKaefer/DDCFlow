@@ -857,7 +857,7 @@ pub struct Outcome {
 }
 // Read all requested levels before the first write. Keep each successful
 // result even when a later control or the final input switch fails.
-fn apply_controls(
+fn apply_levels(
     change: &Change,
     levels: &mut [Option<(u8, u8)>; 3],
     mut read: impl FnMut(u8) -> Result<(u32, u32), DdcFailure>,
@@ -885,9 +885,6 @@ fn apply_controls(
         let percent = |value: u32| ((value * 100 + max / 2) / max) as u8;
         levels[field] = Some((percent(raw), percent(target)));
     }
-    if let Some(input) = change.input {
-        write(0x60, u32::from(input))?;
-    }
     Ok(())
 }
 
@@ -907,29 +904,64 @@ pub fn apply(changes: Vec<Change>) -> Result<Vec<Outcome>, String> {
         };
         plan.push((available.swap_remove(i), change));
     }
-    let jobs = plan
+    apply_batch(plan, Physical::control, Physical::write)
+}
+
+// Keep the original handles for the whole batch. A source change can
+// disconnect other displays on the same connection, so finish the level
+// phase on every target before starting any input changes.
+fn apply_batch<P: Send>(
+    plan: Vec<(P, Change)>,
+    read: impl Fn(&P, u8) -> Result<(u32, u32), DdcFailure> + Sync,
+    write: impl Fn(&P, u8, u32) -> Result<(), DdcFailure> + Sync,
+) -> Result<Vec<Outcome>, String> {
+    let mut work: Vec<_> = plan
         .into_iter()
         .map(|(panel, c)| {
-            std::thread::spawn(move || {
-                let mut levels = [None; 3];
-                let error = apply_controls(
-                    &c,
-                    &mut levels,
-                    |code| panel.control(code),
-                    |code, value| panel.write(code, value),
+            let outcome = Outcome {
+                id: c.id.clone(),
+                levels: [None; 3],
+                error: None,
+            };
+            (panel, c, outcome)
+        })
+        .collect();
+    std::thread::scope(|scope| {
+        let mut jobs = vec![];
+        for (panel, c, out) in &mut work {
+            if c.brightness.is_none() && c.contrast.is_none() && c.volume.is_none() {
+                continue;
+            }
+            let (read, write) = (&read, &write);
+            jobs.push(scope.spawn(move || {
+                out.error = apply_levels(
+                    c,
+                    &mut out.levels,
+                    |code| read(panel, code),
+                    |code, v| write(panel, code, v),
                 )
                 .err();
-                Outcome {
-                    id: c.id,
-                    levels,
-                    error,
-                }
-            })
-        })
-        .collect::<Vec<_>>();
-    jobs.into_iter()
-        .map(|j| j.join().map_err(|_| "DDC/CI".to_owned()))
-        .collect()
+            }));
+        }
+        jobs.into_iter()
+            .try_for_each(|job| job.join().map_err(|_| "DDC/CI".to_string()))
+    })?;
+    std::thread::scope(|scope| {
+        let mut jobs = vec![];
+        for (panel, c, out) in &mut work {
+            if let Some(input) = c.input
+                && out.error.is_none()
+            {
+                let write = &write;
+                jobs.push(scope.spawn(move || {
+                    out.error = write(panel, 0x60, u32::from(input)).err();
+                }));
+            }
+        }
+        jobs.into_iter()
+            .try_for_each(|job| job.join().map_err(|_| "DDC/CI".to_string()))
+    })?;
+    Ok(work.into_iter().map(|(_, _, out)| out).collect())
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -1038,6 +1070,41 @@ pub fn adjust(request: Adjustment) -> Result<Vec<Adjusted>, String> {
 mod tests {
     use super::*;
     #[test]
+    fn mixed_profile_finishes_levels_before_one_input_attempt() {
+        let c = Change {
+            brightness: Some(0),
+            contrast: None,
+            volume: Some(100),
+            input: Some(17),
+            ..Default::default()
+        };
+        let other = Change {
+            contrast: Some(0),
+            ..Default::default()
+        };
+        let writes = std::sync::Mutex::new(vec![]);
+        let result = apply_batch(
+            vec![(0, c), (1, other)],
+            |_, _| Ok((5, 10)),
+            |panel, code, v| {
+                writes.lock().unwrap().push((*panel, code, v));
+                if code == 0x60 {
+                    Err(DdcFailure::Write { code, windows: 31 })
+                } else {
+                    Ok(())
+                }
+            },
+        )
+        .unwrap();
+        assert!(result[0].error.is_some() && result[1].error.is_none());
+        let mut writes = writes.into_inner().unwrap();
+        assert_eq!(writes.pop(), Some((0, 0x60, 17)));
+        writes.sort();
+        assert_eq!(writes, [(0, 0x10, 0), (0, 0x62, 10), (1, 0x12, 0)]);
+        assert_eq!(result[0].levels, [Some((50, 0)), None, Some((50, 100))]);
+    }
+
+    #[test]
     fn successful_levels_are_kept_when_a_later_control_fails() {
         let c = Change {
             brightness: Some(50),
@@ -1048,7 +1115,7 @@ mod tests {
         };
         let mut applied = [None; 3];
         let mut writes = vec![];
-        let result = apply_controls(
+        let result = apply_levels(
             &c,
             &mut applied,
             |code| {
@@ -1073,7 +1140,7 @@ mod tests {
         assert_eq!(writes, [(0x10, 2), (0x62, 8)]);
 
         let mut applied = [None; 3];
-        let result = apply_controls(
+        let result = apply_levels(
             &c,
             &mut applied,
             |code| {

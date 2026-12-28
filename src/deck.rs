@@ -139,7 +139,12 @@ fn release(
     let text = p["name"].as_str()?.chars().take(32).collect::<String>();
     let title = command(context, "setTitle", json!({"title":text,"target":0}));
     if activate {
-        if exchange(Request::Activate { id: id.into() })?["accepted"] != true {
+        if exchange(Request::Activate {
+            id: id.into(),
+            require_confirmation: false,
+        })?["accepted"]
+            != true
+        {
             return None;
         }
         Some(vec![title, command(context, "showOk", json!({}))])
@@ -177,7 +182,7 @@ pub fn run(args: &[String]) -> Option<()> {
     });
     let exchange = |r| {
         if let Some(data) = &simulated {
-            return Some(crate::pipe::respond(r, data, &[], |_| true));
+            return Some(crate::pipe::respond(r, data, &[], |_, _| true));
         }
         rt.block_on(api_client::exchange(PIPE, r))
             .ok()
@@ -249,7 +254,11 @@ fn only_short_press_on_an_existing_assignment_requests_a_switch() {
                 ];
                 Some(json!({"profiles":choices}))
             }
-            Request::Activate { id } => {
+            Request::Activate {
+                id,
+                require_confirmation,
+            } => {
+                assert!(!require_confirmation);
                 assert_eq!(id, "one");
                 count += 1;
                 Some(json!({"accepted":true}))
@@ -261,4 +270,26 @@ fn only_short_press_on_an_existing_assignment_requests_a_switch() {
             assert_eq!(reply.unwrap()[0]["payload"]["profile"], "two");
         }
     }
+}
+
+#[test]
+fn short_press_and_local_api_use_only_the_saved_profile_id() {
+    let mut a = crate::App::new(null_mut(), true);
+    let p = &mut a.cfg.profiles[0];
+    p.inputs.clear();
+    p.levels.insert("demo-1".into(), [Some(0), None, None]);
+    let id = p.id.clone();
+    let data = serde_json::to_value(&a.cfg).unwrap();
+    let (send, jobs) = std::sync::mpsc::channel();
+    a.worker.send = send;
+    let result = release("key", &id, false, |req| {
+        Some(crate::pipe::respond(req, &data, &[], |key, ask| {
+            a.requested_profile(&key, ask).is_ok()
+        }))
+    });
+    assert!(result.is_some());
+    assert!(
+        matches!(jobs.try_recv(),Ok(crate::engine::Job::Apply(ops)) if ops.len()==1 && ops[0].input.is_none() && ops[0].levels[0]==Some(0))
+    );
+    assert!(jobs.try_recv().is_err());
 }

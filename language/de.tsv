@@ -18,12 +18,12 @@ apiBadReply	Die Antwort entspricht nicht der DDCFlow-API.
 apiBusy	Die Schnittstelle ist belegt. Versuche es gleich erneut.
 apiCheck	Verbindung prüfen
 apiChoose	Profil auswählen …
-apiConfirm	„{name}“ wirklich an DDCFlow senden? Das kann die Bildquelle wechseln und den Bildschirm vorübergehend schwarz lassen.
+apiConfirm	Externe Anfrage für „{name}“. Prüfe die Ziele vor dem Anwenden.
 apiCopyError	Kopieren fehlgeschlagen. Markiere den Text in der Antwort und drücke Strg+C.
 apiFailed	Schnittstelle nicht verfügbar. Prüfe, ob DDCFlow bereits läuft.
 apiGone	Dieses Profil ist nicht mehr verfügbar. Lies die Profile erneut aus.
-apiHint	Programme unter deinem Windows-Konto können Profilnamen und Monitorwerte lesen und gespeicherte Profile aufrufen. Die Bestätigung für Eingangswechsel bleibt wirksam.
-apiInterrupted	Keine vollständige Antwort. Prüfe vor einem erneuten Profilaufruf den aktuellen Eingang.
+apiHint	Programme unter deinem Windows-Konto können Profilnamen und Monitorwerte lesen und gespeicherte Profile aufrufen. Die Rückfrage für Profile gilt auch hier.
+apiInterrupted	Antwort unvollständig. Prüfe vor einem erneuten Aufruf die Eingänge und Werte.
 apiLaunchError	Der lokale API-Test konnte nicht geöffnet werden.
 apiMonitors	Monitore auslesen
 apiNoProfiles	In DDCFlow sind keine Profile gespeichert.
@@ -32,7 +32,7 @@ apiOpen	API-Test öffnen
 apiProfiles	Profile auslesen
 apiReadHint	Die Verbindungsprüfung liest die letzten Monitorwerte. Alle drei Abfragen lassen die Monitore unverändert.
 apiResponse	API-Antwort
-apiSelectHint	Die Auswahl allein schaltet keinen Eingang um.
+apiSelectHint	Die Auswahl ändert nichts. Bestätige die Ziele einmal in DDCFlow.
 apiTool	Lokaler API-Test
 apiToolHint	Prüfe die Verbindung in einem eigenen Fenster. Der Zugriff bleibt so eingestellt, wie du ihn gewählt hast.
 apiUnavailable	DDCFlow konnte die Anfrage nicht verarbeiten.
@@ -47,7 +47,7 @@ apply	Anwenden
 applying	Gesendet
 askDelete	Profil löschen?
 askFirst	Vor dem Wechsel fragen
-assign	Eingänge zuweisen
+assign	Eingänge und Werte
 auto	Mit Windows starten
 autoRules	Regeln
 back	Zurück
@@ -78,7 +78,7 @@ brightness	Helligkeit
 busy	Befehle werden gesendet …
 busyError	Der Monitor ist gerade beschäftigt.
 cancel	Abbrechen
-captureHint	Speichere die aktuellen Eingänge als Profil oder lege eigene Zuordnungen fest.
+captureHint	Übernimm aktuelle Eingänge und Werte oder erstelle ein leeres Profil.
 changelog	Changelog
 changelogOnUpdateHint	Öffnet „Was ist neu?“ einmal beim ersten Start einer neuen Version.
 changesAdded	Neu
@@ -94,14 +94,14 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Modell unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.4.7.exe --profile "Notebook" und DDCFlow-0.4.7.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.5.0.exe --profile "Notebook" und DDCFlow-0.5.0.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
 codeExample	z. B. 0x60
 colorPreset	Farbvoreinstellung
 configFile	Konfigurationsdatei
-confirm	Eingang wechseln?
+confirm	Änderungen anwenden?
 connected	{count} verbunden
 connection	Gerätepfad
 connectionLabel	DDC/CI
@@ -134,12 +134,12 @@ diagGood	Alle vier Grundfunktionen antworten. Das Umschalten wurde nicht geteste
 diagHint	Zuerst siehst du Helligkeit, Kontrast, Eingang und Lautstärke. Weitere Werte folgen automatisch.
 diagReport	Bericht ohne Seriennummern und Geräte-IDs
 diagnostics	Diagnose
-direct	Vor dem Eingangswechsel nachfragen
+direct	Vor Eingangswechseln und Profilen nachfragen
 directHint	Gilt auch für Traymenü, Tastenkürzel, Desktopverknüpfungen und Befehlszeilen.
 discard	Verwerfen
 disconnect	Mindestens ein Bildschirm ist nicht verfügbar. Bitte neu einlesen.
 display	Anzeige
-dontask	Künftig direkt umschalten
+dontask	Eingangswechsel und Profile künftig direkt anwenden
 duplicate	Name oder Tastenkürzel schon vergeben.
 duplicateMonitor	Bitte einen eindeutigen Monitornamen eingeben.
 edidMade	Herstellung
@@ -235,7 +235,7 @@ inspectNow	DDC/CI prüfen
 installed	Installiert
 integrations	Stream Deck und lokale API
 interrupted	Unterbrochen
-intro	Schalte mehrere Bildschirme mit einem Klick oder Tastenkürzel um.
+intro	Wende Eingänge und Werte mit einem Klick oder Kürzel an.
 invalidChange	Die Monitorwerte sind ungültig.
 invalidCode	Einmaligen Wert zwischen 1 und 255 eingeben.
 keep	Unverändert
@@ -393,7 +393,7 @@ reloadLanguages	Neu laden
 remove	Entfernen
 removeFavorite	Aus dem Traymenü entfernen
 reportCopied	Bericht kopiert
-required	Name und mindestens einen Eingang festlegen.
+required	Name und mindestens einen Eingang oder Wert festlegen.
 rescan	Eingänge neu erkennen
 reset	Auswahl aufheben
 resume	Fortsetzen
@@ -402,7 +402,7 @@ right	Rechts
 ruleDuplicate	Für diesen Auslöser existiert bereits eine Regel.
 ruleInvalid	Gib einen EXE-Dateinamen an und wähle ein Profil.
 ruleOff	Keine Aktion
-ruleWarning	Aktive Regeln wechseln die Eingänge ohne Rückfrage. Ein Eingang ohne Signal kann schwarz bleiben.
+ruleWarning	Aktive Regeln wenden Profile ohne Rückfrage an. Ein Eingang ohne Signal kann schwarz bleiben.
 runHistory	Verlauf
 running	Durchsuchen
 sat	Sa
@@ -412,7 +412,7 @@ scanFailed	Monitore konnten nicht eingelesen werden.
 scheduleBusy	DDCFlow war beschäftigt.
 scheduleHint	Zeitpläne laufen, solange DDCFlow geöffnet ist, auch im Infobereich. Verpasste Termine werden nicht nachgeholt.
 scheduleOverlap	Ein anderer Zeitplan steuert bereits denselben Wert oder Eingang.
-scheduledConfirm	Bestätige den geplanten Wechsel innerhalb einer Minute nach dem Termin. Anschließend wird er übersprungen.
+scheduledConfirm	Bestätige die Änderungen innerhalb einer Minute nach dem Termin. Danach entfallen sie.
 schedules	Automatisierung
 searchAgain	Suche nach einer anderen Version oder einem anderen Begriff.
 searchHistory	Änderungen durchsuchen
@@ -431,7 +431,7 @@ shortcutExists	Auf dem Desktop gibt es bereits eine gleichnamige Datei. Benenne 
 shortcutFailed	Die Desktopverknüpfung konnte nicht erstellt werden. Prüfe das gespeicherte Profil und die Schreibrechte für den Desktop.
 showChangelogOnUpdate	Changelog nach Updates anzeigen
 shutdownRule	Beim Herunterfahren oder Neustart
-silentWarning	Dieser Zeitplan wechselt die Eingänge automatisch, auch wenn sonst eine Bestätigung erforderlich ist.
+silentWarning	Dieser Zeitplan wendet das Profil ohne Rückfrage an.
 skipOnce	Einmal überspringen
 skipped	Übersprungen
 sourceHint	Gib jedem Bildschirm und seinen Anschlüssen eigene Namen.
@@ -937,7 +937,7 @@ fieldFull	Auf {limit} Zeichen begrenzt.
 fieldRejected	Maximal {limit} Zeichen. Die Eingabe wurde nicht übernommen.
 nameTooLong	Kürze den Namen auf höchstens 64 Zeichen.
 profileNameTaken	Diesen Profilnamen gibt es bereits.
-profileInputNeeded	Wähle für mindestens einen Monitor einen Eingang.
+profileInputNeeded	Wähle mindestens einen Eingang oder Monitorwert.
 noExtraVcp	Der Monitor meldet keine weiteren Werte für die Sammelabfrage.
 extraVcpCount	Zusätzliche Werte abgefragt · {done} von {count}
 showAdvertised	Gemeldete Funktionen einblenden
@@ -1073,3 +1073,18 @@ newsStoragePaths	DDCFlow speichert die Einstellungen für Windows-Monitore unter
 newsStorageBackup	Beim ersten Start übernimmt DDCFlow deine bisherigen Einstellungen und Profile automatisch. Unter „Sicherungen öffnen“ findest du die Kopien im Ordner before-migration-….
 newsAutostartTitle	Autostart mit Windows
 newsAutostartFix	„Mit Windows starten“ zeigt jetzt auch Änderungen im Task-Manager an. Wenn du den Schalter in DDCFlow wieder einschaltest, startet die App bei der nächsten Anmeldung.
+profileRange	Gib für jeden aktivierten Wert eine ganze Zahl von 0 bis 100 ein.
+profileCapture	Für alle Monitore aus den letzten bekannten Werten übernehmen
+profileExpand	Werte einblenden
+profileCollapse	Werte ausblenden
+profileCopy	Aktuelle Werte übernehmen
+profileInclude	Im Profil verwenden
+profileOnlyValues	Nur die aufgeführten Werte ändern sich. Alle Eingänge bleiben unverändert.
+profilePartial	Nur teilweise angewendet. Prüfe die Werte und Eingänge vor einem neuen Versuch.
+newsProfileTitle	Monitorwerte in Profilen
+newsProfileLevels	Klappe einen Monitor im Profil auf und wähle Helligkeit, Kontrast oder Lautstärke einzeln aus. Auch 0 % ist möglich. Für ein Nachtprofil kannst du den Eingang unverändert lassen.
+newsProfileCapture	Wähle beim Erstellen aus der aktuellen Belegung, welche Eingänge und Werte du übernehmen möchtest. Im Editor kannst du auch die letzten bekannten Werte eines einzelnen Monitors übernehmen.
+newsProfileApply	Profilkarten und Rückfragen zeigen die gewählten Änderungen. Die Werte werden vor dem Eingangswechsel angewendet. Bestehende Profile wechseln weiterhin nur die Eingänge.
+profileValues	Werte
+buildDay29	29. Dezember 2026
+newsProfileConfirm	Bei Desktopverknüpfungen, weitergeleiteten Profilbefehlen und im API-Test bestätigst du alle Ziele in einer einzigen Rückfrage.

@@ -18,12 +18,12 @@ apiBadReply	La réponse ne correspond pas à l’API DDCFlow.
 apiBusy	L’API est occupée. Réessayez dans un instant.
 apiCheck	Tester la connexion
 apiChoose	Choisir un profil…
-apiConfirm	Envoyer « {name} » à DDCFlow ? La source vidéo peut changer et un écran peut rester noir.
+apiConfirm	Demande externe pour « {name} ». Vérifiez les cibles avant de valider.
 apiCopyError	Échec de la copie. Sélectionnez la réponse et appuyez sur Ctrl+C.
 apiFailed	Interface indisponible. Vérifiez si une autre instance de DDCFlow est ouverte.
 apiGone	Ce profil n’est plus disponible. Relisez les profils.
-apiHint	Les applications de votre session Windows peuvent lire les noms des profils et les valeurs des écrans et demander un profil. La confirmation des changements d’entrée reste active si vous l’avez choisie.
-apiInterrupted	Réponse incomplète. Vérifiez l’entrée avant de redemander un profil.
+apiHint	Les applications de votre compte Windows peuvent lire les noms des profils et les valeurs des écrans et demander des profils enregistrés. La confirmation des profils reste active.
+apiInterrupted	Réponse incomplète. Vérifiez les entrées et les valeurs avant de redemander le profil.
 apiLaunchError	Impossible d’ouvrir le test de l’API locale.
 apiMonitors	Lire les écrans
 apiNoProfiles	Aucun profil enregistré dans DDCFlow.
@@ -32,7 +32,7 @@ apiOpen	Ouvrir le test
 apiProfiles	Lire les profils
 apiReadHint	Le test de connexion lit les dernières valeurs des écrans. Les trois requêtes ne modifient aucun écran.
 apiResponse	Réponse de l’API
-apiSelectHint	La sélection seule ne change aucune entrée.
+apiSelectHint	La sélection ne change rien. Confirmez les cibles une seule fois dans DDCFlow.
 apiTool	Test de l’API locale
 apiToolHint	Vérifiez la connexion dans une fenêtre séparée sans modifier le réglage d’accès.
 apiUnavailable	DDCFlow n’a pas pu traiter la demande.
@@ -47,7 +47,7 @@ apply	Appliquer
 applying	Envoyé
 askDelete	Supprimer le profil ?
 askFirst	Demander avant de changer
-assign	Associer les entrées
+assign	Entrées et valeurs
 auto	Démarrer avec Windows
 autoRules	Règles
 back	Retour
@@ -78,7 +78,7 @@ brightness	Luminosité
 busy	Envoi des commandes…
 busyError	L’écran est occupé.
 cancel	Annuler
-captureHint	Enregistrez les entrées actuelles dans un profil ou définissez vos propres associations.
+captureHint	Utilisez les entrées et valeurs actuelles ou créez un profil vide.
 changelog	Nouveautés
 changelogOnUpdateHint	Affiche les nouveautés au premier démarrage d’une nouvelle version.
 changesAdded	Ajouts
@@ -94,14 +94,14 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son modèle dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-0.4.7.exe --profile "Laptop" ou DDCFlow-0.4.7.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-0.5.0.exe --profile "Laptop" ou DDCFlow-0.5.0.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
 codeExample	Ex. 0x60
 colorPreset	Préréglage de couleur
 configFile	Fichier de configuration
-confirm	Changer d’entrée ?
+confirm	Appliquer les modifications ?
 connected	Écrans connectés · {count}
 connection	Chemin du périphérique
 connectionLabel	DDC/CI
@@ -109,7 +109,7 @@ contrast	Contraste
 controls	Commandes
 copy	Copier
 copyError	Échec de la copie. Sélectionnez le texte et appuyez sur Ctrl+C.
-create	Entrées actuelles
+create	Réglages actuels
 ctrlKey	Ctrl
 current	Entrée actuelle
 customColor	Couleur personnalisée
@@ -134,12 +134,12 @@ diagGood	Les quatre réglages de base ont répondu. Le changement d’entrée n�
 diagHint	La luminosité, le contraste, l’entrée et le volume s’affichent en premier. Les autres valeurs suivent automatiquement.
 diagReport	Rapport sans numéros de série ni identifiants de périphérique
 diagnostics	Diagnostic
-direct	Confirmer avant de changer d’entrée
+direct	Confirmer les entrées et les profils
 directHint	S’applique aussi au menu de notification, aux raccourcis clavier et du Bureau et aux lignes de commande.
 discard	Abandonner
 disconnect	Un écran est indisponible. Actualisez les écrans.
 display	Affichage
-dontask	Changer immédiatement la prochaine fois
+dontask	Appliquer les entrées et profils sans redemander
 duplicate	Nom ou raccourci déjà utilisé.
 duplicateMonitor	Choisissez un nom d’écran unique.
 edidMade	Fabrication
@@ -235,7 +235,7 @@ inspectNow	Vérifier DDC/CI
 installed	Installée
 integrations	Stream Deck et API locale
 interrupted	Interrompu
-intro	Changez les entrées de plusieurs écrans d’un clic ou d’un raccourci.
+intro	Appliquez les entrées et valeurs en un clic ou par raccourci.
 invalidChange	Valeurs d’écran invalides.
 invalidCode	Saisissez une valeur unique de 1 à 255.
 keep	Inchangé
@@ -393,7 +393,7 @@ reloadLanguages	Recharger
 remove	Retirer
 removeFavorite	Retirer du menu
 reportCopied	Rapport copié
-required	Saisissez un nom et associez au moins une entrée.
+required	Indiquez un nom et au moins une entrée ou une valeur.
 rescan	Redétecter les entrées
 reset	Effacer la sélection
 resume	Reprendre
@@ -402,7 +402,7 @@ right	Droite
 ruleDuplicate	Une règle existe déjà pour ce déclencheur.
 ruleInvalid	Indiquez un nom de fichier EXE et choisissez un profil.
 ruleOff	Aucune action
-ruleWarning	Les règles actives changent les entrées sans confirmation. Une entrée sans signal peut laisser l’écran noir.
+ruleWarning	Les règles actives appliquent les profils sans confirmation. Une entrée sans signal peut laisser l’écran noir.
 runHistory	Historique
 running	Parcourir
 sat	Sam
@@ -412,7 +412,7 @@ scanFailed	Lecture des écrans impossible.
 scheduleBusy	DDCFlow était occupé.
 scheduleHint	Les tâches fonctionnent tant que DDCFlow est ouvert, même dans la zone de notification. Les échéances passées sont ignorées.
 scheduleOverlap	Une autre tâche contrôle déjà ce réglage ou cette entrée.
-scheduledConfirm	Confirmez dans la minute suivant l’heure prévue. Passé ce délai, le changement sera ignoré.
+scheduledConfirm	Confirmez dans la minute qui suit l’heure prévue. Passé ce délai, les modifications seront ignorées.
 schedules	Automatisation
 searchAgain	Essayez une autre version ou un autre mot-clé.
 searchHistory	Rechercher une modification
@@ -431,7 +431,7 @@ shortcutExists	Ce nom existe déjà sur le Bureau. Renommez le fichier avant de 
 shortcutFailed	Création impossible. Vérifiez le profil et les droits d’accès au Bureau.
 showChangelogOnUpdate	Afficher les nouveautés après une mise à jour
 shutdownRule	À l’arrêt ou au redémarrage
-silentWarning	Cette tâche change automatiquement les entrées, même si les autres changements exigent une confirmation.
+silentWarning	Ce programme applique le profil sans confirmation.
 skipOnce	Ignorer une fois
 skipped	Ignoré
 sourceHint	Nommez chaque écran et ses entrées.
@@ -937,7 +937,7 @@ fieldFull	Limité à {limit} caractères.
 fieldRejected	Limite de {limit} caractères. La saisie a été refusée.
 nameTooLong	Limitez le nom à 64 caractères.
 profileNameTaken	Ce nom de profil est déjà utilisé.
-profileInputNeeded	Choisissez une entrée pour au moins un écran.
+profileInputNeeded	Choisissez au moins une entrée ou une valeur d’écran.
 noExtraVcp	L’écran ne signale aucune autre valeur pour cette lecture.
 extraVcpCount	Valeurs supplémentaires demandées · {done} sur {count}
 showAdvertised	Afficher les fonctions signalées
@@ -1073,3 +1073,18 @@ newsStoragePaths	DDCFlow enregistre les paramètres des moniteurs Windows dans %
 newsStorageBackup	Au premier démarrage, DDCFlow transfère automatiquement vos paramètres et profils. Les copies se trouvent dans le dossier before-migration-… parmi vos sauvegardes.
 newsAutostartTitle	Démarrage avec Windows
 newsAutostartFix	Le réglage « Démarrer avec Windows » reflète les modifications du Gestionnaire des tâches. Réactive-le dans DDCFlow pour lancer l’application à ta prochaine connexion.
+profileRange	Entrez un nombre entier de 0 à 100 pour chaque valeur activée.
+profileCapture	Reprendre les derniers réglages connus de tous les écrans
+profileExpand	Afficher les valeurs
+profileCollapse	Masquer les valeurs
+profileCopy	Reprendre les valeurs actuelles
+profileInclude	Inclure dans le profil
+profileOnlyValues	Seules les valeurs affichées changeront. Les entrées resteront inchangées.
+profilePartial	Application partielle. Vérifiez les valeurs et les entrées avant de réessayer.
+newsProfileTitle	Réglages des écrans dans les profils
+newsProfileLevels	Dépliez un écran dans le profil pour choisir la luminosité, le contraste ou le volume séparément. Vous pouvez régler une valeur à 0 % et garder la même entrée pour un profil de nuit.
+newsProfileCapture	À la création, choisissez les entrées et les valeurs actuelles à reprendre. Dans l’éditeur, vous pouvez aussi copier les dernières valeurs connues d’un seul écran.
+newsProfileApply	Les fiches et les confirmations affichent les modifications choisies. Les valeurs sont appliquées avant le changement d’entrée. Les profils existants ne changent que les entrées.
+profileValues	Valeurs
+buildDay29	29 décembre 2026
+newsProfileConfirm	Les raccourcis du bureau, les commandes de profil transmises et le test de l’API affichent une seule confirmation pour toutes les cibles.

@@ -52,6 +52,7 @@ impl App {
         use Dialog::*;
         use Limit::*;
         match self.dialog {
+            Some(Profile(_)) if field >= assignments::FIRST_LEVEL => Exact(3),
             Some(Profile(_)) if field == 100 => Exact(21),
             Some(Profile(_) | Group(_)) => Text(workspace::NAME_LIMIT),
             Some(Import) => Text(import::NAME_LIMIT),

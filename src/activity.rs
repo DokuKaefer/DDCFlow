@@ -74,6 +74,8 @@ impl App {
                 receipt.id,
                 if success {
                     receipt.success()
+                } else if status == "profilePartial" {
+                    Outcome::Partial
                 } else {
                     Outcome::Failed
                 },

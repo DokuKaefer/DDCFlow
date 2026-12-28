@@ -64,11 +64,7 @@ fn check_ddc(cfg: Config) -> Check<String> {
     let profiles = cfg
         .profiles
         .iter()
-        .filter(|p| {
-            p.inputs
-                .iter()
-                .all(|(id, n)| n.is_none() || panels.iter().any(|d| &d.id == id && !d.blocked))
-        })
+        .filter(|p| engine::validate_targets(&panels, &commands::profile_plan(p)).is_ok())
         .count();
     let mut totals = CheckTotals::default();
     for panel in panels.iter().filter(|p| !p.blocked) {

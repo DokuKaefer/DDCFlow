@@ -847,6 +847,9 @@ impl App {
         Ok(())
     }
     pub fn direct_change(&mut self, ops: Vec<Update>, ask: bool) -> Check<()> {
+        self.direct_named(ops, ask, "")
+    }
+    fn direct_named(&mut self, ops: Vec<Update>, ask: bool, name: &str) -> Check<()> {
         let fields = ops
             .iter()
             .flat_map(|op| {
@@ -857,7 +860,7 @@ impl App {
                     .map(|(k, _)| (op.id.clone(), k))
             })
             .collect::<Vec<_>>();
-        self.change(ops, ask)?;
+        self.named_change(ops, ask, name)?;
         for (id, k) in fields {
             self.interrupt_fades(&[id], Some(k), "interrupted");
         }
@@ -870,15 +873,9 @@ impl App {
         if !self.can_write() {
             return Err("realNotice");
         }
-        if ops.is_empty()
-            || ops
-                .iter()
-                .any(|o| !self.panels.iter().any(|m| m.id == o.id && !m.blocked))
-        {
-            return Err("monitorMissing");
-        }
+        engine::validate_targets(&self.panels, &ops)?;
         if ask
-            && ops.iter().any(|o| o.input.is_some())
+            && (!name.is_empty() || ops.iter().any(|o| o.input.is_some()))
             && self.confirm_inputs(name, &ops, prompt::SwitchReason::Manual)?
         {
             let mut cfg = self.cfg.clone();
@@ -894,11 +891,45 @@ impl App {
             .iter()
             .find(|p| p.id == id)
             .ok_or("cliProfile")?;
-        self.named_change(
+        self.direct_named(
             commands::profile_plan(p),
             self.cfg.confirm,
             &self.profile_name(p),
         )
+    }
+    // A caller can require a decision, but cannot suppress the user's confirmation setting.
+    pub fn requested_profile(&mut self, id: &str, require_confirmation: bool) -> Check<()> {
+        if !self.can_automate() {
+            return Err("realNotice");
+        }
+        if !require_confirmation {
+            return self.activate(id);
+        }
+        let p = self
+            .cfg
+            .profiles
+            .iter()
+            .find(|p| p.id == id)
+            .ok_or("cliProfile")?;
+        let ops = commands::profile_plan(p);
+        engine::validate_targets(&self.panels, &ops)?;
+        self.confirm_inputs(&self.profile_name(p), &ops, prompt::SwitchReason::External)?;
+        self.direct_change(ops, false)
+    }
+    fn cli_profile_id(&self, flag: &str, value: &str) -> Check<String> {
+        if flag == "--profile-id" {
+            return Ok(value.to_owned());
+        }
+        let mut matches = self
+            .cfg
+            .profiles
+            .iter()
+            .filter(|p| self.profile_name(p).to_lowercase() == value.trim().to_lowercase());
+        let p = matches.next().ok_or("cliProfile")?;
+        if matches.next().is_some() {
+            return Err("cliProfile");
+        }
+        Ok(p.id.clone())
     }
     pub fn targets(&self) -> Vec<commands::Target> {
         self.panels
@@ -917,6 +948,9 @@ impl App {
             .collect()
     }
     pub fn cli(&mut self, args: &[String]) -> Check<()> {
+        self.run_cli(args, false)
+    }
+    pub fn run_cli(&mut self, args: &[String], forwarded: bool) -> Check<()> {
         if let Some((selector, command)) = commands::power_args(args) {
             let i = commands::power_target(selector, &self.targets())?;
             return self.request_power(i, command, Some(selector.to_owned()));
@@ -930,18 +964,9 @@ impl App {
             return Err("realNotice");
         }
         match args {
-            [flag, id] if flag == "--profile-id" => self.activate(id),
-            [flag, name] if flag == "--profile" => {
-                let p = self
-                    .cfg
-                    .profiles
-                    .iter()
-                    .filter(|p| self.profile_name(p).to_lowercase() == name.trim().to_lowercase())
-                    .collect::<Vec<_>>();
-                if p.len() != 1 {
-                    return Err("cliProfile");
-                }
-                self.activate(&p[0].id.clone())
+            [flag, value] if matches!(flag.as_str(), "--profile-id" | "--profile") => {
+                let id = self.cli_profile_id(flag, value)?;
+                self.requested_profile(&id, forwarded && self.real)
             }
             [flag] if flag == "--tray" => self.action(Act::Hide),
             [flag] if flag == "--diagnose" => {

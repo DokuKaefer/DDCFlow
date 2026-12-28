@@ -138,6 +138,36 @@ fn inspect_values(
 pub fn levels(m: &ddc::Display) -> [Option<u8>; 3] {
     [m.brightness, m.contrast, m.volume]
 }
+// Check the entire batch before asking or sending. A display number or
+// a matching model name must never substitute for the saved key.
+pub fn validate_targets(panels: &[ddc::Display], ops: &[Update]) -> workspace::Check<()> {
+    if ops.is_empty() {
+        return Err("monitorMissing");
+    }
+    for (i, op) in ops.iter().enumerate() {
+        let mut matches = panels.iter().filter(|d| d.id == op.id);
+        let d = matches.next().ok_or("monitorMissing")?;
+        if d.blocked || op.id.is_empty() || matches.next().is_some() {
+            return Err("monitorMissing");
+        }
+        if op.input == Some(0)
+            || op.levels.iter().flatten().any(|v| *v > 100)
+            || (op.input.is_none() && op.levels.iter().all(Option::is_none))
+            || ops[..i].iter().any(|prev| prev.id == op.id)
+        {
+            return Err("invalidChange");
+        }
+        if op
+            .levels
+            .iter()
+            .zip(levels(d))
+            .any(|(want, have)| want.is_some() && have.is_none())
+        {
+            return Err("cliControl");
+        }
+    }
+    Ok(())
+}
 pub fn demo() -> Vec<ddc::Display> {
     let models = ["Nova 27Q", "Vela 24", "Atlas 25", "Luma 24"];
     let mut panels = Vec::new();
@@ -271,14 +301,12 @@ impl Session {
         result.map(ddc::PowerResult::message)
     }
     fn change(&mut self, ops: Vec<Update>) -> Result<(), &'static str> {
+        validate_targets(&self.panels, &ops)?;
         let mut batch = vec![];
         for item in &ops {
             let id = self.key(&item.id)?;
             let [brightness, contrast, volume] = item.levels;
-            if item.input == Some(0)
-                || item.levels.iter().flatten().any(|v| *v > 100)
-                || batch.iter().any(|c: &ddc::Change| c.id == id)
-            {
+            if batch.iter().any(|c: &ddc::Change| c.id == id) {
                 return Err("invalidChange");
             }
             batch.push(ddc::Change {
@@ -294,33 +322,47 @@ impl Session {
                 return Err("monitorMissing");
             }
             let out = ddc::apply(batch).map_err(|_| "writeFailed")?;
-            let mut failed = false;
-            for result in out {
-                if let Some(item) = ops
-                    .iter()
-                    .find(|c| self.keys.get(&c.id) == Some(&result.id))
-                {
-                    failed |= result.error.is_some();
-                    let accepted = Update {
-                        id: item.id.clone(),
-                        input: if result.error.is_none() {
-                            item.input
-                        } else {
-                            None
-                        },
-                        levels: result.levels.map(|v| v.map(|(_, after)| after)),
-                    };
-                    let previous = result.levels.map(|v| v.map(|(before, _)| before));
-                    self.accept(&accepted, Some(previous));
-                    self.feedback.push((item.id.clone(), result.error));
-                }
-            }
-            return if failed { Err("writeFailed") } else { Ok(()) };
+            return self.accept_results(&ops, out);
         }
         for op in &ops {
             self.accept(op, None)
         }
         Ok(())
+    }
+    fn accept_results(&mut self, ops: &[Update], out: Vec<ddc::Outcome>) -> workspace::Check<()> {
+        let mut failed = out.len() != ops.len();
+        let mut applied = false;
+        for result in out {
+            if let Some(item) = ops
+                .iter()
+                .find(|c| self.keys.get(&c.id) == Some(&result.id))
+            {
+                failed |= result.error.is_some();
+                applied |=
+                    result.error.is_none() || result.levels.iter().flatten().any(|(a, b)| a != b);
+                let accepted = Update {
+                    id: item.id.clone(),
+                    input: if result.error.is_none() {
+                        item.input
+                    } else {
+                        None
+                    },
+                    levels: result.levels.map(|v| v.map(|(_, after)| after)),
+                };
+                let previous = result.levels.map(|v| v.map(|(before, _)| before));
+                self.accept(&accepted, Some(previous));
+                self.feedback.push((item.id.clone(), result.error));
+            } else {
+                failed = true;
+            }
+        }
+        if !failed {
+            Ok(())
+        } else if applied {
+            Err("profilePartial")
+        } else {
+            Err("writeFailed")
+        }
     }
     fn accept(&mut self, item: &Update, previous: Option<[Option<u8>; 3]>) {
         if let Some(m) = self.panels.iter_mut().find(|d| d.id == item.id) {
@@ -733,6 +775,46 @@ impl Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn partial_batch_changes_only_confirmed_fields_and_reports_failure() {
+        let mut s = Session::new();
+        let ops = vec![
+            Update {
+                id: "demo-1".into(),
+                input: Some(17),
+                levels: [Some(0), Some(25), None],
+            },
+            Update {
+                id: "demo-2".into(),
+                input: None,
+                levels: [None, None, Some(100)],
+            },
+        ];
+        for op in &ops {
+            s.keys.insert(op.id.clone(), op.id.clone());
+        }
+        let outcomes = vec![
+            ddc::Outcome {
+                id: ops[0].id.clone(),
+                levels: [Some((56, 0)), None, None],
+                error: Some(ddc::DdcFailure::Write {
+                    code: 0x12,
+                    windows: 31,
+                }),
+            },
+            ddc::Outcome {
+                id: ops[1].id.clone(),
+                levels: [None, None, Some((20, 100))],
+                error: None,
+            },
+        ];
+        assert_eq!(s.accept_results(&ops, outcomes), Err("profilePartial"));
+        assert_eq!(s.changes.len(), 2);
+        assert_eq!(s.panels[0].input, Some(15));
+        assert_eq!(levels(&s.panels[0]), [Some(0), Some(60), Some(50)]);
+        assert_eq!(s.panels[1].volume, Some(100));
+        assert!(s.feedback[0].1.is_some() && s.feedback[1].1.is_none());
+    }
     #[test]
     fn input_needs_a_successful_readback_before_becoming_active() {
         let mut s = Session::new();

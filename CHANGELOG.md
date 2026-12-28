@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## [0.5.0](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.5.0) · 29. Dezember 2026
+
+### Added
+
+* Profile können pro Monitor Helligkeit, Kontrast und Lautstärke speichern. Ein Nachtprofil kann zum Beispiel nur die Helligkeit reduzieren. Auch 0 % lässt sich ausdrücklich festlegen.
+* Beim Erstellen aus der aktuellen Belegung wählst du die gewünschten Eingänge und Werte aus. Im Editor kannst du die letzten bekannten Werte eines einzelnen Monitors übernehmen.
+
+### Changed
+
+* Bei Desktopverknüpfungen, weitergeleiteten Profilbefehlen und im API-Test bestätigst du alle Ziele in einer einzigen Rückfrage.
+* Profilkarten und Rückfragen zeigen die ausgewählten Änderungen je Monitor. DDCFlow setzt die Werte vor dem Eingangswechsel und meldet teilweise ausgeführte Änderungen. Bestehende Profile wechseln weiterhin nur die gespeicherten Eingänge.
+
 ## [0.4.7](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.4.7) · 28. Dezember 2026
 
 ### Fixed

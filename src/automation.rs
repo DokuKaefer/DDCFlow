@@ -62,7 +62,7 @@ impl App {
             self.cfg
                 .profiles
                 .iter()
-                .any(|p| p.id == id && p.inputs.values().any(Option::is_some))
+                .any(|p| p.id == id && p.has_changes())
         };
         known(&rule.enter) && (rule.leave.is_empty() || known(&rule.leave))
     }
@@ -72,7 +72,7 @@ impl App {
                 .cfg
                 .profiles
                 .iter()
-                .any(|v| v.id == p.profile && v.inputs.values().any(Option::is_some));
+                .any(|v| v.id == p.profile && v.has_changes());
         }
         p.target.is_empty()
             || self.cfg.groups.iter().any(|g| g.id == p.target)
@@ -156,13 +156,7 @@ impl App {
             .find(|p| p.id == self.cfg.login)
             .ok_or("missingTarget")?;
         let ops = commands::profile_plan(p);
-        if ops.is_empty()
-            || ops
-                .iter()
-                .any(|op| !self.panels.iter().any(|m| m.id == op.id && !m.blocked))
-        {
-            return Err("monitorMissing");
-        }
+        engine::validate_targets(&self.panels, &ops)?;
         self.confirm_inputs(&self.profile_name(p), &ops, prompt::SwitchReason::Login)?;
         self.change(ops, false)
     }
@@ -278,7 +272,7 @@ impl App {
         }
     }
     // The preview and execution share the same checks, including unsupported
-    // levels. A profile still needs every assigned input to be available.
+    // levels. A profile requires every configured target to be available.
     pub fn plan_targets(&self, p: &workspace::Schedule) -> Check<PlanTargets> {
         let active = |id: &str| self.panels.iter().find(|m| !m.blocked && m.id == id);
         if !p.profile.is_empty() {
@@ -289,15 +283,7 @@ impl App {
                 .find(|v| v.id == p.profile)
                 .ok_or("missingTarget")?;
             let changes = commands::profile_plan(profile);
-            if changes.is_empty() {
-                return Err("missingTarget");
-            }
-            if changes
-                .iter()
-                .any(|v| active(&v.id).is_none() || v.input == Some(0))
-            {
-                return Err("monitorMissing");
-            }
+            engine::validate_targets(&self.panels, &changes)?;
             return Ok(PlanTargets {
                 changes,
                 partial: false,
@@ -568,10 +554,10 @@ impl App {
             self.test_response(result)?;
             changed = true;
         }
-        if let Some(id) = self.api.next()
+        if let Some((id, ask)) = self.api.next()
             && self.can_automate()
         {
-            self.activate(&id)?;
+            self.requested_profile(&id, ask)?;
         }
         let (date, minute) = today();
         let interrupted = self.timer_seen.elapsed().as_secs() >= 60;
@@ -908,4 +894,92 @@ fn fades_stop_only_on_a_matching_manual_change_and_wait_for_completion() {
     assert_eq!(a.cfg.events[0].outcome, Outcome::Success);
     assert_eq!(a.current().brightness, Some(62));
     assert_eq!(a.current().contrast, Some(39));
+}
+
+#[test]
+fn values_only_profiles_flow_through_schedule_rule_and_session_gates() {
+    use std::collections::BTreeMap;
+    let mut a = App::new(null_mut(), true);
+    let (send, jobs) = std::sync::mpsc::channel();
+    a.worker.send = send;
+    let p = &mut a.cfg.profiles[0];
+    p.inputs.clear();
+    p.levels.insert("demo-2".into(), [Some(0), None, None]);
+    let expected = commands::profile_plan(p);
+    let id = p.id.clone();
+    let received =
+        || assert!(matches!(jobs.try_recv(),Ok(engine::Job::Apply(ops)) if ops==expected));
+    let mut plan = workspace::Schedule {
+        profile: id.clone(),
+        ask: true,
+        enabled: true,
+        time: "09:00".into(),
+        days: 127,
+        ..Default::default()
+    };
+    assert!(a.schedule_ready(&plan));
+    assert_eq!(a.plan_targets(&plan).unwrap().changes, expected);
+    assert_eq!(a.run_plan(&plan), Err("skipped"));
+    assert!(jobs.try_recv().is_err());
+    let mut other = workspace::Schedule {
+        levels: [Some(20), None, None],
+        target: "demo-2".into(),
+        profile: String::new(),
+        ..plan.clone()
+    };
+    assert!(calendar::overlaps(
+        &a,
+        &plan,
+        &other,
+        None,
+        ("2030-01-07", 0)
+    ));
+    other.levels = [None, None, Some(20)];
+    assert!(!calendar::overlaps(
+        &a,
+        &plan,
+        &other,
+        None,
+        ("2030-01-07", 0)
+    ));
+    plan.ask = false;
+    a.cfg.confirm = true;
+    a.run_plan(&plan).unwrap();
+    received();
+    a.jobs = 0;
+    let rule = workspace::Rule {
+        program: "studio.exe".into(),
+        enter: id.clone(),
+        leave: id.clone(),
+        enabled: true,
+        ..Default::default()
+    };
+    assert!(a.rule_ready(&rule));
+    a.cfg.rules.push(rule);
+    let active = BTreeMap::from([("studio.exe".into(), programs::State::Window)]);
+    a.apply_program_events(&BTreeMap::new()).unwrap();
+    a.apply_program_events(&active).unwrap();
+    received();
+    a.jobs = 0;
+    a.apply_program_events(&BTreeMap::new()).unwrap();
+    received();
+    a.cfg.login = id.clone();
+    a.cfg.shutdown = id;
+    a.cfg.confirm = false;
+    a.login_profile().unwrap();
+    received();
+    a.real = true;
+    a.manual = true;
+    assert_eq!(a.login_profile(), Err("declined"));
+    a.shutdown();
+    assert!(jobs.try_recv().is_err());
+    // A disconnected worker channel captures the job. No Windows automation is started.
+    a.store.sandbox = false;
+    a.unlocked = true;
+    a.shutdown();
+    received();
+    a.read_only_start = true;
+    a.shutdown();
+    assert_eq!(a.login_profile(), Err("realNotice"));
+    assert!(jobs.try_recv().is_err());
 }

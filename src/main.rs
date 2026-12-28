@@ -3,6 +3,7 @@ mod actions;
 mod activity;
 mod api_client;
 mod api_protocol;
+mod assignments;
 mod automation;
 mod batch;
 mod calendar;
@@ -242,7 +243,9 @@ fn install(hwnd: HWND, dpi: i32, old: &Scene, nodes: &[view::Node], font: HFONT)
                         || (n.action != m.action
                             && matches!(
                                 (n.action, m.action),
-                                (Act::Updates(_), _)
+                                (Act::Profile(_) | Act::ProfileSlider(..), _)
+                                    | (_, Act::Profile(_) | Act::ProfileSlider(..))
+                                    | (Act::Updates(_), _)
                                     | (_, Act::Updates(_))
                                     | (Act::PowerPermission(..), _)
                                     | (_, Act::PowerPermission(..))
@@ -621,7 +624,7 @@ fn wheel_at(parent: HWND, wp: usize, lp: isize) -> bool {
             let (left, right) = match n.action {
                 Act::Slider(_) if quick => (114, 52),
                 Act::Slider(_) => (117, 39),
-                Act::PlanSlider(_) => (0, 62),
+                Act::PlanSlider(_) | Act::ProfileSlider(..) => (0, 62),
                 Act::Programs(program_list::Action::Choose(_)) => (0, 0),
                 Act::Plan(planner::Action::Clock(_)) => (0, 0),
                 _ => return None,
@@ -648,6 +651,7 @@ fn wheel_at(parent: HWND, wp: usize, lp: isize) -> bool {
         Some(Act::Programs(program_list::Action::Choose(_))) => {
             dispatch(Act::Programs(program_list::Action::Wheel(delta)))
         }
+        Some(Act::ProfileSlider(j, k)) => event(|a| a.profile_wheel(j, k, delta)),
         Some(Act::PlanSlider(k)) => event(|a| a.plan_wheel(k, delta)),
         Some(Act::Plan(planner::Action::Clock(part))) => event(|a| a.plan_clock(part, delta)),
         _ => return false,
@@ -948,7 +952,12 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: usize, lp: isize) 
                 let id = GetDlgCtrlID(h) as usize;
                 let value = SendMessageW(h, TBM_GETPOS, 0, 0).clamp(0, 100) as u8;
                 let action = node(id).filter(|n| n.enabled).map(|n| n.action);
-                if let Some(Act::PlanSlider(k)) = action {
+                if child(hwnd, id) != h {
+                    return 0;
+                }
+                if let Some(Act::ProfileSlider(j, k)) = action {
+                    event(|a| a.profile_level(j, k, value));
+                } else if let Some(Act::PlanSlider(k)) = action {
                     event(|a| a.plan_level(k, value));
                 } else if let Some(Act::Slider(k)) = action {
                     CURRENT.with_borrow_mut(|s| s.nodes[id - 1].style = Style::Slider(Some(value)));

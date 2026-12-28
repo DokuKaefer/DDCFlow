@@ -201,42 +201,41 @@ pub fn label(a: &App, date: &str, day: Day, at: u16) -> String {
 }
 
 fn shared(a: &App, p: &Schedule, q: &Schedule) -> bool {
-    if p.profile.is_empty() != q.profile.is_empty() {
-        return false;
-    }
-    if p.profile.is_empty() {
-        if !p
-            .levels
-            .iter()
-            .zip(q.levels)
-            .any(|(l, r)| l.is_some() && r.is_some())
-        {
-            return false;
-        }
-        if p.target.is_empty() || q.target.is_empty() {
-            return true;
-        }
-    } else if p.ask && q.ask {
-        return true;
-    }
-    let devices = |s: &Schedule| {
-        if s.profile.is_empty() {
-            a.members(&s.target)
-        } else {
-            a.cfg
-                .profiles
-                .iter()
-                .filter(|v| v.id == s.profile)
-                .flat_map(|v| {
-                    v.inputs
-                        .iter()
-                        .filter_map(|(id, port)| port.map(|_| id.clone()))
-                })
-                .collect()
-        }
+    let overlaps = |l: [Option<u8>; 3], r: [Option<u8>; 3]| {
+        l.iter().zip(r).any(|(x, y)| x.is_some() && y.is_some())
     };
-    let other = devices(q);
-    devices(p).iter().any(|id| other.contains(id))
+    if p.profile.is_empty() && q.profile.is_empty() {
+        return overlaps(p.levels, q.levels)
+            && (p.target.is_empty()
+                || q.target.is_empty()
+                || a.members(&p.target)
+                    .iter()
+                    .any(|id| a.members(&q.target).contains(id)));
+    }
+    let changes = |s: &Schedule| {
+        a.cfg
+            .profiles
+            .iter()
+            .find(|v| v.id == s.profile)
+            .map(commands::profile_plan)
+            .unwrap_or_default()
+    };
+    if p.profile.is_empty() || q.profile.is_empty() {
+        let (value, profile) = if p.profile.is_empty() { (p, q) } else { (q, p) };
+        let members = a.members(&value.target);
+        return changes(profile).iter().any(|op| {
+            (value.target.is_empty() || members.contains(&op.id))
+                && overlaps(value.levels, op.levels)
+        });
+    }
+    let other = changes(q);
+    p.ask && q.ask
+        || changes(p).iter().any(|l| {
+            other.iter().any(|r| {
+                l.id == r.id
+                    && (l.input.is_some() && r.input.is_some() || overlaps(l.levels, r.levels))
+            })
+        })
 }
 pub fn overlaps(a: &App, p: &Schedule, q: &Schedule, loc: Location, now: (&str, u16)) -> bool {
     if !p.enabled || !q.enabled || !shared(a, p, q) {

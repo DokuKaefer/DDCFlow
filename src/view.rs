@@ -74,6 +74,8 @@ pub enum Act {
     Run(usize),
     Edit(Dialog),
     CaptureProfile,
+    Profile(assignments::Action),
+    ProfileSlider(usize, usize),
     Favorite(usize),
     Cancel,
     Save,

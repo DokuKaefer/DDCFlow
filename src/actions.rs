@@ -521,16 +521,10 @@ impl App {
                 }
                 self.nav_dirty = false;
                 self.edit(Dialog::Profile(self.cfg.profiles.len()));
-                for j in 0..self.panels.len() {
-                    let m = &self.panels[j];
-                    if let Some(n @ 1..=255) = m.input
-                        && !m.blocked
-                        && !m.input_requested
-                    {
-                        self.put(j + 1, n);
-                    }
-                }
+                self.begin_capture()?;
             }
+            Profile(step) => self.profile_action(step)?,
+            ProfileSlider(..) => {}
             Edit(d) => {
                 self.nav_dirty = false;
                 self.edit(d);

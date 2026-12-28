@@ -18,12 +18,12 @@ apiBadReply	The response does not match the DDCFlow API.
 apiBusy	The API is busy. Try again shortly.
 apiCheck	Check connection
 apiChoose	Select a profile…
-apiConfirm	Send “{name}” to DDCFlow? This may switch inputs and temporarily leave a screen blank.
+apiConfirm	External request for “{name}”. Check the targets before applying.
 apiCopyError	Copy failed. Select the response and press Ctrl+C.
 apiFailed	Interface unavailable. Check whether another DDCFlow instance is running.
 apiGone	Profile no longer available. Read the profiles again.
-apiHint	Apps running under your Windows account can read profile names and monitor values and request saved profiles. Input confirmation still applies.
-apiInterrupted	No complete response. Check the current input before requesting a profile again.
+apiHint	Apps under your Windows account can read profile names and monitor values and request saved profiles. Profile confirmation still applies.
+apiInterrupted	Incomplete reply. Check inputs and values before requesting the profile again.
 apiLaunchError	Could not open the local API tester.
 apiMonitors	Read monitors
 apiNoProfiles	No profiles are saved in DDCFlow.
@@ -32,7 +32,7 @@ apiOpen	Open API tester
 apiProfiles	Read profiles
 apiReadHint	The connection check reads the latest monitor values. All three queries leave monitors unchanged.
 apiResponse	API response
-apiSelectHint	Selecting a profile leaves inputs unchanged.
+apiSelectHint	Selection changes nothing. Confirm the targets once in DDCFlow.
 apiTool	Local API tester
 apiToolHint	Check the connection in a separate window without changing the access setting.
 apiUnavailable	DDCFlow could not process the request.
@@ -47,7 +47,7 @@ apply	Apply
 applying	Sent
 askDelete	Delete profile?
 askFirst	Ask before switching
-assign	Assign inputs
+assign	Inputs and values
 auto	Start with Windows
 autoRules	Rules
 back	Back
@@ -78,7 +78,7 @@ brightness	Brightness
 busy	Sending commands…
 busyError	The monitor is busy.
 cancel	Cancel
-captureHint	Save current inputs as a profile or create your own assignments.
+captureHint	Start with current inputs and values or a blank profile.
 changelog	Changelog
 changelogOnUpdateHint	Opens What’s new once when you first start a new version.
 changesAdded	Added
@@ -94,14 +94,14 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or model under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-0.4.7.exe --profile "Laptop" or DDCFlow-0.4.7.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.5.0.exe --profile "Laptop" or DDCFlow-0.5.0.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
 codeExample	e.g. 0x60
 colorPreset	Color preset
 configFile	Configuration file
-confirm	Switch input?
+confirm	Apply changes?
 connected	{count} connected
 connection	Device path
 connectionLabel	DDC/CI
@@ -109,7 +109,7 @@ contrast	Contrast
 controls	Controls
 copy	Copy
 copyError	Copy failed. Select the text and press Ctrl+C.
-create	From current inputs
+create	From current settings
 ctrlKey	Ctrl
 current	Current input
 customColor	Custom color
@@ -134,12 +134,12 @@ diagGood	All four basic controls responded. Input switching was not tested.
 diagHint	Brightness, contrast, input and volume appear first. Additional readings follow automatically.
 diagReport	Report without serial numbers or device IDs
 diagnostics	Diagnostics
-direct	Confirm before switching input
+direct	Confirm input changes and profiles
 directHint	Also applies to the tray menu, keyboard shortcuts, desktop shortcuts and command lines.
 discard	Discard
 disconnect	A display is unavailable. Refresh your monitors.
 display	Display
-dontask	Switch immediately next time
+dontask	Apply inputs and profiles without asking next time
 duplicate	Name or shortcut already in use.
 duplicateMonitor	Choose a unique monitor name.
 edidMade	Manufactured
@@ -235,7 +235,7 @@ inspectNow	Check DDC/CI
 installed	Installed
 integrations	Stream Deck and local API
 interrupted	Interrupted
-intro	Switch multiple displays with one click or shortcut.
+intro	Apply inputs and values with one click or shortcut.
 invalidChange	Invalid monitor values.
 invalidCode	Enter a unique value between 1 and 255.
 keep	Unchanged
@@ -393,7 +393,7 @@ reloadLanguages	Reload
 remove	Remove
 removeFavorite	Remove from tray menu
 reportCopied	Report copied
-required	Enter a name and assign at least one input.
+required	Enter a name and at least one input or value.
 rescan	Detect inputs again
 reset	Clear selection
 resume	Resume
@@ -402,7 +402,7 @@ right	Right
 ruleDuplicate	A rule already exists for this trigger.
 ruleInvalid	Enter an EXE file name and choose a profile.
 ruleOff	No action
-ruleWarning	Active rules switch inputs without confirmation. An input without a signal may leave the display blank.
+ruleWarning	Active rules apply profiles without asking. A display may go blank if the input has no signal.
 runHistory	History
 running	Browse
 sat	Sat
@@ -412,7 +412,7 @@ scanFailed	Unable to read monitors.
 scheduleBusy	DDCFlow was busy.
 scheduleHint	Schedules run while DDCFlow is open, including in the tray. Missed runs are skipped.
 scheduleOverlap	Another schedule is already controlling the same setting or input.
-scheduledConfirm	Confirm this switch within one minute of the scheduled time. After that it will be skipped.
+scheduledConfirm	Confirm within one minute of the scheduled time or these changes will be skipped.
 schedules	Automation
 searchAgain	Try another version or a different keyword.
 searchHistory	Search changes
@@ -431,7 +431,7 @@ shortcutExists	A file with this name already exists on your desktop. Rename it b
 shortcutFailed	Couldn't create the desktop shortcut. Check the saved profile and desktop folder permissions.
 showChangelogOnUpdate	Show changelog after updates
 shutdownRule	At shutdown or restart
-silentWarning	This schedule changes inputs automatically, even if other switches require confirmation.
+silentWarning	This schedule applies the profile without asking.
 skipOnce	Skip once
 skipped	Skipped
 sourceHint	Name each display and its inputs.
@@ -937,7 +937,7 @@ fieldFull	Limited to {limit} characters.
 fieldRejected	Maximum of {limit} characters. The change was not applied.
 nameTooLong	Shorten the name to 64 characters or fewer.
 profileNameTaken	This profile name is already in use.
-profileInputNeeded	Choose an input for at least one monitor.
+profileInputNeeded	Choose at least one input or monitor value.
 noExtraVcp	The monitor lists no other values for this scan.
 extraVcpCount	Additional values queried · {done} of {count}
 showAdvertised	Show advertised features
@@ -1073,3 +1073,18 @@ newsStoragePaths	DDCFlow saves Windows monitor settings in %APPDATA%\DDCFlow\Set
 newsStorageBackup	DDCFlow transfers your settings and profiles automatically on first launch. Choose Open backups to find the copies in the before-migration-… folder.
 newsAutostartTitle	Start with Windows
 newsAutostartFix	The “Start with Windows” switch now reflects changes you make in Task Manager. Turn it back on in DDCFlow to start the app the next time you sign in.
+profileRange	Enter a whole number from 0 to 100 for each selected value.
+profileCapture	Use the last known settings for all monitors
+profileExpand	Show values
+profileCollapse	Hide values
+profileCopy	Use current values
+profileInclude	Include in profile
+profileOnlyValues	Only the listed values will change. All inputs stay as they are.
+profilePartial	Partially applied. Check the values and inputs before trying again.
+newsProfileTitle	Monitor values in profiles
+newsProfileLevels	Expand a monitor in the profile and select brightness, contrast or volume separately. You can set 0% and leave the input unchanged for a night profile.
+newsProfileCapture	Choose which inputs and values to copy when starting from current settings. You can also copy the last known values for one monitor in the editor.
+newsProfileApply	Profile cards and confirmations show the selected changes. Values are applied before switching inputs. Existing profiles still switch inputs only.
+profileValues	Values
+buildDay29	December 29, 2026
+newsProfileConfirm	Desktop shortcuts, forwarded profile commands and the API tester now show one confirmation for all targets.

@@ -65,8 +65,24 @@ pub struct Profile {
     pub id: String,
     pub name: String,
     pub inputs: Map<String, Option<u8>>,
+    // Absence means unchanged. A stored zero is an explicit target.
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub levels: Map<String, [Option<u8>; 3]>,
     pub shortcut: String,
     pub favorite: bool,
+}
+impl Profile {
+    pub fn targets(&self) -> impl Iterator<Item = &String> {
+        self.inputs.keys().chain(
+            self.levels
+                .keys()
+                .filter(|id| !self.inputs.contains_key(*id)),
+        )
+    }
+    pub fn has_changes(&self) -> bool {
+        self.inputs.values().any(Option::is_some)
+            || self.levels.values().flatten().any(Option::is_some)
+    }
 }
 #[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -469,9 +485,12 @@ impl Config {
             {
                 return Err("profileWarn");
             }
-            if p.inputs.len() > 64
+            if p.targets().count() > 64
                 || p.inputs.values().flatten().any(|n| *n == 0)
-                || !p.inputs.values().any(Option::is_some)
+                || p.levels
+                    .iter()
+                    .any(|(id, values)| !clean(id, 96) || values.iter().flatten().any(|v| *v > 100))
+                || !p.has_changes()
             {
                 return Err("needValue");
             }

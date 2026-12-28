@@ -60,38 +60,65 @@ impl Scene {
         for (i, p) in a.cfg.profiles.iter().enumerate() {
             let name = a.profile_name(p);
             let area = w - 254;
-            let mut labels = Vec::new();
-            for j in a.order().into_iter().filter(|&j| !a.panels[j].blocked) {
-                if let Some(n) = p.inputs.get(&a.panels[j].id).copied().flatten() {
-                    labels.push((a.name(j), a.port(j, n)));
+            let mut changes = commands::profile_plan(p);
+            let order = a.order();
+            changes.sort_by_key(|op| {
+                order
+                    .iter()
+                    .position(|&j| a.panels[j].id == op.id)
+                    .unwrap_or(usize::MAX)
+            });
+            // Keep each monitor together. On narrow cards its values get a second line.
+            let (mut offset, mut dy) = (0, 0);
+            let start = self.shapes.len();
+            for op in &changes {
+                let panel = order
+                    .iter()
+                    .copied()
+                    .find(|&j| a.panels[j].id == op.id && !a.panels[j].blocked);
+                let label = panel
+                    .map(|j| a.name(j))
+                    .unwrap_or_else(|| a.offline_name(&op.id));
+                let input = op.input.map(|n| {
+                    panel
+                        .map(|j| a.port(j, n))
+                        .or_else(|| a.cfg.devices.get(&op.id)?.labels.get(&n).cloned())
+                        .unwrap_or_else(|| a.standard(n))
+                });
+                let name_width = paint::label_width(&label, 13, 400).min((area - 32) / 2);
+                let input_width = input.as_ref().map_or(0, |s| {
+                    paint::label_width(s, 13, 400).min(area - name_width - 42) + 36
+                });
+                let levels = op.levels.iter().flatten().count() as i32;
+                let prefix = name_width + 12 + input_width;
+                let total = prefix + levels * 72;
+                if offset > 0 && offset + total > area {
+                    offset = 0;
+                    dy += 25;
                 }
-            }
-            for (id, n) in a.offline_assignments(i) {
-                let saved = a.cfg.devices.get(&id);
-                let label = saved
-                    .map(|d| d.name.as_str())
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or_else(|| t("monitor"));
-                let name = saved
-                    .and_then(|d| d.labels.get(&n))
-                    .cloned()
-                    .unwrap_or_else(|| a.standard(n));
-                labels.push((format!("{} · {}", label, t("offline")), name));
-            }
-            let mut rows = Vec::new();
-            let (mut dx, mut dy) = (0, 0);
-            for (label, input) in labels {
-                let left = paint::label_width(&label, 13, 400).min((area - 22) / 2);
-                let right = paint::label_width(&input, 13, 400).min(area - left - 22);
-                if dx > 0 && (dx + left + right + 22 > area - 20) {
-                    dx = 0;
+                let left = x + 21 + offset;
+                let top = y + 46 + dy;
+                self.hint((left, top, name_width + 2, 22), label);
+                if let Some(input) = input {
+                    self.glyph(
+                        (left + name_width + 9, top, 16, 22),
+                        "arrow-right",
+                        self.colors.muted,
+                    );
+                    self.hint((left + name_width + 30, top, input_width - 30, 22), input);
+                }
+                if levels > 0 && total > area {
                     dy += 23;
+                    self.profile_values(left, y + 46 + dy, op.levels);
+                    offset = area;
+                } else {
+                    self.profile_values(left + prefix, top, op.levels);
+                    offset += total + 11;
                 }
-                rows.push((dx, dy, left, right, label, input));
-                dx += left + right + 36;
             }
-            let height = 124 + dy;
+            let height = 125 + dy;
             self.panel((x, y, w, height));
+            self.shapes[start..].rotate_right(1);
             let localized = p
                 .shortcut
                 .split('+')
@@ -126,18 +153,6 @@ impl Scene {
                     550,
                     self.colors.ink,
                 );
-            }
-            for (dx, dy, left, right, name, input) in rows {
-                let x = x + 21 + dx;
-                let top = y + 46 + dy;
-                self.hint((x, top, left + 1, 24), name);
-                self.shapes.push(Shape::Glyph(
-                    (x + left + 5, top, 12, 24),
-                    "arrow-right",
-                    12,
-                    self.colors.muted,
-                ));
-                self.hint((x + left + 22, top, right + 1, 24), input);
             }
             let link = t("desktopShortcut");
             self.button(
@@ -185,7 +200,8 @@ impl Scene {
                 Plain,
                 Act::Run(i),
             )
-            .enabled = a.can_write();
+            .name = format!("{} · {name}", t("apply"));
+            self.nodes.last_mut().unwrap().enabled = a.can_write();
             y += height + 10;
         }
         if a.cfg.profiles.is_empty() {
@@ -215,10 +231,11 @@ impl Scene {
                 Plain,
                 Act::CaptureProfile,
             )
-            .enabled = a
-                .panels
-                .iter()
-                .any(|m| !m.blocked && m.input.is_some() && !m.input_requested);
+            .enabled = a.panels.iter().any(|m| {
+                !m.blocked
+                    && (m.input.is_some() && !m.input_requested
+                        || engine::levels(m).iter().any(Option::is_some))
+            });
             y += 200;
         }
         self.bottom = y + 50;
@@ -2100,9 +2117,19 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 25] = [
+        let versions: [ReleaseNotes; 26] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay29",
+                "newsProfileTitle",
+                [
+                    &["newsProfileLevels", "newsProfileCapture"],
+                    &["newsProfileApply", "newsProfileConfirm"],
+                    &[],
+                ],
+            ),
+            (
+                "0.4.7",
                 "buildDay28",
                 "newsAutostartTitle",
                 [&[], &[], &["newsAutostartFix"]],

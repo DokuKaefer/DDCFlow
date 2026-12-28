@@ -172,13 +172,14 @@ pub fn plan(args: &[String], targets: &[Target], selected: usize) -> Check<Vec<U
     Ok(result.into_values().collect())
 }
 pub fn profile_plan(p: &Profile) -> Vec<Update> {
-    p.inputs
-        .iter()
-        .filter_map(|(id, v)| {
-            v.map(|input| Update {
+    p.targets()
+        .filter_map(|id| {
+            let input = p.inputs.get(id).copied().flatten();
+            let levels = p.levels.get(id).copied().unwrap_or_default();
+            (input.is_some() || levels.iter().any(Option::is_some)).then(|| Update {
                 id: id.clone(),
-                input: Some(input),
-                ..Update::default()
+                input,
+                levels,
             })
         })
         .collect()
@@ -367,6 +368,40 @@ pub fn entries(bytes: &[u8]) -> Check<XmlMenu> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn old_inputs_and_sparse_values_round_trip_without_implicit_writes() {
+        let mut cfg = Config::demo();
+        let data = serde_json::to_vec(&cfg).unwrap();
+        let old = Config::restored(&data).unwrap();
+        assert_eq!(old.profiles, cfg.profiles);
+        assert!(old.profiles.iter().all(|p| p.levels.is_empty()));
+        assert!(
+            profile_plan(&old.profiles[2])
+                .iter()
+                .all(|op| op.levels == [None; 3])
+        );
+        let p = &mut cfg.profiles[2];
+        p.levels.insert("demo-4".into(), [Some(0), None, Some(100)]);
+        p.levels.insert("demo-1".into(), [None, Some(0), None]);
+        p.levels.insert("extra".into(), [None; 3]);
+        let ops = profile_plan(p);
+        assert_eq!(ops.len(), 2);
+        assert_eq!(ops[0].input, None);
+        assert_eq!(ops[0].levels, [None, Some(0), None]);
+        assert_eq!(
+            (ops[1].input, ops[1].levels),
+            (Some(17), [Some(0), None, Some(100)])
+        );
+        cfg.profiles[2].inputs.clear();
+        let data = serde_json::to_vec(&cfg).unwrap();
+        assert_eq!(Config::restored(&data).unwrap().profiles, cfg.profiles);
+        cfg.profiles[2]
+            .levels
+            .insert("extra".into(), [None, Some(101), None]);
+        assert!(Config::restored(&serde_json::to_vec(&cfg).unwrap()).is_err());
+        cfg.profiles[2].levels.clear();
+        assert!(cfg.check().is_err());
+    }
     #[test]
     fn complete_command_or_error() {
         let target = Target {

@@ -627,7 +627,7 @@ impl Canvas {
             Slider(v) => {
                 let x = 8.5 + (w - 17) as f32 * v.unwrap_or_default() as f32 / 100.;
                 let mid = h / 2;
-                let color = if v.is_none() {
+                let color = if v.is_none() || !n.enabled {
                     blend(c.key, c.panel, 0.65)
                 } else {
                     c.key
@@ -1504,6 +1504,7 @@ fn render_synthetic_views() {
                 prompt::SwitchReason::Manual,
                 0,
                 false,
+                true,
             ),
             500,
             &format!("{lang}-switch"),
@@ -1938,7 +1939,42 @@ fn render_readme_views() {
 
             a.action(Act::Nav(Page::Profiles)).unwrap();
             a.action(Act::Edit(Dialog::Profile(2))).unwrap();
-            page(&a, "editor", 756);
+            a.action(Act::Profile(assignments::Action::Expand(3)))
+                .unwrap();
+            a.action(Act::Profile(assignments::Action::Toggle(3, 0)))
+                .unwrap();
+            a.action(Act::Profile(assignments::Action::Toggle(3, 2)))
+                .unwrap();
+            a.profile_level(3, 0, 35).unwrap();
+            a.profile_level(3, 2, 0).unwrap();
+            page(&a, "editor", 884);
+            a.action(Act::Save).unwrap();
+            a.cfg.profiles[1].inputs.clear();
+            a.cfg.profiles[1]
+                .levels
+                .insert("demo-2".into(), [Some(20), None, Some(0)]);
+            a.notify("", false);
+            page(&a, "cards", 756);
+            let changes = commands::profile_plan(&a.cfg.profiles[2]);
+            snapshot(
+                &prompt::switch_scene(
+                    &a,
+                    &a.profile_name(&a.cfg.profiles[2]),
+                    &a.switch_rows(&changes),
+                    prompt::SwitchReason::Manual,
+                    0,
+                    false,
+                    true,
+                ),
+                500,
+                &name("approval"),
+            );
+            a.action(Act::CaptureProfile).unwrap();
+            a.action(Act::Profile(assignments::Action::Category(1)))
+                .unwrap();
+            snapshot(&Scene::compose(&a, 750, 540), 750, &name("selection"));
+            a.action(Act::Cancel).unwrap();
+            a.cfg.profiles = Config::demo().profiles;
             a.reset();
             a.action(Act::Xml).unwrap();
             a.preview_xml(DEMO_IMPORT).unwrap();

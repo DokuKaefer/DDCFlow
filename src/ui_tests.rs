@@ -466,6 +466,30 @@ fn native_controls_and_messages_on_hidden_test_window() {
                 Ok(true)
             });
             dispatch(Act::Nav(Page::Home));
+            dispatch(Act::Edit(Dialog::Profile(3)));
+            let expand = child(hwnd, id_for(Act::Profile(assignments::Action::Expand(0))));
+            assert_ne!(GetWindowLongW(expand, GWL_STYLE) as u32 & WS_TABSTOP, 0);
+            assert!(content(expand).contains(lang::t(lang, "profileExpand")));
+            SendMessageW(expand, WM_KEYDOWN, VK_SPACE as usize, 0);
+            SendMessageW(expand, WM_KEYUP, VK_SPACE as usize, 0);
+            let mut click = MSG::default();
+            assert_ne!(PeekMessageW(&mut click, hwnd, CLICK, CLICK, PM_REMOVE), 0);
+            DispatchMessageW(&click);
+            dispatch(Act::Profile(assignments::Action::Toggle(0, 0)));
+            let track = child(hwnd, id_for(Act::ProfileSlider(0, 0)));
+            let entry = child(hwnd, id_for(Act::Field(assignments::field(0, 0))));
+            SendMessageW(track, TBM_SETPOS, 0, 0);
+            SendMessageW(hwnd, WM_HSCROLL, 8, track as isize);
+            assert_eq!(content(entry), "0");
+            SetWindowTextW(entry, w!("100"));
+            event(|_| Ok(true));
+            assert_eq!(SendMessageW(track, TBM_GETPOS, 0, 0), 100);
+            APP.with_borrow(|a| {
+                let a = a.as_ref().unwrap();
+                assert_eq!(a.jobs, 0);
+                assert_eq!(a.current().brightness, Some(56));
+            });
+            dispatch(Act::Cancel);
             let power = child(hwnd, id_for(Act::PowerMenu));
             assert_ne!(GetWindowLongW(power, GWL_STYLE) as u32 & WS_TABSTOP, 0);
             assert!(content(power).contains(lang::t(lang, "powerControl")));
@@ -782,6 +806,18 @@ fn native_controls_and_messages_on_hidden_test_window() {
         wait(&mut a);
         assert_eq!(a.current().brightness, Some(61));
         assert!(a.cfg.changes[0].restored);
+        APP.set(Some(a));
+        event(|a| {
+            let p = &mut a.cfg.profiles[0];
+            p.inputs.clear();
+            p.levels.insert("demo-2".into(), [None, None, Some(0)]);
+            Ok(true)
+        });
+        SendMessageW(hwnd, WM_HOTKEY, 1, 0);
+        let mut a = APP.take().unwrap();
+        assert_eq!(a.jobs, 1);
+        wait(&mut a);
+        assert_eq!(a.panels[1].volume, Some(0));
         assert_eq!(IsWindowVisible(hwnd), 0);
         DestroyWindow(hwnd);
         UnregisterClassW(class.lpszClassName, instance);
@@ -3063,4 +3099,213 @@ fn power_simulator_handles_unsupported_and_lost_link_until_manual_recovery() {
         .unwrap();
     wait(&mut a);
     assert_eq!(a.panels[3].power, Some(1));
+}
+
+#[test]
+fn values_draft_is_passive_and_zero_is_a_target() {
+    use assignments::Action::*;
+    let mut a = simulated();
+    let before = a.cfg.clone();
+    a.edit(Dialog::Profile(3));
+    a.put(0, "Moon");
+    a.put(100, "Ctrl+Alt+F9");
+    a.put(101, 1);
+    a.action(Act::Profile(Expand(0))).unwrap();
+    assert!(!a.profile_level(0, 0, 0).unwrap());
+    assert_eq!(a.profile_draft(3), Err("profileInputNeeded"));
+    a.action(Act::Profile(Toggle(0, 0))).unwrap();
+    a.action(Act::Profile(Expand(1))).unwrap();
+    a.action(Act::Profile(Toggle(1, 1))).unwrap();
+    a.profile_level(0, 0, 0).unwrap();
+    a.profile_level(1, 1, 100).unwrap();
+    for lang in lang::NAMES {
+        a.cfg.lang = lang.into();
+        for theme in ["light", "dark"] {
+            a.cfg.theme = theme.into();
+            check_page(&a);
+            let s = Scene::compose(&a, 750, 540);
+            assert!(s.nodes.iter().all(|n| !matches!(n.action, Act::Slider(_))));
+            for (j, k, v) in [(0, 0, 0), (1, 1, 100)] {
+                assert!(s.nodes.iter().any(|n| n.action == Act::ProfileSlider(j, k)
+                    && n.style == Style::Slider(Some(v))
+                    && n.name.contains(a.t(LEVELS[k]))));
+            }
+        }
+    }
+    a.cfg.lang = before.lang.clone();
+    a.cfg.theme = before.theme.clone();
+    for invalid in ["", "-1", "101", "+3", "abc"] {
+        a.put(assignments::field(1, 1), invalid);
+        assert_eq!(a.profile_draft(3), Err("profileRange"));
+    }
+    a.action(Act::Profile(Toggle(1, 1))).unwrap();
+    a.action(Act::Profile(Expand(0))).unwrap();
+    assert!(!a.profile_level(0, 0, 42).unwrap());
+    assert_eq!(a.cfg, before);
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.jobs, 0);
+    let p = &a.cfg.profiles[3];
+    assert!(p.favorite && p.shortcut == "Ctrl+Alt+F9");
+    assert_eq!(commands::profile_plan(p).len(), 1);
+    assert_eq!(p.levels["demo-1"], [Some(0), None, None]);
+    a.cfg.confirm = true;
+    assert_eq!(a.action(Act::Run(3)), Err("declined"));
+    assert_eq!(a.jobs, 0);
+    a.cfg.confirm = false;
+    a.action(Act::Run(3)).unwrap();
+    wait(&mut a);
+    assert_eq!(a.panels[0].input, Some(15));
+    assert_eq!(a.panels[0].brightness, Some(0));
+    assert_eq!(a.cfg.changes.len(), 1);
+    assert_eq!(a.cfg.changes[0].source, workspace::ChangeSource::Profile);
+    assert_eq!(a.cfg.changes[0].after, 0);
+    a.cli(&["--profile".into(), "Moon".into()]).unwrap();
+    wait(&mut a);
+    assert_eq!(a.cfg.changes.len(), 1);
+}
+
+#[test]
+fn capture_respects_categories_missing_values_and_the_selected_display() {
+    use assignments::Action::*;
+    let mut a = simulated();
+    a.panels[0].volume = None;
+    a.panels[1].blocked = true;
+    a.panels[2].contrast = Some(0);
+    a.panels[3].input_requested = true;
+    let original = a.cfg.clone();
+    a.action(Act::CaptureProfile).unwrap();
+    a.put(0, "Moon");
+    for k in [0, 1, 2, 3, 1] {
+        a.action(Act::Profile(Category(k))).unwrap();
+    }
+    let p = a.profile_draft(3).unwrap();
+    assert!(p.inputs.values().all(Option::is_none));
+    assert_eq!(p.levels.len(), 3);
+    assert_eq!(p.levels["demo-1"], [None, Some(60), None]);
+    assert_eq!(p.levels["demo-3"], [None, Some(0), Some(45)]);
+    a.action(Act::Profile(Expand(0))).unwrap();
+    a.action(Act::Profile(Copy(0))).unwrap();
+    assert_eq!(a.action(Act::Profile(Toggle(0, 2))), Err("cliControl"));
+    let p = a.profile_draft(3).unwrap();
+    assert_eq!(p.levels["demo-1"], [Some(56), Some(60), None]);
+    assert_eq!(p.levels["demo-4"], [None, Some(62), Some(38)]);
+    a.panels.swap(0, 2);
+    assert_eq!(a.profile_draft(3), Err("monitorMissing"));
+    a.action(Act::Cancel).unwrap();
+    assert_eq!(a.cfg, original);
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn saved_targets_survive_absence_remapping_and_reject_ambiguous_destinations() {
+    use assignments::Action::*;
+    let mut a = simulated();
+    let p = &mut a.cfg.profiles[0];
+    p.inputs.clear();
+    p.levels.insert("demo-1".into(), [None, None, Some(0)]);
+    p.levels.insert("absent".into(), [None, Some(30), None]);
+    a.panels[0].volume = None;
+    a.edit(Dialog::Profile(0));
+    a.action(Act::Profile(Expand(0))).unwrap();
+    a.action(Act::Profile(Copy(0))).unwrap();
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.cfg.profiles[0].levels["demo-1"][2], Some(0));
+    assert!(a.cfg.profiles[0].levels.contains_key("absent"));
+    assert!(a.action(Act::Run(0)).is_err());
+    a.edit(Dialog::Profile(0));
+    a.action(Act::ForgetInput(0)).unwrap();
+    a.action(Act::Save).unwrap();
+    assert_eq!(a.action(Act::Run(0)), Err("cliControl"));
+    a.panels[0].volume = Some(10);
+    a.panels[1].id = "demo-1".into();
+    assert_eq!(a.action(Act::Run(0)), Err("monitorMissing"));
+    a.panels[1].id = "demo-2".into();
+    a.preview_backup(&serde_json::to_vec(&a.cfg).unwrap())
+        .unwrap();
+    a.put(1000, "demo-2");
+    a.put(1001, "demo-1");
+    assert_eq!(
+        a.remapped().unwrap().profiles[0].levels["demo-2"][2],
+        Some(0)
+    );
+    assert_eq!(a.jobs, 0);
+}
+
+#[test]
+fn mixed_profile_confirmation_and_external_guards_use_the_same_plan() {
+    let mut a = simulated();
+    let p = &mut a.cfg.profiles[2];
+    let id = p.id.clone();
+    p.levels.insert("demo-4".into(), [Some(0), None, Some(90)]);
+    let expected = commands::profile_plan(p);
+    let rows = a.switch_rows(&expected);
+    assert_eq!(rows.len(), 3);
+    assert!(rows.iter().all(|(name, _)| name == &a.name(3)));
+    assert!(rows[0].1.contains("0 %") && rows[1].1.contains("90 %"));
+    assert_eq!(rows[2].1, a.describe(3, 17, false));
+    let (send, jobs) = std::sync::mpsc::channel();
+    a.worker.send = send;
+    a.real = true;
+    a.manual = true;
+    let args = ["--profile-id".into(), id];
+    assert_eq!(a.cli(&args), Err("realNotice"));
+    a.unlocked = true;
+    a.read_only_start = true;
+    assert_eq!(a.cli(&args), Err("realNotice"));
+    assert_eq!(a.action(Act::Run(2)), Err("realNotice"));
+    a.read_only_start = false;
+    a.cfg.confirm = true;
+    assert_eq!(a.cli(&args), Err("declined"));
+    assert!(jobs.try_recv().is_err());
+    a.cfg.confirm = false;
+    a.cli(&args).unwrap();
+    assert!(matches!(jobs.try_recv(),Ok(engine::Job::Apply(ops)) if ops==expected));
+    assert!(jobs.try_recv().is_err());
+}
+
+#[test]
+fn external_profiles_keep_one_required_decision_even_with_direct_switching() {
+    let mut a = simulated();
+    let p = &mut a.cfg.profiles[0];
+    p.inputs.clear();
+    p.levels.insert("demo-1".into(), [None, Some(0), None]);
+    let id = p.id.clone();
+    let name = a.profile_name(&a.cfg.profiles[0]);
+    a.real = true;
+    a.manual = true;
+    assert_eq!(
+        a.run_cli(&["--profile".into(), name.clone()], true),
+        Err("realNotice")
+    );
+    a.unlocked = true;
+    for confirm in [false, true] {
+        a.cfg.confirm = confirm;
+        assert_eq!(a.requested_profile(&id, true), Err("declined"));
+        assert_eq!(
+            a.run_cli(&["--profile".into(), name.clone()], true),
+            Err("declined")
+        );
+        assert_eq!(
+            a.run_cli(&["--profile-id".into(), id.clone()], true),
+            Err("declined")
+        );
+        assert_eq!(a.jobs, 0);
+        assert_eq!(a.cfg.confirm, confirm);
+    }
+    let old = api_protocol::Request::Activate {
+        id: id.clone(),
+        require_confirmation: false,
+    };
+    let wire = serde_json::to_value(old).unwrap();
+    assert!(wire.get("require_confirmation").is_none());
+    let decoded = serde_json::from_value(wire).unwrap();
+    assert!(matches!(
+        decoded,
+        api_protocol::Request::Activate {
+            require_confirmation: false,
+            ..
+        }
+    ));
+    assert_eq!(a.requested_profile(&id, false), Err("declined"));
+    assert_eq!(a.jobs, 0);
 }

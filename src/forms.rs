@@ -30,17 +30,13 @@ impl App {
             })
             .collect()
     }
-    pub fn offline_assignments(&self, i: usize) -> Vec<(String, u8)> {
-        let Some(profile) = self.cfg.profiles.get(i) else {
-            return Vec::new();
+    pub fn offline_assignments(&self, i: usize) -> Vec<commands::Update> {
+        let Some(p) = self.cfg.profiles.get(i) else {
+            return vec![];
         };
-        profile
-            .inputs
-            .iter()
-            .filter_map(|(id, port)| {
-                let n = (*port)?;
-                (!self.panels.iter().any(|m| &m.id == id && !m.blocked)).then(|| (id.clone(), n))
-            })
+        commands::profile_plan(p)
+            .into_iter()
+            .filter(|op| !self.panels.iter().any(|m| m.id == op.id && !m.blocked))
             .collect()
     }
     pub fn edit(&mut self, d: Dialog) {
@@ -59,13 +55,7 @@ impl App {
                     self.put(100, &p.shortcut);
                     self.put(101, bit(p.favorite));
                 }
-                for j in 0..self.panels.len() {
-                    let m = &self.panels[j];
-                    let n = p
-                        .as_ref()
-                        .and_then(|p| p.inputs.get(&m.id).copied().flatten());
-                    self.put(j + 1, n.unwrap_or(0));
-                }
+                self.begin_assignments(p.as_ref());
             }
             Dialog::Group(i) => {
                 if let Some(g) = self.cfg.groups.get(i).cloned() {
@@ -125,7 +115,7 @@ impl App {
             _ => {}
         }
     }
-    // Build the same draft for the inline check and for Save. Offline inputs
+    // Build the same draft for the inline check and for Save. Offline assignments
     // remain valid until the user explicitly removes them.
     pub fn profile_draft(&self, i: usize) -> Check<workspace::Profile> {
         let mut p = self.cfg.profiles.get(i).cloned().unwrap_or_default();
@@ -148,23 +138,14 @@ impl App {
         {
             return Err("profileNameTaken");
         }
-        for (j, m) in self.panels.iter().enumerate() {
-            if !m.blocked {
-                let v = self
-                    .field(j + 1)
-                    .trim()
-                    .parse::<u8>()
-                    .ok()
-                    .filter(|n| *n != 0);
-                p.inputs.insert(m.id.clone(), v);
-            }
-        }
-        for (j, (id, _)) in self.offline_assignments(i).iter().enumerate() {
+        self.save_assignments(&mut p)?;
+        for (j, op) in self.offline_assignments(i).iter().enumerate() {
             if self.field(1000 + j) == "1" {
-                p.inputs.remove(id);
+                p.inputs.remove(&op.id);
+                p.levels.remove(&op.id);
             }
         }
-        if !p.inputs.values().any(Option::is_some) {
+        if !p.has_changes() {
             return Err("profileInputNeeded");
         }
         if !p.shortcut.is_empty() {

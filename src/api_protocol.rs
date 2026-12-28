@@ -7,5 +7,10 @@ pub const PIPE: &str = r"\\.\pipe\DDCFlow.RustPreview.v1";
 pub enum Request {
     Profiles {},
     Monitors {},
-    Activate { id: String },
+    Activate {
+        id: String,
+        // Optional stricter policy for the tester. Older clients omit it.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        require_confirmation: bool,
+    },
 }

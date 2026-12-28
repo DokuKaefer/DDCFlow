@@ -54,13 +54,13 @@ impl App {
         let mut rows = Vec::new();
         for j in self.order() {
             for op in ops.iter().filter(|v| v.id == self.panels[j].id) {
-                if let Some(port) = op.input {
-                    rows.push((self.name(j), self.describe(j, port, false)));
-                }
                 for (i, v) in op.levels.iter().enumerate() {
                     if let Some(value) = v {
                         rows.push((self.name(j), format!("{} {value} %", self.t(LEVELS[i]))));
                     }
+                }
+                if let Some(port) = op.input {
+                    rows.push((self.name(j), self.describe(j, port, false)));
                 }
             }
         }
@@ -72,6 +72,15 @@ pub enum SwitchReason {
     Manual,
     Schedule,
     Login,
+    External,
+}
+pub fn confirmation_label(a: &App, name: &str, rows: &[(String, String)]) -> String {
+    let details = rows
+        .iter()
+        .map(|(target, value)| format!("{target} · {value}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("{} · {name} · {details}", a.t("apply"))
 }
 pub fn switch_scene(
     a: &App,
@@ -80,6 +89,7 @@ pub fn switch_scene(
     reason: SwitchReason,
     page: usize,
     direct: bool,
+    has_input: bool,
 ) -> Scene {
     let mut c = Colors::new(a.dark());
     c.bg = c.panel;
@@ -111,7 +121,11 @@ pub fn switch_scene(
     if count > 1 {
         y += 42
     }
-    let warning = t("warn");
+    let warning = t(if has_input {
+        "warn"
+    } else {
+        "profileOnlyValues"
+    });
     let height = (paint::lines(warning, 398).len() as i32 * 20 + 20).max(62);
     s.shapes.push(view::Shape::Panel(
         (25, y, 450, height),
@@ -123,7 +137,10 @@ pub fn switch_scene(
     s.words((66, y + 10, 398, height - 15), warning, 14, 400, c.warn);
     y += height + 11;
     let option = y;
-    if reason != SwitchReason::Manual {
+    if reason == SwitchReason::External {
+        s.hint((25, y, 450, 43), t("apiConfirm").replace("{name}", name));
+        y += 52;
+    } else if reason != SwitchReason::Manual {
         s.hint(
             (25, y, 450, 43),
             t(if reason == SwitchReason::Login {
@@ -137,7 +154,8 @@ pub fn switch_scene(
         y += 46;
     }
     s.button((235, y, 108, 36), t("cancel"), "", Plain, Act::Cancel);
-    s.button((352, y, 123, 36), t("switch"), "check", Primary, Act::Save);
+    s.button((352, y, 123, 36), t("apply"), "check", Primary, Act::Save)
+        .name = confirmation_label(a, name, rows);
     if reason == SwitchReason::Manual {
         s.button(
             (25, option, 450, 32),
@@ -226,7 +244,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
     }
     0
 }
-type SwitchDetails<'a> = (&'a str, &'a [(String, String)], SwitchReason);
+type SwitchDetails<'a> = (&'a str, &'a [(String, String)], SwitchReason, bool);
 impl App {
     pub fn confirm(&self, title: &str, text: &str) -> bool {
         self.ask(title, scene(self, title, text)) == 2
@@ -283,8 +301,9 @@ impl App {
         if rows.is_empty() {
             return Err("monitorMissing");
         }
-        let s = switch_scene(self, name, &rows, reason, 0, false);
-        match self.ask_inner(self.t("confirm"), s, Some((name, &rows, reason))) {
+        let has_input = ops.iter().any(|op| op.input.is_some());
+        let s = switch_scene(self, name, &rows, reason, 0, false, has_input);
+        match self.ask_inner(self.t("confirm"), s, Some((name, &rows, reason, has_input))) {
             2 => Ok(false),
             DIRECT if reason == SwitchReason::Manual => Ok(true),
             _ => Err("declined"),
@@ -358,8 +377,8 @@ impl App {
             VIEW.set(s);
             let mut page = 0;
             let mut direct = false;
-            if let Some((_, _, reason)) = details
-                && reason != SwitchReason::Manual
+            if let Some((_, _, reason, _)) = details
+                && matches!(reason, SwitchReason::Schedule | SwitchReason::Login)
             {
                 let mut d = SYSTEMTIME::default();
                 windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut d);
@@ -430,7 +449,7 @@ impl App {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
                 if let Some(id) = ANSWER.get()
-                    && let Some((name, rows, reason)) = details
+                    && let Some((name, rows, reason, has_input)) = details
                 {
                     let count = rows.len().div_ceil(PER_PAGE);
                     match nodes.get(id.wrapping_sub(1)).map(|n| n.action) {
@@ -444,7 +463,7 @@ impl App {
                         _ => break,
                     }
                     ANSWER.set(None);
-                    let scene = switch_scene(self, name, rows, reason, page, direct);
+                    let scene = switch_scene(self, name, rows, reason, page, direct, has_input);
                     nodes = scene.nodes.clone();
                     let previous = VIEW.replace(scene);
                     install(win, scale::window(win), &previous, &nodes, FONT.get().0);

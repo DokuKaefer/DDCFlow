@@ -34,7 +34,7 @@ pub(crate) fn respond(
     req: Request,
     config: &Value,
     monitors: &[Monitor],
-    activate: impl FnOnce(String) -> bool,
+    activate: impl FnOnce(String, bool) -> bool,
 ) -> Value {
     let profiles = config["profiles"]
         .as_array()
@@ -45,11 +45,14 @@ pub(crate) fn respond(
             json!({"ok":true,"profiles":profiles.iter().map(|p|json!({"id":p["id"],"name":p["name"]})).collect::<Vec<_>>()})
         }
         Request::Monitors {} => json!({"ok":true,"monitors":monitors}),
-        Request::Activate { id } => {
+        Request::Activate {
+            id,
+            require_confirmation,
+        } => {
             if id.is_empty() || profiles.iter().filter(|p| p["id"] == id).count() != 1 {
                 return json!({"ok":false,"error":"unknownProfile"});
             }
-            if activate(id) {
+            if activate(id, require_confirmation) {
                 json!({"ok":true,"accepted":true})
             } else {
                 json!({"ok":false,"error":"unavailable"})
@@ -118,7 +121,7 @@ use tokio::sync::oneshot;
 pub struct Server {
     data: Arc<Mutex<(Value, Vec<Monitor>, bool)>>,
     end: Option<oneshot::Sender<()>>,
-    requests: Option<mpsc::Receiver<String>>,
+    requests: Option<mpsc::Receiver<(String, bool)>>,
     check: Option<mpsc::Receiver<Result<String, &'static str>>>,
 }
 impl Server {
@@ -167,8 +170,8 @@ impl Server {
                             Duration::from_secs(4),
                             exchange(&mut pipe, |request| {
                                 if let Ok(cache) = data.lock() {
-                                    respond(request, &cache.0, &cache.1, |id| {
-                                        cache.2 && tx.try_send(id).is_ok()
+                                    respond(request, &cache.0, &cache.1, |id, ask| {
+                                        cache.2 && tx.try_send((id, ask)).is_ok()
                                     })
                                 } else {
                                     json!({"ok":false,"error":"unavailable"})
@@ -187,7 +190,7 @@ impl Server {
         });
         Ok(())
     }
-    pub fn next(&self) -> Option<String> {
+    pub fn next(&self) -> Option<(String, bool)> {
         self.requests.as_ref()?.try_recv().ok()
     }
     pub fn test(&mut self, i: usize, id: String) -> crate::Check<()> {
@@ -204,7 +207,10 @@ impl Server {
                     .map_err(|_| "apiFailed")?;
                 let req = match i {
                     1 => Request::Profiles {},
-                    3 => Request::Activate { id },
+                    3 => Request::Activate {
+                        id,
+                        require_confirmation: true,
+                    },
                     _ => Request::Monitors {},
                 };
                 let v = rt.block_on(crate::api_client::exchange(PIPE, req))?;
@@ -227,11 +233,12 @@ impl Server {
 fn rejects_unlisted_activation() {
     let v = respond(
         Request::Activate {
+            require_confirmation: true,
             id: "missing".into(),
         },
         &Value::Null,
         &[],
-        |_| panic!(),
+        |_, _| panic!(),
     );
     assert_eq!(v["ok"], false);
 }
@@ -252,7 +259,8 @@ fn isolated_local_api_exchanges_complete_responses() {
             for _ in 0..3 {
                 server.connect().await.unwrap();
                 exchange(&mut server, |request| {
-                    respond(request, &profiles, &[], |id| {
+                    respond(request, &profiles, &[], |id, ask| {
+                        assert!(ask);
                         assert_eq!(id, "test");
                         accepted += 1;
                         true
@@ -271,15 +279,22 @@ fn isolated_local_api_exchanges_complete_responses() {
         let denied = crate::api_client::exchange(
             &name,
             Request::Activate {
+                require_confirmation: true,
                 id: "invalid".into(),
             },
         )
         .await
         .unwrap();
         assert_eq!(denied["ok"], false);
-        let valid = crate::api_client::exchange(&name, Request::Activate { id: "test".into() })
-            .await
-            .unwrap();
+        let valid = crate::api_client::exchange(
+            &name,
+            Request::Activate {
+                require_confirmation: true,
+                id: "test".into(),
+            },
+        )
+        .await
+        .unwrap();
         assert_eq!(valid["accepted"], true);
         assert_eq!(
             timeout(Duration::from_secs(3), responder)
