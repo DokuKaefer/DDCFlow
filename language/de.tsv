@@ -94,7 +94,7 @@ cliInput	Eingang unbekannt oder nicht eindeutig. Prüfe die Anschlüsse und Beze
 cliMonitor	Monitor nicht gefunden oder nicht eindeutig. Prüfe Nummer, Namen oder Modell unter „Eingänge“.
 cliProfile	Profil nicht gefunden oder nicht eindeutig. Prüfe den Namen oder erstelle eine neue Verknüpfung für das gespeicherte Profil.
 cliScan	Die Monitore konnten nicht neu eingelesen werden. Es wurden keine Befehle gesendet.
-cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.5.1.exe --profile "Notebook" und DDCFlow-0.5.1.exe 1 b 50.
+cliSyntax	Ungültiger Befehl. Beispiele sind DDCFlow-0.5.2.exe --profile "Notebook" und DDCFlow-0.5.2.exe 1 b 50.
 cliValue	Gib einen Wert von 0 bis 100 ein. Für relative Änderungen verwende + oder - vor dem Wert.
 clockTime	Uhrzeit
 close	Schließen
@@ -1092,3 +1092,7 @@ newsProfileLayoutTitle	Übersichtlichere Profile
 newsProfileRows	Auf Profilkarten stehen die Monitore untereinander. Eingänge und Werte sind spaltenweise ausgerichtet. In schmalen Fenstern stehen die Werte unter dem jeweiligen Monitor.
 newsProfileFocus	Im Profileditor zeigt das Kontrollkästchen den Tastaturfokus. Der Name bleibt ohne Rahmen.
 newsProfilePercent	Inaktive Prozentwerte erscheinen ohne weißen Hintergrund. Bei der Eingabe stehen Zahl und Prozentzeichen im selben Feld.
+buildDay20270102	2. Januar 2027
+newsLanguageTitle	Sprache beim ersten Start
+newsFirstLanguage	DDCFlow übernimmt beim ersten Start die Windows-Anzeigesprache, wenn sie Deutsch, Englisch, Französisch oder Spanisch ist. Andernfalls startet die App auf Englisch.
+newsSavedLanguage	Deine Wahl unter „Einstellungen → Sprache“ bleibt erhalten, auch wenn du die Windows-Anzeigesprache änderst.

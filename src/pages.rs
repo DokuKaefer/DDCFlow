@@ -2155,9 +2155,15 @@ impl Scene {
             &'static str,
             [&'static [&'static str]; 3],
         );
-        let versions: [ReleaseNotes; 27] = [
+        let versions: [ReleaseNotes; 28] = [
             (
                 env!("CARGO_PKG_VERSION"),
+                "buildDay20270102",
+                "newsLanguageTitle",
+                [&[], &["newsFirstLanguage", "newsSavedLanguage"], &[]],
+            ),
+            (
+                "0.5.1",
                 "buildDay29",
                 "newsProfileLayoutTitle",
                 [

@@ -28,13 +28,13 @@ Die Windows-App hat eine native Rust-Oberfläche. Anthrazit, türkise Akzente, d
 2. Profile, Eingänge, Steuerung, Automatisierung, Diagnose, Einstellungen und Changelog in vier Sprachen. Unbestätigte Bearbeitung und Navigation dürfen keine Gerätebefehle auslösen.
 3. Tests mit virtuellen Geräten. Windows-Geräte ausschließlich nach Auswahl einlesen. Die Betriebsart darf gespeichert werden. Direkte Eingaben in der App und im Infobereich dürfen die ausgewählten Monitore steuern. Die Freigabe für Automatik und externe Änderungen gilt nur für die Sitzung. Bei Hardwareprüfungen nur lesen. Für Schreibtests ist ein gesonderter Auftrag nötig.
 4. Tastatur, Infobereich, Skalen, Bildschirmhinweise, Zeitpläne, Import und Schnittstellen einzeln prüfen. Den Teststand und offene Punkte in [INTERNAL.md](INTERNAL.md) festhalten.
-5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung Pakete und Lizenzunterlagen prüfen. Den Stand der Geräte-, Kompatibilitäts- und Barrierefreiheitstests dokumentieren. Für 0.5.1 sind die [Ergebnisse und Testgrenzen](INTERNAL.md#verifikation-von-051) dokumentiert.
+5. Lokale EXE und synthetische Ansichten prüfen. Vor einer Verteilung Pakete und Lizenzunterlagen prüfen. Den Stand der Geräte-, Kompatibilitäts- und Barrierefreiheitstests dokumentieren. Für 0.5.2 sind die [Ergebnisse und Testgrenzen](INTERNAL.md#verifikation-von-052) dokumentiert.
 
-## Übergabe zu DDCFlow 0.5.1
+## Übergabe zu DDCFlow 0.5.2
 
-Fensterzustand und Werteverlauf sind umgesetzt. Die Bestätigung beim ersten Klick wurde für 0.3.15 im Modus Windows-Monitore bestätigt. Die Umbenennung auf DDCFlow betrifft den Produktnamen und das Setup. Die internen Kennungen bleiben für Updates und bestehende Daten erhalten. Prüfergebnisse stehen in [INTERNAL.md](INTERNAL.md#stand-und-einstiegspunkte).
+DDCFlow übernimmt die Windows-Anzeigesprache, wenn für die aktuelle Betriebsart keine Sprache gespeichert ist. Die Bestätigung beim ersten Klick wurde für 0.3.15 im Modus Windows-Monitore bestätigt. Die Umbenennung auf DDCFlow betrifft den Produktnamen und das Setup. Die internen Kennungen bleiben für Updates und bestehende Daten erhalten. Prüfergebnisse stehen in [INTERNAL.md](INTERNAL.md#stand-und-einstiegspunkte).
 
-**Vorgeschlagener nächster Arbeitsschritt nach 0.5.1** ist die Profilauswahl im Stream-Deck-Modul. Danach folgen die eindeutige Monitorauswahl, die Entscheidung zur portablen Speicherung und der Aufruf von Desktopverknüpfungen bei geschlossener App. Diese Reihenfolge ist ein Vorschlag. Die offenen Prüfpunkte bleiben separat bestehen.
+**Vorgeschlagener nächster Arbeitsschritt nach 0.5.2** ist die Profilauswahl im Stream-Deck-Modul. Danach folgen die eindeutige Monitorauswahl, die Entscheidung zur portablen Speicherung und der Aufruf von Desktopverknüpfungen bei geschlossener App. Diese Reihenfolge ist ein Vorschlag. Die offenen Prüfpunkte bleiben separat bestehen.
 
 ### Was erhalten bleiben soll
 

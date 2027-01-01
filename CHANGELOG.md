@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.5.2](https://github.com/DokuKaefer/DDCFlow/releases/tag/v0.5.2) · 2. Januar 2027
+
 ### Changed
 
 * Beim ersten Start übernimmt DDCFlow deine Windows-Anzeigesprache, wenn sie Deutsch, Englisch, Französisch oder Spanisch ist. Andernfalls startet DDCFlow auf Englisch. Eine gespeicherte Sprachwahl bleibt auch nach einem Sprachwechsel in Windows erhalten.

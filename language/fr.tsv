@@ -94,7 +94,7 @@ cliInput	Entrée inconnue ou ambiguë. Vérifiez les ports et les noms dans Entr
 cliMonitor	Écran introuvable ou ambigu. Vérifiez son numéro, son nom ou son modèle dans Entrées.
 cliProfile	Profil introuvable ou ambigu. Vérifiez le nom ou recréez le raccourci du profil.
 cliScan	Impossible d’actualiser les écrans. Aucune commande envoyée.
-cliSyntax	Commande invalide. Essayez DDCFlow-0.5.1.exe --profile "Laptop" ou DDCFlow-0.5.1.exe 1 b 50.
+cliSyntax	Commande invalide. Essayez DDCFlow-0.5.2.exe --profile "Laptop" ou DDCFlow-0.5.2.exe 1 b 50.
 cliValue	Saisissez une valeur de 0 à 100. Pour un réglage relatif, utilisez + ou - suivi du nombre.
 clockTime	Heure
 close	Fermer
@@ -1092,3 +1092,7 @@ newsProfileLayoutTitle	Des profils plus lisibles
 newsProfileRows	Chaque écran occupe une ligne dans la fiche du profil. Les entrées et les valeurs sont alignées en colonnes. Si la fenêtre est étroite, les valeurs figurent sous chaque écran.
 newsProfileFocus	Dans l’éditeur de profil, seul le contour de la case à cocher indique le focus clavier. Le libellé reste sans cadre.
 newsProfilePercent	Les pourcentages inactifs s’affichent sans fond blanc. Pendant la saisie, le nombre et le signe de pourcentage tiennent dans le même champ.
+buildDay20270102	2 janvier 2027
+newsLanguageTitle	Langue au premier démarrage
+newsFirstLanguage	Au premier démarrage, DDCFlow utilise la langue d’affichage de Windows si elle est définie sur l’allemand, l’anglais, le français ou l’espagnol. Dans les autres cas, l’application démarre en anglais.
+newsSavedLanguage	DDCFlow conserve votre choix dans Paramètres → Langue, même si vous changez la langue d’affichage de Windows.

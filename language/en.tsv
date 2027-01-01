@@ -94,7 +94,7 @@ cliInput	Unknown or ambiguous input. Check the ports and labels under Inputs.
 cliMonitor	Monitor not found or ambiguous. Check the display number, name or model under Inputs.
 cliProfile	Profile not found or ambiguous. Check the name or create a new shortcut for the saved profile.
 cliScan	Could not refresh the displays. No commands were sent.
-cliSyntax	Invalid command. Try DDCFlow-0.5.1.exe --profile "Laptop" or DDCFlow-0.5.1.exe 1 b 50.
+cliSyntax	Invalid command. Try DDCFlow-0.5.2.exe --profile "Laptop" or DDCFlow-0.5.2.exe 1 b 50.
 cliValue	Use a value from 0 to 100. For relative changes use + or - followed by the amount.
 clockTime	Time
 close	Close
@@ -1092,3 +1092,7 @@ newsProfileLayoutTitle	Clearer profiles
 newsProfileRows	Profile cards list one monitor per row, with inputs and values aligned in columns. In narrow windows, values appear below each monitor.
 newsProfileFocus	In the profile editor, keyboard focus appears around the checkbox only. The label stays clear.
 newsProfilePercent	Inactive percentages no longer have a white background. When editing, the number and percent sign share one field.
+buildDay20270102	January 2, 2027
+newsLanguageTitle	Language on first launch
+newsFirstLanguage	On first launch, DDCFlow uses your Windows display language if it’s German, English, French or Spanish. Otherwise it starts in English.
+newsSavedLanguage	DDCFlow remembers your choice under Settings → Language even if you change your Windows display language.

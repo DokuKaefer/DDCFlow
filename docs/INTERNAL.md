@@ -1,12 +1,21 @@
 # Entwicklung und Prüfung von DDCFlow
 
-## Anzeigesprache beim ersten Start
+## Verifikation von 0.5.2
+
+### Anzeigesprache beim ersten Start
 
 * Fehlt in `simulator.json` oder `Settings.json` die Sprachwahl, wertet DDCFlow die primäre Sprachkennung aus `GetUserDefaultUILanguage` aus. Die regionale Variante spielt dabei keine Rolle. Deutsch, Englisch, Französisch und Spanisch sind eingebaut. Für andere oder unbekannte Kennungen gilt Englisch. Gespeicherte Sprachcodes einschließlich eigener Sprachpakete haben Vorrang. Ein leeres Feld oder `null` gilt als fehlende Wahl.
 * Das Laden allein schreibt keine Einstellungsdatei. Die erste reguläre Speicherung übernimmt die ermittelte Sprache. Die Sprachauswahl im Menü nutzt weiterhin die Hintergrundspeicherung der aktiven Betriebsart. Bei einer Sicherung ohne Sprachwahl bleibt die bisherige Sprache erhalten.
 * Fünf neue Tests mit simulierten Sprachkennungen und temporären Dateien prüfen Erststart, regionale Varianten, fehlende und ungültige Felder, Rückfall auf Englisch, getrennte Sprachwahlen, Neustart, Migration und Import. Bei gespeicherter Auswahl würde eine erneute Windows-Abfrage den Test abbrechen.
 * Die gebaute EXE startete auf einem getrennten Windows-Testdesktop in einer leeren portablen Simulation. Die erste Anzeige und die gespeicherte Sprache entsprachen der Windows-Anzeigesprache. Alle vier Sprachen wurden im Menü per Tastatur gewählt und nach jeweils einem Neustart geprüft. Die Anzeigesprache des Windows-Kontos blieb unverändert. Kein Zugriff auf physische Monitore.
-* Formatprüfung, 26 Kerntests, 190 Anwendungstests, die gesonderte Zeitmessung, Clippy und zehn Datenschutztests bestanden. Der separate Kernlauf, die EXE- und ZIP-Prüfungen, drei Prüfsummen, die Validierung des entpackten Stream-Deck-Moduls und der lokale Modultest mit simulierten Antworten bestanden ebenfalls. Für die Windows-Abfrage sind die Features `Win32_Globalization` und `Win32_System_SystemServices` von `windows-sys` aktiviert. Paketversionen, Lockfile und Lizenzhinweise bleiben unverändert.
+
+### Freigabeprüfung für 0.5.2
+
+* Unter Windows 11 x64 bestanden die Formatprüfung, 26 Kerntests, 190 Anwendungstests, der separate Kernlauf, die gesonderte Zeitmessung, Clippy und zehn Datenschutztests. Die Freigabe-EXE zeigte die Changelog-Einträge von 0.5.2 und 0.5.1 in allen vier Sprachen. Die vier Sprachdateien enthalten jeweils 1098 Schlüssel mit übereinstimmenden Platzhaltern.
+* Sechs isolierte Setup-Tests bestanden. Beim zusätzlichen Wechsel von 0.5.1 auf 0.5.2 blieben die synthetischen portablen Einstellungen und die umgeleitete Anmeldeoption erhalten. Die Testdeinstallation entfernte die Anmeldeoption und behielt die Daten.
+* Die 37 Quellarchive stimmen mit Lockfile und [Quellenübersicht](SOURCES-0.5.2.md) überein. Für die Anzeigesprache sind die Features `Win32_Globalization` und `Win32_System_SystemServices` von `windows-sys` aktiviert. Die Versionen der Abhängigkeiten blieben unverändert. Alle 28 freigegebenen PNGs wurden anhand ihrer Prüfsummen und Datenblöcke kontrolliert.
+* Geprüft wurden beide Programmversionen, ZIP-Inhalte, Lizenzhinweise, das Setup mit rekonstruiertem Deinstaller und vier SHA-256-Werte. Das entpackte Stream-Deck-Modul bestand die lokale Elgato-Validierung und den Modultest mit simulierten Antworten.
+* Ausschließlich Simulation. Keine Geräteerkennung oder Änderungen an bestehenden Installationen. Windows 10, physische Monitore, unterschiedliche physische Skalierungen, Dockingstationen, physisches Stream Deck, echte Windows-Anmeldung und ein vollständiger Durchlauf mit Windows-Sprachausgabe bleiben offen. App und Setup sind unsigniert.
 
 ## Verifikation von 0.5.1
 
@@ -118,7 +127,7 @@ Getestet mit Rust 1.100.1 für x86_64-pc-windows-gnu und passendem MinGW-Linker 
 py -3 scripts/package.py --setup
 py -3 scripts/test_setup.py
 py -3 scripts/test_deck.py
-py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.5.1.exe out/DDCFlow-0.5.1.zip out/DDCFlow-0.5.1-StreamDeck.zip out/DDCFlow-0.5.1-Setup-x64.exe out/DDCFlow-0.5.1-SHA256SUMS.txt
+py -3 scripts/privacy.py --staged --history --package out/DDCFlow-0.5.2.exe out/DDCFlow-0.5.2.zip out/DDCFlow-0.5.2-StreamDeck.zip out/DDCFlow-0.5.2-Setup-x64.exe out/DDCFlow-0.5.2-SHA256SUMS.txt
 ```
 
 Der letzte Aufruf verlangt eine lokal verifizierte Identität. Das Bauskript prüft Format, Tests und Clippy mit Warnungen als Fehler, baut mit festgeschriebenen Abhängigkeiten, prüft die Binärdatei und vergleicht den Hash der Kopie. Es setzt Pfadabbildungen für Quelltext, Toolchain, Benutzerverzeichnis, Cargo und Buildausgabe. Die EXE besteht unabhängig vom lokalen Buildverzeichnis. Durch `cargo test --locked --release --lib` lässt sich die Kernlogik ohne Fenster prüfen.
