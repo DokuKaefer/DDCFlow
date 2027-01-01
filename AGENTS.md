@@ -11,6 +11,10 @@ Dieses Projekt hat eine eigene lokale Historie. Arbeite im geprüften Projektord
 * Neue Texte samt Beschriftungen für Hilfstechniken in allen Dateien unter `language/` ergänzen. Platzhalter und Schlüssel synchron halten. Bedienelemente per Tastatur und in beiden Sprachen kontrollieren.
 * Jede sichtbare Änderung unter Unreleased in `CHANGELOG.md` erklären. Pflege Bedienhinweise in `README.md`. Technik, Messungen und Teststand gehören in `docs/INTERNAL.md`. Für Bildschirmfotos ausschließlich erfundene Daten verwenden.
 
+## Commit-Nachrichten
+
+Schreibe den Titel und die optionale Beschreibung jedes neuen Commits auf Englisch. Bestehende Commit-Nachrichten bleiben unverändert.
+
 ## Lokale Prüfung
 
 * In einer Windows-x64-Umgebung mit Rust und Python 3 `./scripts/build.ps1` ausführen. Kern separat mit `cargo test --locked --release --lib` prüfen. Änderungen an Abhängigkeiten anhand des Lockfiles auf Lizenz und nötige Hinweise prüfen. Mit dem Python-3-Launcher und scripts/package.py die zwei lokalen ZIP-Dateien bauen. Für das optionale Stream-Deck-Modul zusätzlich das entpackte Verzeichnis validieren.
