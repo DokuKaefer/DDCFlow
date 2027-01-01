@@ -199,7 +199,7 @@ impl App {
         cfg.check()
     }
     pub fn preview_backup(&mut self, data: &[u8]) -> Check<()> {
-        let c = Config::for_review(data)?;
+        let c = Config::for_review(data, &self.cfg.lang)?;
         let sources: BTreeSet<_> = c
             .devices
             .keys()

@@ -189,6 +189,7 @@ mod tests {
         next.lang = "fr".into();
         a.persist(next).unwrap();
         assert_eq!(a.store.load(false).unwrap(), a.cfg);
+        let windows = a.store.load(true).unwrap();
         a.action(Act::Toggle("osdShow")).unwrap();
         let previous = a.cfg.clone();
         a.store.switch(&previous, false, false).unwrap();
@@ -196,7 +197,7 @@ mod tests {
         a.store.flush().unwrap();
         assert_eq!(a.store.load(false).unwrap(), a.cfg);
         assert_eq!(a.store.destination().load(false).unwrap(), previous);
-        assert_eq!(a.store.load(true).unwrap(), Config::default());
+        assert_eq!(a.store.load(true).unwrap(), windows);
         assert_eq!(a.jobs, 0);
     }
 

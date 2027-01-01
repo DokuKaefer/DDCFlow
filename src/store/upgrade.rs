@@ -80,7 +80,11 @@ fn validate(bytes: &[u8]) -> Check<()> {
     {
         return Err(FAILED);
     }
-    let cfg: Config = serde_json::from_value(value).map_err(|_| FAILED)?;
+    let mut cfg: Config = serde_json::from_value(value).map_err(|_| FAILED)?;
+    if cfg.lang.is_empty() {
+        // Validation only. The original bytes are copied and resolved on first load.
+        cfg.lang = "en".into();
+    }
     cfg.check().map_err(|_| FAILED)
 }
 
@@ -213,7 +217,11 @@ impl Store {
             let value = serde_json::from_slice(bytes).map_err(|_| FAILED)?;
             if monitor_core::migration::compatible(&value) {
                 // A field name alone is not proof this is a valid older file.
-                import = Some(Config::restored(bytes).map_err(|_| FAILED)?);
+                let mut cfg = Config::restored(bytes).map_err(|_| FAILED)?;
+                if workspace::missing_language(&value) {
+                    cfg.lang = lang::user_language().into();
+                }
+                import = Some(cfg);
             }
             current.insert(settings.into(), data);
         }

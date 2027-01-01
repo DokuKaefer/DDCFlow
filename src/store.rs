@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(test)]
+mod language_tests;
 mod upgrade;
 #[cfg(test)]
 mod upgrade_tests;
@@ -94,10 +96,15 @@ impl Store {
             return Err("unavailable");
         }
         let bytes = self.import_source()?;
-        let value = serde_json::from_slice(bytes.strip_prefix(&[239, 187, 191]).unwrap_or(&bytes))
-            .map_err(|_| "backupInvalid")?;
+        let value: serde_json::Value =
+            serde_json::from_slice(bytes.strip_prefix(&[239, 187, 191]).unwrap_or(&bytes))
+                .map_err(|_| "backupInvalid")?;
+        let missing_language = workspace::missing_language(&value);
         let mut cfg = monitor_core::migration::convert(value)?;
         if let Ok(earlier) = self.load(true) {
+            if missing_language {
+                cfg.lang = earlier.lang;
+            }
             cfg.history = earlier.history;
             cfg.events = earlier.events;
             cfg.changes = earlier.changes;
@@ -141,18 +148,26 @@ impl Store {
         }
         Ok(())
     }
+    pub fn initial(real: bool) -> Config {
+        let mut cfg = if real {
+            Config::default()
+        } else {
+            Config::demo()
+        };
+        cfg.lang = lang::user_language().into();
+        cfg
+    }
     pub fn load(&self, real: bool) -> Check<Config> {
         self.flush()?;
         let p = self.file(real);
         if self.sandbox || !p.try_exists().map_err(|_| "storageFailed")? {
-            return Ok(if real {
-                Config::default()
-            } else {
-                Config::demo()
-            });
+            return Ok(Self::initial(real));
         }
         let mut cfg: Config =
             serde_json::from_slice(&limited(&p, 8)?).map_err(|_| "storageFailed")?;
+        if cfg.lang.is_empty() {
+            cfg.lang = lang::user_language().into();
+        }
         cfg.check()?;
         cfg.interrupt_runs();
         Ok(cfg)

@@ -60,6 +60,10 @@ DDCFlow ist für Windows 10 und 11 (x64) ausgelegt. Um echte Monitore zu steuern
 
 [Quellcode als ZIP · v0.5.1](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.5.1.zip) · [Abhängigkeiten und Build-Anleitung](docs/SOURCES-0.5.1.md) · [Lizenzen der Laufzeitbibliotheken](licenses/Runtime-0.5.1.txt)
 
+### Anzeigesprache
+
+Beim ersten Start übernimmt DDCFlow deine Windows-Anzeigesprache, wenn sie Deutsch, Englisch, Französisch oder Spanisch ist. Sonst startet die App auf Englisch. Unter **Einstellungen → Sprache** kannst du die Sprache ändern. Die Simulation und der Modus **Windows-Monitore** merken sich deine Wahl getrennt, auch wenn du später die Sprache in Windows änderst.
+
 ### Scrollen und Speichern
 
 Lange Seiten scrollen mit Mausrad oder Touchpad in kurzen Zwischenschritten. Hast du Animationen in Windows deaktiviert, wechselt die Ansicht sofort zur neuen Position. Über dem Kalender blätterst du durch Monate oder Jahre, ohne ein Datum auszuwählen. Über einem Regler kann das Mausrad den Wert ändern.

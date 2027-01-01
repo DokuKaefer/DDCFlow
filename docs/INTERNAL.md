@@ -1,5 +1,13 @@
 # Entwicklung und Prüfung von DDCFlow
 
+## Anzeigesprache beim ersten Start
+
+* Fehlt in `simulator.json` oder `Settings.json` die Sprachwahl, wertet DDCFlow die primäre Sprachkennung aus `GetUserDefaultUILanguage` aus. Die regionale Variante spielt dabei keine Rolle. Deutsch, Englisch, Französisch und Spanisch sind eingebaut. Für andere oder unbekannte Kennungen gilt Englisch. Gespeicherte Sprachcodes einschließlich eigener Sprachpakete haben Vorrang. Ein leeres Feld oder `null` gilt als fehlende Wahl.
+* Das Laden allein schreibt keine Einstellungsdatei. Die erste reguläre Speicherung übernimmt die ermittelte Sprache. Die Sprachauswahl im Menü nutzt weiterhin die Hintergrundspeicherung der aktiven Betriebsart. Bei einer Sicherung ohne Sprachwahl bleibt die bisherige Sprache erhalten.
+* Fünf neue Tests mit simulierten Sprachkennungen und temporären Dateien prüfen Erststart, regionale Varianten, fehlende und ungültige Felder, Rückfall auf Englisch, getrennte Sprachwahlen, Neustart, Migration und Import. Bei gespeicherter Auswahl würde eine erneute Windows-Abfrage den Test abbrechen.
+* Die gebaute EXE startete auf einem getrennten Windows-Testdesktop in einer leeren portablen Simulation. Die erste Anzeige und die gespeicherte Sprache entsprachen der Windows-Anzeigesprache. Alle vier Sprachen wurden im Menü per Tastatur gewählt und nach jeweils einem Neustart geprüft. Die Anzeigesprache des Windows-Kontos blieb unverändert. Kein Zugriff auf physische Monitore.
+* Formatprüfung, 26 Kerntests, 190 Anwendungstests, die gesonderte Zeitmessung, Clippy und zehn Datenschutztests bestanden. Der separate Kernlauf, die EXE- und ZIP-Prüfungen, drei Prüfsummen, die Validierung des entpackten Stream-Deck-Moduls und der lokale Modultest mit simulierten Antworten bestanden ebenfalls. Für die Windows-Abfrage sind die Features `Win32_Globalization` und `Win32_System_SystemServices` von `windows-sys` aktiviert. Paketversionen, Lockfile und Lizenzhinweise bleiben unverändert.
+
 ## Verifikation von 0.5.1
 
 ### Darstellung von Monitorprofilen

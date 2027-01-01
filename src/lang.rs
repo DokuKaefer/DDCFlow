@@ -1,4 +1,28 @@
 use std::{collections::BTreeMap, sync::LazyLock};
+use windows_sys::Win32::System::SystemServices::{LANG_FRENCH, LANG_GERMAN, LANG_SPANISH};
+
+#[cfg(test)]
+thread_local! {
+    pub static TEST_UI_LANGUAGE: std::cell::Cell<Option<u16>> = const { std::cell::Cell::new(Some(0x0407)) };
+}
+
+pub fn user_language() -> &'static str {
+    #[cfg(not(test))]
+    let id = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
+    #[cfg(test)]
+    let id = TEST_UI_LANGUAGE
+        .get()
+        .expect("unexpected display language lookup");
+
+    // PRIMARYLANGID keeps the low ten bits and discards the regional variant.
+    match u32::from(id) & 0x03ff {
+        LANG_GERMAN => "de",
+        LANG_FRENCH => "fr",
+        LANG_SPANISH => "es",
+        _ => "en",
+    }
+}
+
 pub const NAMES: [&str; 4] = ["de", "en", "fr", "es"];
 pub const LANGS: [&str; 4] = ["Deutsch", "English", "Français", "Español"];
 const PACKS: [&str; 4] = [

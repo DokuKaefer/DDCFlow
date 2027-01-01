@@ -1180,7 +1180,10 @@ fn main() {
         }
         let mut store = store::Store::new(sandbox || tester);
         if let Err(key) = store.prepare() {
-            let lang = store.load(store.windows()).unwrap_or_default().lang;
+            let lang = store
+                .load(store.windows())
+                .map(|cfg| cfg.lang)
+                .unwrap_or_else(|_| lang::user_language().into());
             MessageBoxW(
                 null_mut(),
                 wide(lang::t(&lang, key)).as_ptr(),

@@ -145,13 +145,7 @@ impl App {
         let real = store.windows();
         let loaded = store.load(real);
         let locked = loaded.is_err();
-        let cfg = loaded.unwrap_or_else(|_| {
-            if real {
-                Config::default()
-            } else {
-                Config::demo()
-            }
-        });
+        let cfg = loaded.unwrap_or_else(|_| store::Store::initial(real));
         let mut m = Self {
             power_question: None,
             power_generation: 0,

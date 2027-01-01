@@ -19,6 +19,8 @@ DDCFlow merkt sich, ob du **Windows-Monitore** oder die **Simulation** gewählt 
 
 Ohne gespeicherte Auswahl startet die Simulation. Du erkennst sie an „Demo“ unter Changelog. Die Eingänge und Regler ändern dort nur Testwerte. Auch die Diagnose liefert in diesem Modus sofort Beispieldaten.
 
+Solange für die gewählte Betriebsart keine Sprache gespeichert ist, übernimmt DDCFlow die Windows-Anzeigesprache deines Benutzerkontos. Deutsch, Englisch, Französisch und Spanisch werden auch in regionalen Varianten erkannt. Bei einer anderen oder unbekannten Sprache startet DDCFlow auf Englisch. Unter **Einstellungen → Sprache** kannst du für die Simulation und für Windows-Monitore jeweils eine eigene Sprache festlegen. Diese Wahl bleibt bei einem Neustart und nach einem Sprachwechsel in Windows erhalten.
+
 ### Scrollen und Speichern
 
 Lange Seiten scrollen mit Mausrad oder Touchpad in kurzen Zwischenschritten. Hast du Animationen in Windows deaktiviert, wechselt die Ansicht sofort zur neuen Position. Über dem Kalender blätterst du durch Monate oder Jahre, ohne ein Datum auszuwählen. Über einem Regler kann das Mausrad den Wert ändern.

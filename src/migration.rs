@@ -203,7 +203,6 @@ pub fn convert(v: Value) -> Check<Config> {
     }
     let mut keys = Keys::default();
     let mut c = Config {
-        lang: opt(&v["lang"], "de".to_string())?,
         theme: opt(&v["theme"], "system".to_string())?,
         hide: opt(&v["tray"], true)?,
         pinned: opt(&v["pinned"], false)?,
@@ -211,6 +210,9 @@ pub fn convert(v: Value) -> Check<Config> {
         show_changes: opt(&v["showChangelogOnUpdate"], true)?,
         ..Config::default()
     };
+    if !missing_language(&v) {
+        c.lang = read(&v["lang"])?;
+    }
     for (id, dev) in v["devices"].as_object().ok_or(INVALID)? {
         let mut d: Personalize = read(dev)?;
         d.labels.retain(|_, name| !name.trim().is_empty());

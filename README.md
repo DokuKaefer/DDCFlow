@@ -62,6 +62,10 @@ DDCFlow targets Windows 10 and 11 (x64). To control real displays, enable **DDC/
 
 [Source ZIP · v0.5.1](https://github.com/DokuKaefer/DDCFlow/archive/refs/tags/v0.5.1.zip) · [Dependency sources and build instructions](docs/SOURCES-0.5.1.md) · [Runtime licences](licenses/Runtime-0.5.1.txt)
 
+### Display language
+
+On first launch, DDCFlow uses your Windows display language if it’s German, English, French or Spanish. Otherwise it starts in English. You can change it under **Settings → Language**. Simulation and Windows monitors each remember your choice, even if you later change the language in Windows.
+
 ### Scrolling and saving
 
 The wheel and touchpad scroll long pages smoothly. If you turn off animations in Windows, the page moves immediately. Use the wheel over the calendar to browse months or years without selecting a date. Over a slider, the wheel can change its value.

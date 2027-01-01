@@ -128,6 +128,8 @@ pub struct Config {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub changes: Vec<ValueChange>,
     pub version: u8,
+    // Keep an absent choice distinguishable from every saved language.
+    #[serde(default, deserialize_with = "read_language")]
     pub lang: String,
     pub theme: String,
     pub confirm: bool,
@@ -256,7 +258,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             version: 1,
-            lang: "de".into(),
+            lang: "en".into(),
             theme: "dark".into(),
             confirm: true,
             hide: false,
@@ -349,6 +351,14 @@ pub fn valid_date(date: &str) -> bool {
         false
     }
 }
+fn read_language<'de, D: serde::Deserializer<'de>>(data: D) -> Result<String, D::Error> {
+    Ok(Option::<String>::deserialize(data)?.unwrap_or_default())
+}
+
+pub fn missing_language(settings: &serde_json::Value) -> bool {
+    settings["lang"].is_null() || settings["lang"] == ""
+}
+
 pub fn language_code(code: &str) -> bool {
     let (main, region) = code.split_once('-').unwrap_or((code, ""));
     (2..=3).contains(&main.len())
@@ -541,17 +551,21 @@ impl Config {
         Ok(())
     }
     pub fn restored(data: &[u8]) -> Check<Self> {
-        let mut cfg = Self::for_review(data)?;
+        let mut cfg = Self::for_review(data, "en")?;
         cfg.disable_automation();
         Ok(cfg)
     }
-    pub fn for_review(data: &[u8]) -> Check<Self> {
+    pub fn for_review(data: &[u8], fallback_language: &str) -> Check<Self> {
         if data.len() > 8 * 1024 * 1024 {
             return Err("backupInvalid");
         }
-        let value: serde_json::Value = serde_json::from_slice(data).map_err(|_| "backupInvalid")?;
+        let mut value: serde_json::Value =
+            serde_json::from_slice(data).map_err(|_| "backupInvalid")?;
         if value["version"] != 1 || !value["profiles"].is_array() || !value["devices"].is_object() {
             return Err("backupInvalid");
+        }
+        if missing_language(&value) {
+            value["lang"] = fallback_language.into();
         }
         let mut cfg: Self = if crate::migration::compatible(&value) {
             crate::migration::convert(value)?
